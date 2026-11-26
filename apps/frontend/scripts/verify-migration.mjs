@@ -150,6 +150,42 @@ const chatMessages = Array.from({ length: 18 }, (_, i) => ({
 let reportFixtureMode = 'populated',
   activityFixtureMode = 'populated';
 const activityRequests = [];
+const notificationSeed = () =>
+  Array.from({ length: 25 }, (_, i) => ({
+    id: 'notification-' + i,
+    message:
+      i === 2
+        ? 'You were invited to Studio North'
+        : i === 3
+          ? 'A workspace invitation is no longer available'
+          : i === 4
+            ? 'A long task title ' + 'with useful context and readable wrapping '.repeat(7)
+            : [
+                'You were assigned to Release planning',
+                'New comment on Dashboard refinements',
+                'Status changed on Workspace onboarding',
+              ][i % 3],
+    createdAt: new Date(Date.now() - i * 3600000 - 120000).toISOString(),
+    readAt: i % 3 === 0 ? stamp : null,
+    type:
+      i === 2 || i === 3
+        ? 'WORKSPACE_INVITATION'
+        : ['TASK_ASSIGNED', 'WATCHED_TASK_COMMENT', 'WATCHED_TASK_STATUS'][i % 3],
+    workspaceId: wid,
+    relatedResourceType: i === 2 || i === 3 ? 'workspace' : 'task',
+    relatedResourceId: i === 2 ? 'invitation-2' : i === 3 ? 'invitation-3' : 't1',
+    invitationStatus: i === 2 ? 'PENDING' : i === 3 ? 'EXPIRED' : undefined,
+  }));
+let notificationItems = notificationSeed(),
+  notificationFailure = false;
+let notificationPreferences = { assignments: true, comments: true, status: true };
+const notificationCategories = {
+  assignments: ['TASK_ASSIGNED'],
+  comments: ['WATCHED_TASK_COMMENT'],
+  status: ['WATCHED_TASK_STATUS'],
+  invitations: ['WORKSPACE_INVITATION'],
+  messages: ['DIRECT_MESSAGE'],
+};
 const errors = [],
   unknown = [],
   writes = [];
@@ -428,6 +464,68 @@ const apiFixture = async (route) => {
         ? activity
         : { items: activity, total: activity.length, page: 1, limit: 20 },
     );
+  if (process.env.NOTIFICATIONS_ONLY === '1' && path.startsWith('notifications')) {
+    if (path === 'notifications/unread-count')
+      return json({ count: notificationItems.filter((item) => !item.readAt).length });
+    if (path === 'notifications/preferences') {
+      if (method === 'PATCH') {
+        assert.deepEqual(Object.keys(body).sort(), ['category', 'enabled']);
+        assert.ok(body.category in notificationPreferences);
+        notificationPreferences[body.category] = body.enabled;
+      }
+      return json(notificationPreferences);
+    }
+    if (path === 'notifications/read-all' && method === 'PATCH') {
+      notificationItems.forEach((item) => (item.readAt = stamp));
+      return json({ updated: notificationItems.length });
+    }
+    const mark = /^notifications\/([^/]+)\/read$/.exec(path);
+    if (mark && method === 'PATCH') {
+      const item = notificationItems.find((item) => item.id === mark[1]);
+      assert.ok(item);
+      item.readAt = stamp;
+      return json(item);
+    }
+    assert.equal(path, 'notifications');
+    assert.equal(method, 'GET');
+    if (notificationFailure) {
+      notificationFailure = false;
+      return route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Unavailable' }),
+      });
+    }
+    assert.equal(url.searchParams.get('limit'), '20');
+    const pageNumber = Number(url.searchParams.get('page') ?? 1);
+    assert.ok(pageNumber >= 1);
+    assert.ok(['true', 'false'].includes(url.searchParams.get('unreadOnly')));
+    const category = url.searchParams.get('category');
+    if (category)
+      assert.ok(
+        category in notificationCategories,
+        'Only supported notification categories are sent',
+      );
+    const items = notificationItems.filter(
+      (item) =>
+        (url.searchParams.get('unreadOnly') !== 'true' || !item.readAt) &&
+        (!category || notificationCategories[category].includes(item.type)),
+    );
+    return json(items.slice((pageNumber - 1) * 20, pageNumber * 20));
+  }
+  if (
+    process.env.NOTIFICATIONS_ONLY === '1' &&
+    path.includes('/invitations/') &&
+    method === 'PATCH'
+  ) {
+    const match = /^workspaces\/([^/]+)\/invitations\/([^/]+)\/(accept|reject)$/.exec(path);
+    assert.ok(match);
+    assert.equal(match[1], wid);
+    const item = notificationItems.find((item) => item.relatedResourceId === match[2]);
+    assert.ok(item);
+    item.invitationStatus = match[3] === 'accept' ? 'ACCEPTED' : 'REJECTED';
+    return json({});
+  }
   if (path.endsWith('/unread-count')) return json({ count: 0 });
   if (path.startsWith('notifications')) return json([]);
   if (path.endsWith('/invitations')) return json([]);
@@ -606,6 +704,163 @@ const root =
   (process.env.DEVUP_APP_URL || 'http://localhost:5182') + '/workspaces/' + wid + '?page=';
 await fs.mkdir('/tmp/devup-migration-artifacts', { recursive: true });
 try {
+  if (process.env.NOTIFICATIONS_ONLY === '1') {
+    for (const theme of ['light', 'dark'])
+      for (const width of [1440, 390, 320]) {
+        notificationItems = notificationSeed();
+        notificationPreferences = { assignments: true, comments: true, status: true };
+        profile.theme = theme;
+        await page.setViewportSize({ width, height: width === 1440 ? 950 : 640 });
+        await page.goto(root + 'files');
+        await page.locator('.wu-files-table tbody tr').first().waitFor();
+        const bell = page.locator('.wu-inbox-trigger'),
+          inbox = page.locator('.wu-inbox'),
+          rows = inbox.locator('.wu-inbox-row');
+        const before = writes.length;
+        await bell.hover();
+        await inbox.waitFor({ state: 'visible' });
+        assert.equal(writes.length, before, 'Hover opening never marks a notification read');
+        await bell.click();
+        await page.mouse.move(0, 400);
+        await rows.first().waitFor();
+        assert.equal(await rows.count(), 20, 'Show the complete first page rather than two cards');
+        const bounds = await inbox.boundingBox();
+        assert.ok(
+          bounds.x >= 0 &&
+            bounds.x + bounds.width <= width &&
+            bounds.y + bounds.height <= (width === 1440 ? 950 : 640),
+          'Inbox stays inside viewport',
+        );
+        const header = inbox.locator('.wu-inbox-header'),
+          headerTop = (await header.boundingBox()).y;
+        await inbox.locator('.wu-inbox-scroll').evaluate((e) => (e.scrollTop = e.scrollHeight));
+        assert.equal(
+          (await header.boundingBox()).y,
+          headerTop,
+          'Header stays fixed during list scrolling',
+        );
+        await inbox.getByRole('button', { name: 'Load more notifications', exact: true }).click();
+        await page.waitForFunction(() => document.querySelectorAll('.wu-inbox-row').length === 25);
+        await inbox.locator('.wu-inbox-scroll').evaluate((e) => (e.scrollTop = 0));
+        await page.waitForTimeout(180);
+        await page.screenshot({
+          path: `/tmp/devup-migration-artifacts/notification-inbox-${theme}-${width}.png`,
+        });
+        await inbox.getByRole('button', { name: /^Unread/ }).click();
+        await page.waitForFunction(() =>
+          [...document.querySelectorAll('.wu-inbox-row')].every((e) => e.dataset.unread === 'true'),
+        );
+        const unreadBefore = notificationItems.filter((item) => !item.readAt).length;
+        await rows.first().hover();
+        await rows
+          .first()
+          .getByRole('button', { name: /^Mark as read:/ })
+          .click();
+        await page.waitForFunction(
+          (count) => document.querySelectorAll('.wu-inbox-row').length === count,
+          unreadBefore - 1,
+        );
+        await inbox.getByRole('button', { name: 'Mark all as read', exact: true }).click();
+        await inbox.getByRole('heading', { name: 'You’re all caught up' }).waitFor();
+        assert.equal(notificationItems.filter((item) => !item.readAt).length, 0);
+        await inbox.getByRole('button', { name: 'All', exact: true }).click();
+        await rows.first().waitFor();
+        assert.equal(await inbox.locator('.wu-inbox-row[data-unread=true]').count(), 0);
+        await inbox.getByRole('button', { name: 'Notification preferences', exact: true }).click();
+        const preference = inbox.getByRole('checkbox', { name: 'Task assignments', exact: true });
+        await preference.waitFor();
+        await preference.click();
+        await page.waitForFunction(() => !document.querySelector('.wu-inbox-preferences').disabled);
+        assert.equal(notificationPreferences.assignments, false);
+        await pickOption(
+          page,
+          inbox.getByRole('combobox', { name: 'Notification category', exact: true }),
+          'invitations',
+        );
+        await page.waitForFunction(() => document.querySelectorAll('.wu-inbox-row').length === 2);
+        await inbox.getByRole('button', { name: 'Notification preferences', exact: true }).click();
+        await inbox.getByRole('button', { name: 'Decline', exact: true }).click();
+        await inbox.getByText('Invitation declined', { exact: true }).waitFor();
+        assert.equal(notificationItems[2].invitationStatus, 'REJECTED');
+        await page.keyboard.press('Escape');
+        await inbox.waitFor({ state: 'hidden' });
+        assert.equal(
+          await bell.evaluate((e) => e === document.activeElement),
+          true,
+          'Escape restores the bell focus',
+        );
+      }
+    notificationItems = notificationSeed();
+    profile.theme = 'dark';
+    notificationFailure = true;
+    await page.goto(root + 'files');
+    await page.locator('.wu-files-table tbody tr').first().waitFor();
+    await page.locator('.wu-inbox-trigger').click();
+    const inbox = page.locator('.wu-inbox');
+    await inbox.getByRole('alert').waitFor();
+    await inbox.getByRole('button', { name: 'Try again', exact: true }).click();
+    await inbox.locator('.wu-inbox-row').first().waitFor();
+    await inbox.getByRole('button', { name: 'Accept', exact: true }).click();
+    await page.waitForURL('**/workspaces/' + wid);
+    assert.equal(notificationItems[2].invitationStatus, 'ACCEPTED');
+    notificationItems = notificationSeed();
+    const touch = await browser.newContext({
+      viewport: { width: 390, height: 640 },
+      isMobile: true,
+      hasTouch: true,
+      ignoreHTTPSErrors: process.env.DEVUP_ALLOW_SELF_SIGNED === '1',
+    });
+    const mobile = await touch.newPage();
+    mobile.on('pageerror', (error) => errors.push(error.message));
+    await mobile.addInitScript(() =>
+      sessionStorage.setItem('devup.access-token', 'test-contract-token'),
+    );
+    await mobile.route('**/api/**', apiFixture);
+    await mobile.route('**/socket.io/**', (route) =>
+      route.fulfill({
+        body:
+          route.request().method() === 'POST'
+            ? 'ok'
+            : '0' +
+              JSON.stringify({
+                sid: 'notification-touch',
+                upgrades: [],
+                pingInterval: 25000,
+                pingTimeout: 20000,
+              }),
+        contentType: 'text/plain',
+      }),
+    );
+    await mobile.goto(root + 'files');
+    await mobile.locator('.wu-files-table tbody tr').first().waitFor();
+    const touchBell = mobile.locator('.wu-inbox-trigger'),
+      touchInbox = mobile.locator('.wu-inbox');
+    await touchBell.hover();
+    await mobile.waitForTimeout(250);
+    assert.equal(await touchInbox.isVisible(), false, 'Touch devices do not hover-open the inbox');
+    await touchBell.tap();
+    await touchInbox.locator('.wu-inbox-row').first().waitFor();
+    await touchInbox.getByRole('button', { name: /^Unread/ }).tap();
+    const touchUnread = notificationItems.filter((item) => !item.readAt).length;
+    await touchInbox
+      .locator('.wu-inbox-row')
+      .first()
+      .getByRole('button', { name: /^Mark as read:/ })
+      .tap();
+    await mobile.waitForFunction(
+      (count) => document.querySelectorAll('.wu-inbox-row').length === count,
+      touchUnread - 1,
+    );
+    await mobile.touchscreen.tap(1, 500);
+    await touchInbox.waitFor({ state: 'hidden' });
+    await touch.close();
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Notifications passed: full list, pagination, fixed header/internal scroll, viewport containment, hover read safety, unread tabs, individual/all read writes, preferences, supported categories, invitation decline/accept/navigation, retry and Escape in both themes at desktop/mobile widths.',
+    );
+    process.exit(0);
+  }
   if (process.env.THEME_CASCADE_ONLY === '1') {
     for (const theme of ['light', 'dark']) {
       profile.theme = theme;

@@ -6,7 +6,10 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || chromium.executablePath(),
   args: ['--no-sandbox'],
 });
-const page = await browser.newPage();
+const appUrl = process.env.DEVUP_APP_URL || 'http://localhost:5182';
+const page = await browser.newPage({
+  ignoreHTTPSErrors: process.env.DEVUP_ALLOW_SELF_SIGNED === '1',
+});
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const uid = '22222222-2222-4222-8222-222222222222';
@@ -64,7 +67,7 @@ try {
         '/join-workspace',
         '/workspaces',
       ]) {
-        await page.goto((process.env.DEVUP_APP_URL || 'http://localhost:5182') + route);
+        await page.goto(appUrl + route);
         await page.locator('.entry-experience[data-theme="' + mode + '"]').waitFor();
         await page.waitForTimeout(180);
         if (route === '/workspaces')
@@ -88,7 +91,7 @@ try {
         });
       }
     }
-  await page.goto('http://localhost:5181/workspaces');
+  await page.goto(appUrl + '/workspaces');
   await page.locator('.workspace-picker-list').first().waitFor();
   await page.getByRole('searchbox').fill('Workspace 5');
   assert.equal(await page.locator('.workspace-picker-card').count(), 1);
@@ -115,7 +118,7 @@ try {
   await page.locator('.entry-experience[data-theme=light]').waitFor();
   await page.getByRole('radio', { name: 'Dark theme', exact: true }).check();
   await page.locator('.entry-experience[data-theme=dark]').waitFor();
-  await page.goto('http://localhost:5181/login');
+  await page.goto(appUrl + '/login');
   await page.locator('#auth-email').fill('alex@example.test');
   await page.locator('#auth-password').fill('correct-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -124,7 +127,7 @@ try {
     path: '/tmp/devup-entry-artifacts/two-factor-dark-390.png',
     fullPage: true,
   });
-  await page.goto('http://localhost:5181/onboarding');
+  await page.goto(appUrl + '/onboarding');
   await page.getByRole('button', { name: 'Portrait 2', exact: true }).click();
   assert.equal(await page.getByAltText('Selected avatar').getAttribute('src'), '/team/chat.jpg');
   await page.getByRole('button', { name: 'Use your own image' }).click();
@@ -133,7 +136,7 @@ try {
     path: '/tmp/devup-entry-artifacts/avatar-custom-dark-390.png',
     fullPage: true,
   });
-  await page.goto('http://localhost:5181/forgot-password');
+  await page.goto(appUrl + '/forgot-password');
   await page.getByRole('textbox', { name: 'Account email address' }).fill('alex@example.test');
   await page.getByRole('button', { name: 'Send reset code' }).click();
   await page.getByRole('heading', { name: 'Create new password' }).waitFor();
@@ -143,7 +146,7 @@ try {
   });
   await page.setViewportSize({ width: 390, height: 568 });
   for (const route of ['/register', '/onboarding', '/onboarding/email', '/workspaces']) {
-    await page.goto((process.env.DEVUP_APP_URL || 'http://localhost:5182') + route);
+    await page.goto(appUrl + route);
     await page.locator('h1').waitFor();
     await page.waitForTimeout(100);
     assert.ok(

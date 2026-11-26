@@ -15,3 +15,4 @@
 @import './shared/controls/select.css';
 @import './shared/controls/menus.css';
 @import './shared/styles/interaction-motion.css';
+@import './features/workspace/notification-inbox.css';
