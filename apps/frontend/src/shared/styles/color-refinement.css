@@ -10,7 +10,7 @@
 .devup-design .workspace-app[data-theme=dark] .wu-chat-layout .wu-chat-composer .wu-chat-square:hover:not(:disabled) { background:linear-gradient(135deg,color-mix(in srgb,var(--wu-primary-start) 92%,#fff),color-mix(in srgb,var(--wu-primary-end) 92%,#fff)); }
 .devup-design .workspace-app .wu-sidebar .wu-nav-item.is-active { background:#ffffffd9; color:#5939ad!important; box-shadow:0 1px 4px #3224500b; }
 .devup-design .workspace-app .wu-sidebar .wu-nav-item.is-active > svg { color:#7450cb; }
-.devup-design .workspace-app[data-theme=dark] .wu-sidebar { background:radial-gradient(ellipse at 8% 20%,#3e5da31a,transparent 60%),radial-gradient(ellipse at 85% 60%,#8e4b7d1a,transparent 62%),#171820; border-color:var(--wu-line); }
+.devup-design .workspace-app[data-theme=dark] .wu-sidebar { background:radial-gradient(ellipse at 0% 4%,#356fd34d 0%,transparent 52%),radial-gradient(ellipse at 100% 42%,#8952ce42 0%,transparent 60%),radial-gradient(ellipse at 10% 100%,#c950a34a 0%,transparent 56%),#171820; border-color:var(--wu-line); }
 .devup-design .workspace-app[data-theme=dark] .wu-topbar { background:var(--wu-canvas); border-color:var(--wu-line); }
 .devup-design .workspace-app[data-theme=dark] .wu-sidebar .wu-nav-item.is-active { background:#342a4b; color:#e2d6ff!important; box-shadow:inset 0 1px 0 #ffffff08; }
 .devup-design .workspace-app[data-theme=dark] .wu-sidebar .wu-nav-item.is-active > svg { color:#c3b2ff; }
