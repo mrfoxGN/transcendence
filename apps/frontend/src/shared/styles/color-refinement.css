@@ -27,3 +27,8 @@
 .devup-design .workspace-app .wu-board-column[data-status] { background:color-mix(in srgb,var(--status-ink) 4%,var(--wu-surface)); border-color:color-mix(in srgb,var(--status-ink) 14%,var(--wu-line)); }
 .devup-design .workspace-app .wu-board-column[data-status] .wu-column-head h2 { color:var(--status-ink); }
 .devup-design .workspace-app .wu-board-column[data-status] .wu-column-head .wu-pill { color:var(--status-ink); background:color-mix(in srgb,var(--status-ink) 10%,var(--wu-surface)); }
+
+/* Light mode: clearer signature colors, with neutral reading surfaces. */
+.devup-design .workspace-app[data-theme=light] .wu-sidebar {
+ background:radial-gradient(ellipse at 0% 4%,#82b5ff70 0%,transparent 52%),radial-gradient(ellipse at 100% 42%,#ad83ee66 0%,transparent 60%),radial-gradient(ellipse at 10% 100%,#ee91cc70 0%,transparent 56%),#f8f8fc;
+}
