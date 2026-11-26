@@ -11,6 +11,9 @@ import { formatCalendarDate, isOpenTask, isOverdue } from '../workspace-calendar
 import { statusLabels } from '../workspace-tasks';
 import { Drawer, LoadingPanel } from '../WorkspaceControls';
 import './analytics.css';
+import { AnalyticsSnapshotCharts } from './AnalyticsSnapshotCharts';
+import type { Project } from '../workspace-projects';
+import type { Member } from '../workspace-tasks';
 
 type Status = keyof typeof statusLabels;
 type ReportTask = { id: string; taskKey?: string; title: string; deleted?: boolean };
@@ -127,6 +130,10 @@ export function AnalyticsPage({
   setAnalyticsPeriod,
   tasks,
   activeWipLimit,
+  projects,
+  members,
+  projectError,
+  retryProjects,
   today,
   reportingTimeZone,
   path,
@@ -139,6 +146,10 @@ export function AnalyticsPage({
   setAnalyticsPeriod: (period: string) => void;
   tasks: Task[];
   activeWipLimit: number;
+  projects?: Project[];
+  members: Member[];
+  projectError: boolean;
+  retryProjects: () => void;
   today: string;
   reportingTimeZone: string;
   path: string;
@@ -225,6 +236,15 @@ export function AnalyticsPage({
               onClick={() => setDrill({ kind: 'current', title: 'Active work', tasks: active })}
             />
           </div>
+          <AnalyticsSnapshotCharts
+            tasks={tasks}
+            projects={projects}
+            members={members}
+            today={today}
+            projectError={projectError}
+            retryProjects={retryProjects}
+            onOpen={(title, selected) => setDrill({ kind: 'current', title, tasks: selected })}
+          />
         </section>
         <section className="wu-analytics-section" aria-labelledby="wu-analytics-report">
           <div className="wu-analytics-heading">

@@ -1559,6 +1559,41 @@ try {
         await page.locator('.wu-analytics-chart').first().waitFor();
         assert.equal(await page.locator('.wu-analytics-bar').count(), 60);
         assert.equal(await page.locator('.wu-analytics-snapshot .wu-metric-card').count(), 3);
+        await page.getByRole('heading', { name: 'Tasks by project', exact: true }).waitFor();
+        await page.locator('.wu-snapshot-groups').first().waitFor();
+        assert.equal(await page.locator('.wu-snapshot-donut').count(), 2);
+        assert.equal(await page.locator('.wu-snapshot-card').count(), 5);
+        assert.equal(await page.locator('.wu-snapshot-center strong').first().innerText(), '17%');
+        assert.equal(await page.locator('.wu-snapshot-center strong').nth(1).innerText(), '5');
+        const completed = page.getByRole('button', {
+          name: 'Completed: 1 task · 17%',
+          exact: true,
+        });
+        await completed.focus();
+        await page.getByRole('tooltip').filter({ hasText: 'Completed' }).waitFor();
+        await completed.press('Enter');
+        await page.getByRole('dialog', { name: 'Completed', exact: true }).waitFor();
+        assert.equal(await page.locator('.wu-analytics-task-list li').count(), 1);
+        await page.keyboard.press('Escape');
+        await page
+          .getByRole('button', { name: 'Workspace experience: 6 tasks', exact: true })
+          .click();
+        await page.getByRole('dialog', { name: 'Workspace experience', exact: true }).waitFor();
+        assert.equal(
+          await page.locator('.wu-analytics-task-list li').count(),
+          6,
+          'Project includes backlog',
+        );
+        await page.keyboard.press('Escape');
+        const workload = page.getByRole('heading', { name: 'Workload by member', exact: true });
+        await workload.scrollIntoViewIfNeeded();
+        await page.screenshot({
+          path: `/tmp/devup-migration-artifacts/analytics-groups-${theme}-${width}.png`,
+        });
+        await page
+          .getByRole('heading', { name: 'Current snapshot', exact: true })
+          .scrollIntoViewIfNeeded();
+
         assert.equal(
           await page
             .locator('.wu-analytics-snapshot .wu-metric-card')
@@ -1583,7 +1618,7 @@ try {
         });
         const point = page.locator('.wu-analytics-bar').first();
         await point.focus();
-        await page.getByRole('tooltip').waitFor();
+        await page.locator('.wu-analytics-grid').getByRole('tooltip').waitFor();
         await point.press('Enter');
         await page.getByRole('dialog').waitFor();
         await page.keyboard.press('Escape');
@@ -1600,6 +1635,17 @@ try {
         await page.getByRole('button', { name: 'Charts', exact: true }).click();
         assert.equal(await page.locator('.wu-analytics-bar').count(), 14);
       }
+    reportFixtureMode = 'empty';
+    const savedTasks = tasks.splice(0);
+    await page.reload();
+    await page.getByRole('heading', { name: 'No tasks to show', exact: true }).first().waitFor();
+    assert.equal(
+      await page.locator('.wu-snapshot-donut').count(),
+      0,
+      'Empty charts do not render invalid rings',
+    );
+    assert.equal(await page.locator('.wu-snapshot-card').count(), 5);
+    tasks.push(...savedTasks);
     reportFixtureMode = 'empty';
     await page.reload();
     await page

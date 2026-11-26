@@ -211,7 +211,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
   const projectsPath = workspacePath + '/projects';
   const projects = useWorkspaceCollection<Project>(
     projectsPath,
-    page === 'projects' || page === 'home' || selectedTaskId ? token : null,
+    page === 'projects' || page === 'home' || page === 'analytics' || selectedTaskId ? token : null,
   );
   const invitations = useWorkspaceCollection<TeamInvitation>(
     workspacePath + '/invitations',
@@ -995,7 +995,11 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             setAnalyticsPeriod={setAnalyticsPeriod}
             today={today}
             reportingTimeZone={reportingTimeZone}
-            tasks={tasks}
+            tasks={allTasks}
+            projects={projects.items}
+            members={members.items ?? []}
+            projectError={projects.error}
+            retryProjects={projects.retry}
             activeWipLimit={board?.activeWipLimit ?? 0}
             path={workspacePath + '/analytics'}
             token={token}

@@ -59,6 +59,10 @@
   --wu-status-review: #936116;
   --wu-status-done: #147751;
   --wu-status-cancelled: #ae3557;
+  --chart-category-blue: #5485ed;
+  --chart-category-violet: #9061df;
+  --chart-category-pink: #df68ac;
+  --chart-category-lavender: #b09be7;
   --chart-todo: #8c9db7;
   --chart-ready: #5f8de5;
   --chart-progress: #9a72df;
@@ -112,6 +116,10 @@
   --wu-hover-row: #2c3039;
   --wu-hover-control: #373c47;
   --wu-hover-border: #6f788b;
+  --chart-category-blue: #78a6ff;
+  --chart-category-violet: #b08afa;
+  --chart-category-pink: #ef8cc8;
+  --chart-category-lavender: #c4b3ee;
   --wu-glow-blue: #3e5da3;
   --wu-glow-violet: #684599;
   --wu-glow-pink: #8e4b7d;
