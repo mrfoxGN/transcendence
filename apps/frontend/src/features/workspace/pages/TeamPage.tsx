@@ -1,7 +1,7 @@
-import { Search, UserRoundPlus } from 'lucide-react';
+import { Mail, Search, UserRoundPlus } from 'lucide-react';
 import { useState } from 'react';
 import { IllustratedEmptyState } from '../../../shared/illustrations/EmptyIllustration';
-import { Button, Input } from '../../../shared/ui';
+import { Button, Icon, Input } from '../../../shared/ui';
 import { Avatar, Panel, Pill } from '../components';
 import type { PageHeading } from '../types';
 import { workspaceRequest } from '../workspace-api';
@@ -255,8 +255,10 @@ export function TeamPage({
         )}
       </Panel>
       {owner && (
-        <Panel className="wu-content-panel">
-          <h2>Invitations</h2>
+        <Panel className="wu-content-panel wu-team-invitations">
+          <div className="wu-panel-heading">
+            <h2>Invitations</h2>
+          </div>
           {!archived && delivery && (
             <div role="status" className="wu-invitation-success">
               <p>
@@ -288,40 +290,76 @@ export function TeamPage({
               onAction={onInvite}
             />
           ) : (
-            <ul className="wu-document-list">
+            <ul className="wu-document-list wu-invitation-list" aria-label="Workspace invitations">
               {invitations.items.map((invitation) => (
                 <li key={invitation.id}>
-                  <span>
-                    {invitation.invitedEmail ?? 'DevUP user'} · {statuses[invitation.status]}
-                    {invitation.status === 'PENDING' &&
-                      invitation.expiresAt &&
-                      ' · Expires ' + new Date(invitation.expiresAt).toLocaleDateString()}
-                  </span>
-                  {(invitation.status === 'PENDING' || invitation.status === 'EXPIRED') && (
-                    <ActionMenu
-                      label={'Invitation actions for ' + (invitation.invitedEmail ?? 'DevUP user')}
-                      actions={[
-                        {
-                          label: 'Revoke invitation',
-                          run: () =>
-                            confirm(
-                              'Revoke this invitation?',
-                              'Revoke invitation',
-                              'The recipient will need a new invitation to join.',
-                              async () => {
-                                await workspaceRequest(
-                                  path + '/invitations/' + invitation.id + '/cancel',
-                                  token,
-                                  { method: 'PATCH' },
-                                );
-                                if (delivery?.id === invitation.id) onDelivery();
-                                invitations.retry();
-                              },
-                            ),
-                        },
-                      ]}
-                    />
-                  )}
+                  <div className="wu-invitation-identity">
+                    <span className="wu-invitation-icon" aria-hidden="true">
+                      <Icon icon={Mail} size={17} />
+                    </span>
+                    <div className="wu-invitation-copy">
+                      <strong>
+                        <bdi>{invitation.invitedEmail || 'Workspace invitation'}</bdi>
+                      </strong>
+                      <span className="wu-invitation-detail">
+                        {(invitation.status === 'PENDING' || invitation.status === 'EXPIRED') &&
+                        invitation.expiresAt ? (
+                          <time dateTime={invitation.expiresAt}>
+                            {invitation.status === 'EXPIRED' ? 'Expired ' : 'Expires '}
+                            {new Date(invitation.expiresAt).toLocaleDateString()}
+                          </time>
+                        ) : invitation.invitedEmail ? (
+                          'Workspace invitation'
+                        ) : (
+                          'Access to ' + workspaceName
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                  <Pill
+                    tone={
+                      invitation.status === 'ACCEPTED'
+                        ? 'mint'
+                        : invitation.status === 'PENDING'
+                          ? 'violet'
+                          : invitation.status === 'EXPIRED'
+                            ? 'orange'
+                            : 'neutral'
+                    }
+                  >
+                    {statuses[invitation.status]}
+                  </Pill>
+                  <div className="wu-invitation-actions">
+                    {!archived &&
+                      (invitation.status === 'PENDING' || invitation.status === 'EXPIRED') && (
+                        <ActionMenu
+                          label={
+                            'Invitation actions for ' +
+                            (invitation.invitedEmail || 'this invitation')
+                          }
+                          actions={[
+                            {
+                              label: 'Revoke invitation',
+                              run: () =>
+                                confirm(
+                                  'Revoke this invitation?',
+                                  'Revoke invitation',
+                                  'The recipient will need a new invitation to join.',
+                                  async () => {
+                                    await workspaceRequest(
+                                      path + '/invitations/' + invitation.id + '/cancel',
+                                      token,
+                                      { method: 'PATCH' },
+                                    );
+                                    if (delivery?.id === invitation.id) onDelivery();
+                                    invitations.retry();
+                                  },
+                                ),
+                            },
+                          ]}
+                        />
+                      )}
+                  </div>
                 </li>
               ))}
             </ul>

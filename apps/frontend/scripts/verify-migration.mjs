@@ -186,6 +186,33 @@ const notificationCategories = {
   invitations: ['WORKSPACE_INVITATION'],
   messages: ['DIRECT_MESSAGE'],
 };
+const invitationSeed = [
+  {
+    id: '33333333-3333-4333-8333-333333333331',
+    invitedEmail: null,
+    expiresAt: null,
+    status: 'ACCEPTED',
+  },
+  {
+    id: '33333333-3333-4333-8333-333333333332',
+    invitedEmail: 'a.long.recipient.address.for.layout.testing@example.test',
+    expiresAt: '2026-12-10T12:00:00Z',
+    status: 'PENDING',
+  },
+  {
+    id: '33333333-3333-4333-8333-333333333333',
+    invitedEmail: 'expired@example.test',
+    expiresAt: '2026-11-20T12:00:00Z',
+    status: 'EXPIRED',
+  },
+  {
+    id: '33333333-3333-4333-8333-333333333334',
+    invitedEmail: 'declined@example.test',
+    expiresAt: null,
+    status: 'REJECTED',
+  },
+];
+let teamInvitationItems = [];
 const errors = [],
   unknown = [],
   writes = [];
@@ -528,6 +555,18 @@ const apiFixture = async (route) => {
   }
   if (path.endsWith('/unread-count')) return json({ count: 0 });
   if (path.startsWith('notifications')) return json([]);
+  if (process.env.SEPARATORS_ONLY === '1') {
+    if (path.endsWith('/invitations') && method === 'GET') return json(teamInvitationItems);
+    const cancellation = /^workspaces\/([^/]+)\/invitations\/([^/]+)\/cancel$/.exec(path);
+    if (cancellation) {
+      assert.equal(method, 'PATCH');
+      assert.equal(cancellation[1], wid);
+      const invitation = teamInvitationItems.find((item) => item.id === cancellation[2]);
+      assert.ok(invitation);
+      invitation.status = 'CANCELLED';
+      return json({});
+    }
+  }
   if (path.endsWith('/invitations')) return json([]);
   if (path === 'direct-conversations')
     return json(
@@ -704,6 +743,171 @@ const root =
   (process.env.DEVUP_APP_URL || 'http://localhost:5182') + '/workspaces/' + wid + '?page=';
 await fs.mkdir('/tmp/devup-migration-artifacts', { recursive: true });
 try {
+  if (process.env.SEPARATORS_ONLY === '1') {
+    async function verifyTables() {
+      const tables = page.locator('.workspace-app table');
+      for (const table of await tables.all()) {
+        if (!(await table.isVisible())) continue;
+        const rows = await table.locator('tbody > tr').evaluateAll((rows) =>
+          rows.map((row) => ({
+            display: getComputedStyle(row).display,
+            top: getComputedStyle(row).borderTopWidth,
+            bottom: getComputedStyle(row).borderBottomWidth,
+            cells: [...row.children].map((cell) => ({
+              top: getComputedStyle(cell).borderTopWidth,
+              bottom: getComputedStyle(cell).borderBottomWidth,
+            })),
+          })),
+        );
+        assert.ok(rows.length > 0, 'Populated table fixture');
+        rows.forEach((row, index) => {
+          assert.equal(row.bottom, '0px', 'No trailing row border');
+          assert.ok(
+            row.cells.every((cell) => cell.bottom === '0px'),
+            'No trailing cell borders',
+          );
+          if (row.display === 'grid' || row.display === 'block') {
+            assert.equal(
+              row.top,
+              index === 0 ? '0px' : '1px',
+              'Stacked rows separate only from their previous sibling',
+            );
+            assert.ok(
+              row.cells.every((cell) => cell.top === '0px'),
+              'No dividers between fields inside a stacked row',
+            );
+          } else {
+            assert.equal(row.top, '0px');
+            assert.ok(
+              row.cells.every((cell) => cell.top === (index === 0 ? '0px' : '1px')),
+              'Native cells separate body rows exactly once',
+            );
+          }
+        });
+      }
+    }
+    async function verifyList(selector) {
+      const edges = await page.locator(selector).evaluateAll((items) =>
+        items.map((item) => ({
+          top: getComputedStyle(item).borderTopWidth,
+          bottom: getComputedStyle(item).borderBottomWidth,
+        })),
+      );
+      assert.ok(edges.length > 0, selector + ' has records');
+      edges.forEach((edge, index) => {
+        assert.equal(edge.top, index === 0 ? '0px' : '1px', selector + ' only between records');
+        assert.equal(edge.bottom, '0px', selector + ' has no trailing rule');
+      });
+    }
+    for (const theme of ['light', 'dark'])
+      for (const width of [1440, 390, 320]) {
+        profile.theme = theme;
+        await page.setViewportSize({ width, height: 950 });
+        teamInvitationItems = [{ ...invitationSeed[0] }];
+        await page.goto(root + 'team');
+        await page.locator('.wu-invitation-list li').waitFor();
+        await verifyList('.wu-invitation-list > li');
+        await verifyTables();
+        assert.equal(await page.getByText('DevUP user', { exact: true }).count(), 0);
+        assert.equal(
+          await page
+            .locator('.wu-invitation-list')
+            .getByText('Workspace invitation', { exact: true })
+            .count(),
+          1,
+        );
+        assert.equal(
+          await page.locator('.wu-invitation-list .wu-invitation-actions button').count(),
+          0,
+        );
+        await page.screenshot({
+          path: `/tmp/devup-migration-artifacts/invitation-single-${theme}-${width}.png`,
+        });
+        teamInvitationItems = invitationSeed.map((item) => ({ ...item }));
+        await page.reload();
+        await page.waitForFunction(
+          () => document.querySelectorAll('.wu-invitation-list > li').length === 4,
+        );
+        await verifyList('.wu-invitation-list > li');
+        assert.equal(
+          await page.locator('.wu-invitation-actions > button').count(),
+          2,
+          'Only supported pending/expired actions are available',
+        );
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+          false,
+          'Long invitation identity does not overflow',
+        );
+        await page.screenshot({
+          path: `/tmp/devup-migration-artifacts/invitation-list-${theme}-${width}.png`,
+        });
+        await page.getByRole('searchbox', { name: 'Search members', exact: true }).fill('Sarah');
+        await verifyTables();
+        assert.equal(await page.locator('.wu-team-table tbody tr').count(), 1);
+        for (const name of ['files', 'backlog']) {
+          await page.goto(root + name);
+          await page.locator('table tbody tr').first().waitFor();
+          await verifyTables();
+        }
+        await page.goto(root + 'github');
+        await page.getByRole('tab', { name: 'Branches', exact: true }).click();
+        await page.locator('.wu-gbranches__table tbody tr').first().waitFor();
+        await verifyTables();
+        await page.goto(root + 'analytics');
+        await page.getByRole('button', { name: 'Data table', exact: true }).click();
+        await page.locator('.wu-analytics-table tbody tr').first().waitFor();
+        await verifyTables();
+        await page.goto(root + 'home');
+        await page.locator('.wu-home-task').first().waitFor();
+        await verifyList('.wu-home-task-list > .wu-home-task');
+        await page.goto(root + 'projects');
+        await page.locator('.wu-project-card').first().click();
+        await page.locator('.wu-project-task-list li').first().waitFor();
+        await verifyList('.wu-project-task-list > li');
+        assert.equal(
+          await page
+            .locator('.wu-project-task')
+            .last()
+            .evaluate((e) => getComputedStyle(e).borderBottomWidth),
+          '0px',
+        );
+      }
+    await page.setViewportSize({ width: 1440, height: 950 });
+    await page.goto(root + 'team');
+    const pending = page
+      .locator('.wu-invitation-list li')
+      .filter({ hasText: invitationSeed[1].invitedEmail });
+    await pending.getByRole('button', { name: /Invitation actions/ }).click();
+    await page.getByRole('button', { name: 'Revoke invitation', exact: true }).click();
+    const dialog = page.getByRole('alertdialog', { name: 'Revoke this invitation?' });
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.equal(
+      teamInvitationItems[1].status,
+      'PENDING',
+      'Cancelling confirmation performs no write',
+    );
+    await pending.getByRole('button', { name: /Invitation actions/ }).click();
+    await page.getByRole('button', { name: 'Revoke invitation', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Revoke invitation', exact: true }).click();
+    await pending.getByText('Revoked', { exact: true }).waitFor();
+    await verifyList('.wu-invitation-list > li');
+    workspace.archivedAt = stamp;
+    await page.reload();
+    await page.locator('.wu-invitation-list li').first().waitFor();
+    assert.equal(
+      await page.locator('.wu-invitation-actions > button').count(),
+      0,
+      'Archived workspace exposes no invitation mutations',
+    );
+    workspace.archivedAt = null;
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Separators passed: single/multiple invitation rows, native/stacked Team, Files, Backlog, GitHub and Analytics tables, Home/project lists, long identities, both themes at three widths, revoke confirmation and archived read-only actions.',
+    );
+    process.exit(0);
+  }
   if (process.env.NOTIFICATIONS_ONLY === '1') {
     for (const theme of ['light', 'dark'])
       for (const width of [1440, 390, 320]) {
