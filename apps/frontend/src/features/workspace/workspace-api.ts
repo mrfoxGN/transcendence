@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { signOut } from '../auth/session';
+import { notifyWorkspaceChange, useWorkspaceSync } from './workspace-sync';
 
 export class WorkspaceRequestError extends Error {
   constructor(
@@ -38,6 +39,8 @@ export async function workspaceRequest(
           : 'Workspace request failed.',
     );
   }
+  if (!['GET', 'HEAD', 'OPTIONS'].includes((options.method ?? 'GET').toUpperCase()))
+    notifyWorkspaceChange(path);
   return response;
 }
 
@@ -51,6 +54,7 @@ export function useWorkspaceData<T>(path: string, token: string | null) {
   const [failedPath, setFailedPath] = useState<string>();
   const [errorMessage, setErrorMessage] = useState<string>();
   const [attempt, setAttempt] = useState(0);
+  useWorkspaceSync(path, !!token, () => setAttempt((current) => current + 1));
   useEffect(() => {
     const controller = new AbortController();
     if (!token) return;
@@ -65,6 +69,7 @@ export function useWorkspaceData<T>(path: string, token: string | null) {
       })
       .catch((error) => {
         if (!controller.signal.aborted) {
+          if (loadedPath === path) return; // Keep usable data during a background outage.
           setFailedPath(path);
           setErrorMessage(error instanceof Error ? error.message : String(error));
         }

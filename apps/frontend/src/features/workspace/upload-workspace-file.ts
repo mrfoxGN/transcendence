@@ -1,4 +1,5 @@
 import { signOut } from '../auth/session';
+import { notifyWorkspaceChange } from './workspace-sync';
 import { WorkspaceRequestError, type WorkspaceFile } from './workspace-api';
 
 export const uploadLimit = 10 * 1024 * 1024;
@@ -22,6 +23,7 @@ export function uploadWorkspaceFile(
     request.onload = () => {
       if (request.status === 401) signOut(true);
       if (request.status >= 200 && request.status < 300 && request.response?.id) {
+        notifyWorkspaceChange(path);
         resolve(request.response);
         return;
       }

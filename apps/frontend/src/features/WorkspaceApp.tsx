@@ -56,6 +56,7 @@ import {
 import { useWorkspaceChat } from './workspace/workspace-chat';
 import { rememberWorkspace } from './workspace/workspace-history';
 import { workspaceIcons } from './workspace/workspace-icons';
+import { useWorkspaceSync } from './workspace/workspace-sync';
 import './workspace/workspace-navigation.css';
 import type { Project } from './workspace/workspace-projects';
 import {
@@ -200,6 +201,10 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
   const [toast, setToast] = useState('');
   const [inviteDelivery, setInviteDelivery] = useState<TeamInvitation>();
   const workspacePath = 'workspaces/' + encodeURIComponent(workspaceId);
+  useWorkspaceSync(workspacePath, !!token, () => {
+    setBoardAttempt((value) => value + 1);
+    setWorkspaceAttempt((value) => value + 1);
+  });
   const filePath = workspacePath + '/files';
   const workspaceFiles = useWorkspaceCollection<WorkspaceFile>(filePath, token);
   const members = useWorkspaceCollection<Member>(workspacePath + '/members', token);
@@ -292,7 +297,11 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         if (controller.signal.aborted) return;
         if (error instanceof WorkspaceRequestError && [403, 404].includes(error.status))
           setWorkspace(undefined);
-        setWorkspaceError(error.message);
+        if (
+          !workspace ||
+          (error instanceof WorkspaceRequestError && [403, 404].includes(error.status))
+        )
+          setWorkspaceError(error.message);
       });
     return () => controller.abort();
   }, [token, workspacePath, workspaceAttempt]);
@@ -326,7 +335,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         }
       })
       .catch((error) => {
-        if (!controller.signal.aborted) setBoardError(error.message);
+        if (!controller.signal.aborted && !board) setBoardError(error.message);
       });
     return () => controller.abort();
   }, [workspacePath, token, boardAttempt]);
