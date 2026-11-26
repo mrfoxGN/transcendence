@@ -1036,7 +1036,7 @@ body.devup-design:has(.studio-shell) {
   padding:0;
   gap:0;
   overflow:hidden;
-  border:6px solid color-mix(in srgb,var(--wu-line) 72%,var(--wu-surface));
+  border:1px solid color-mix(in srgb,var(--wu-line) 72%,var(--wu-surface));
   border-radius:24px;
   background:var(--folder-blue);
   box-shadow:0 3px 12px #27314a08;
