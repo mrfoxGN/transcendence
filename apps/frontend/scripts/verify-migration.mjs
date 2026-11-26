@@ -1084,12 +1084,6 @@ try {
         search: 'Rechercher des tâches et des pages',
         close: 'Fermer la recherche',
       },
-      ar: {
-        files: 'الملفات',
-        language: 'اللغة',
-        search: 'البحث في المهام والصفحات',
-        close: 'إغلاق البحث',
-      },
     };
     for (const theme of ['light', 'dark']) {
       profile.theme = theme;
@@ -1097,25 +1091,13 @@ try {
         await page.setViewportSize({ width, height: 950 });
         await page.goto(root + 'files');
         await page.locator('.wu-files-table tbody tr').first().waitFor();
-        for (const language of ['fr', 'ar', 'en']) {
+        for (const language of ['fr', 'en']) {
           const before = writes.length;
           await page.locator('.wu-profile-trigger').click();
           await pickOption(page, page.locator('.wu-profile-menu').getByRole('combobox'), language);
           await page.waitForFunction((code) => document.documentElement.lang === code, language);
-          assert.equal(
-            await page.locator('.workspace-app').getAttribute('dir'),
-            language === 'ar' ? 'rtl' : 'ltr',
-          );
+          assert.equal(await page.locator('.workspace-app').getAttribute('dir'), 'ltr');
           assert.equal(await page.locator('h1').innerText(), labels[language].files);
-          if (language === 'ar' && width >= 681) {
-            const sidebar = await page.locator('.wu-sidebar').boundingBox();
-            const main = await page.locator('.wu-main').boundingBox();
-            assert.ok(
-              sidebar.x + sidebar.width >= width - 1,
-              'Arabic desktop sidebar is on the right',
-            );
-            assert.ok(main.x + main.width <= sidebar.x + 1, 'RTL sidebar does not overlap content');
-          }
 
           assert.equal(
             writes.length,
@@ -1127,8 +1109,6 @@ try {
           if (width < 681) {
             await page.locator('.wu-mobile-nav-toggle').click();
             await page.locator('.wu-sidebar').waitFor({ state: 'visible' });
-            const box = await page.locator('.wu-sidebar').boundingBox();
-            if (language === 'ar') assert.ok(box.x > 0, 'Arabic mobile drawer opens on the right');
           }
           assert.equal(
             await page.locator('.wu-nav-item[aria-current=page]').innerText(),
@@ -1161,10 +1141,19 @@ try {
         }
       }
     }
+    await page.evaluate(() => localStorage.setItem('devup.language', 'ar'));
+    await page.reload();
+    await page.locator('.workspace-app').waitFor();
+    assert.equal(await page.locator('.workspace-app').getAttribute('dir'), 'ltr');
+    assert.equal(
+      await page.evaluate(() => document.documentElement.lang),
+      'en',
+      'Removed language falls back safely',
+    );
     assert.deepEqual(errors, []);
     assert.deepEqual(unknown, []);
     console.log(
-      'Languages passed: English/French/Arabic shell, selection, reload persistence, search, desktop/mobile RTL drawer, no overflow or backend writes, both themes.',
+      'Languages passed: English/French shell, selection, reload persistence, search, desktop/mobile navigation, no overflow or backend writes, both themes.',
     );
     process.exit(0);
   }

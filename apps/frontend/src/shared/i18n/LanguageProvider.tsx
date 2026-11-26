@@ -10,10 +10,10 @@ import {
 import { dictionaries, type TranslationKey } from './messages';
 export type Language = keyof typeof dictionaries;
 const storageKey = 'devup.language';
-const locales = { en: 'en-GB', fr: 'fr-FR', ar: 'ar' };
-export const languageNames = { en: 'English', fr: 'Français', ar: 'العربية' };
+const locales = { en: 'en-GB', fr: 'fr-FR' };
+export const languageNames = { en: 'English', fr: 'Français' };
 export function isLanguage(value: unknown): value is Language {
-  return value === 'en' || value === 'fr' || value === 'ar';
+  return value === 'en' || value === 'fr';
 }
 function initialLanguage(): Language {
   try {
@@ -33,8 +33,7 @@ function useLanguageState() {
   useLayoutEffect(() => {
     const translatedShell = /^\/workspaces\/[^/]+/.test(location.pathname);
     document.documentElement.lang = translatedShell ? language : 'en';
-    // Only the shell is RTL in this phase; entry pages retain their current layout.
-    document.documentElement.dir = language === 'ar' && translatedShell ? 'rtl' : 'ltr';
+    document.documentElement.dir = 'ltr';
   }, [language]);
   useEffect(() => {
     const sync = (event: StorageEvent) => {
@@ -46,7 +45,7 @@ function useLanguageState() {
   return useMemo(
     () => ({
       language,
-      direction: language === 'ar' ? ('rtl' as const) : ('ltr' as const),
+      direction: 'ltr' as const,
       setLanguage(next: Language) {
         if (!isLanguage(next)) return;
         update(next);

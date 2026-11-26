@@ -58,72 +58,10 @@
   font-size: 12px;
   min-height: 38px;
 }
-.devup-design .workspace-app[dir='rtl'] {
-  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
-}
-.devup-design .workspace-app[dir='rtl'] .wu-sidebar {
-  inset: 0 0 0 auto;
-  border-right: 0;
-  border-left: 1px solid var(--wu-line);
-}
-.devup-design .workspace-app[dir='rtl'] .wu-sidebar .wu-nav .wu-nav-item > span {
-  text-align: start;
-}
-.workspace-app[dir='rtl'] :is(.wu-history-controls, .wu-breadcrumbs) svg,
-.workspace-app[dir='rtl'] :is(.wu-profile-chevron, .wu-sidebar-toggle > svg),
-.workspace-app[dir='rtl'] .wu-command-results [cmdk-item] > svg:last-child {
-  transform: scaleX(-1);
-}
-.workspace-app[dir='rtl'] .wu-command-results [cmdk-item] > small {
-  margin-left: 0;
-  margin-inline-start: auto;
-}
-.workspace-app[dir='rtl'] :is(.wu-profile-identity span, .wu-command-trigger kbd) {
-  direction: ltr;
-  unicode-bidi: isolate;
-}
-.workspace-app[dir='rtl'] .wu-profile-identity {
-  text-align: start;
-}
-.devup-design .workspace-app[dir='rtl'] .wu-page-heading {
-  text-align: start;
-}
-@media (max-width: 680px) {
-  .devup-design .workspace-app[dir='rtl'] .wu-sidebar {
-    inset: 0 0 0 auto;
-    transform: translateX(100%);
-  }
-  .devup-design .workspace-app[dir='rtl'][data-mobile-sidebar='open'] .wu-sidebar {
-    transform: none;
-  }
-}
-
-.workspace-app[dir='rtl'] .wu-sidebar .wu-brand {
-  direction: ltr;
-}
-.workspace-app[dir='rtl'] .wu-command-trigger kbd {
-  margin-left: 0;
-  margin-inline-start: auto;
-}
-
-/* Popovers with legacy physical anchors follow their RTL triggers. */
-.devup-design .workspace-app[dir='rtl'] .wu-profile-menu {
-  right: auto;
-  left: 18px;
-}
-.devup-design .workspace-app[dir='rtl'] .wu-sidebar .wu-workspace-popover {
-  left: auto;
-  right: 12px;
-}
-
 .wu-command-results [cmdk-item] > bdi {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.workspace-app[dir='rtl'] .wu-profile-chevron {
-  margin-left: 0;
-  margin-inline-start: auto;
 }
