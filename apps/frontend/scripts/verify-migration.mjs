@@ -217,7 +217,12 @@ const errors = [],
   unknown = [],
   writes = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.addInitScript(() => sessionStorage.setItem('devup.access-token', 'test-contract-token'));
+await page.addInitScript(
+  (token) => sessionStorage.setItem('devup.access-token', token),
+  process.env.THEME_STARTUP_ONLY === '1'
+    ? 'e30.' + Buffer.from(JSON.stringify({ sub: uid })).toString('base64url') + '.fixture'
+    : 'test-contract-token',
+);
 const socketEvents = [];
 let joinedWorkspace = false;
 await page.route('**/socket.io/**', async (route) => {
@@ -1062,6 +1067,51 @@ try {
     assert.deepEqual(unknown, []);
     console.log(
       'Notifications passed: full list, pagination, fixed header/internal scroll, viewport containment, hover read safety, unread tabs, individual/all read writes, preferences, supported categories, invitation decline/accept/navigation, retry and Escape in both themes at desktop/mobile widths.',
+    );
+    process.exit(0);
+  }
+  if (process.env.THEME_STARTUP_ONLY === '1') {
+    for (const [saved, system] of [
+      ['light', 'dark'],
+      ['dark', 'light'],
+      ['system', 'dark'],
+    ]) {
+      profile.theme = saved;
+      await page.emulateMedia({ colorScheme: system });
+      await page.goto(root + 'files');
+      await page.waitForFunction(
+        ({ uid, saved }) => sessionStorage.getItem('devup.account-theme:' + uid) === saved,
+        { uid, saved },
+      );
+      const expected = saved === 'system' ? system : saved;
+      let release;
+      const gate = new Promise((resolve) => {
+        release = resolve;
+      });
+      const holdProfile = async (route) => {
+        await gate;
+        await route.fallback();
+      };
+      await page.route('**/api/auth/profile', holdProfile);
+      await page.route('**/api/workspaces/' + wid, holdProfile);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.locator('.wu-skeleton').first().waitFor();
+      await page.locator('.workspace-app').waitFor();
+      assert.equal(
+        await page.locator('.workspace-app').getAttribute('data-theme'),
+        expected,
+        'Loading shell uses confirmed account theme before profile arrives',
+      );
+      await page.screenshot({ path: `/tmp/devup-migration-artifacts/theme-startup-${saved}.png` });
+      release();
+      await page.unroute('**/api/auth/profile', holdProfile);
+      await page.unroute('**/api/workspaces/' + wid, holdProfile);
+      await page.locator('.wu-files-table tbody tr').first().waitFor();
+      assert.equal(await page.locator('.workspace-app').getAttribute('data-theme'), expected);
+    }
+    assert.deepEqual(errors, []);
+    console.log(
+      'Theme startup passed: delayed profile responses preserve explicit light/dark preferences and system mode.',
     );
     process.exit(0);
   }

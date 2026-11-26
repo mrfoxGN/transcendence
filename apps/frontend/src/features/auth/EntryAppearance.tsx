@@ -1,5 +1,6 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { cacheConfirmedTheme, readCachedTheme } from './theme-cache';
 type Theme = 'light' | 'dark' | 'system';
 const key = 'devup.entry-theme';
 const Context = createContext<{ theme: Theme; setTheme: (theme: Theme) => void }>({
@@ -8,6 +9,8 @@ const Context = createContext<{ theme: Theme; setTheme: (theme: Theme) => void }
 });
 function initialTheme(): Theme {
   try {
+    const cached = readCachedTheme(sessionStorage.getItem('devup.access-token'));
+    if (cached) return cached;
     const saved = localStorage.getItem(key);
     return saved === 'light' || saved === 'dark' ? saved : 'system';
   } catch {
@@ -36,8 +39,10 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((profile) => {
-        if (!controller.signal.aborted && ['light', 'dark', 'system'].includes(profile?.theme))
+        if (!controller.signal.aborted && ['light', 'dark', 'system'].includes(profile?.theme)) {
+          cacheConfirmedTheme(token, profile.theme);
           updateTheme(profile.theme);
+        }
       })
       .catch(() => {});
     return () => controller.abort();

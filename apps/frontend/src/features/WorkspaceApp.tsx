@@ -14,6 +14,7 @@ import { Select } from '../shared/controls/Select';
 import { IllustratedEmptyState } from '../shared/illustrations/EmptyIllustration';
 import { Button, IconButton, Input, Textarea } from '../shared/ui';
 import { sessionKey, signOut, switchAccount } from './auth/session';
+import { cacheConfirmedTheme, readCachedTheme } from './auth/theme-cache';
 import './workspace-app.css';
 import { MessageToast } from './workspace/MessageToast';
 import { NotificationInbox } from './workspace/NotificationInbox';
@@ -163,11 +164,12 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
   const [workspaceError, setWorkspaceError] = useState('');
   const [workspaceAttempt, setWorkspaceAttempt] = useState(0);
   const workspaceName = workspace?.name ?? 'Workspace';
-  const [profile, setProfile] = useState<PersonalProfile>({
+  const [profile, setProfile] = useState<PersonalProfile>(() => ({
     id: '',
     username: 'Workspace member',
     email: '',
-  });
+    theme: readCachedTheme(token) ?? 'system',
+  }));
   const {
     id: profileId,
     username: profileName,
@@ -276,7 +278,10 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         }
         if (!response.ok) return;
         const profile = (await response.json()) as PersonalProfile;
-        if (!controller.signal.aborted) setProfile(profile);
+        if (!controller.signal.aborted) {
+          cacheConfirmedTheme(token, profile.theme);
+          setProfile(profile);
+        }
       })
       .catch(() => {});
     return () => controller.abort();
@@ -575,6 +580,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     themeSaving.current = true;
     try {
       await workspaceRequest('users/' + profileId, token, jsonRequest('PATCH', { theme }));
+      cacheConfirmedTheme(token, theme);
       setProfile((current) => ({ ...current, theme }));
       return true;
     } catch {
