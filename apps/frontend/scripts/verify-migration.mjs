@@ -1070,6 +1070,104 @@ try {
     );
     process.exit(0);
   }
+  if (process.env.I18N_ONLY === '1') {
+    const labels = {
+      en: {
+        files: 'Files',
+        language: 'Language',
+        search: 'Search tasks and pages',
+        close: 'Close search',
+      },
+      fr: {
+        files: 'Fichiers',
+        language: 'Langue',
+        search: 'Rechercher des tâches et des pages',
+        close: 'Fermer la recherche',
+      },
+      ar: {
+        files: 'الملفات',
+        language: 'اللغة',
+        search: 'البحث في المهام والصفحات',
+        close: 'إغلاق البحث',
+      },
+    };
+    for (const theme of ['light', 'dark']) {
+      profile.theme = theme;
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 950 });
+        await page.goto(root + 'files');
+        await page.locator('.wu-files-table tbody tr').first().waitFor();
+        for (const language of ['fr', 'ar', 'en']) {
+          const before = writes.length;
+          await page.locator('.wu-profile-trigger').click();
+          await pickOption(page, page.locator('.wu-profile-menu').getByRole('combobox'), language);
+          await page.waitForFunction((code) => document.documentElement.lang === code, language);
+          assert.equal(
+            await page.locator('.workspace-app').getAttribute('dir'),
+            language === 'ar' ? 'rtl' : 'ltr',
+          );
+          assert.equal(await page.locator('h1').innerText(), labels[language].files);
+          if (language === 'ar' && width >= 681) {
+            const sidebar = await page.locator('.wu-sidebar').boundingBox();
+            const main = await page.locator('.wu-main').boundingBox();
+            assert.ok(
+              sidebar.x + sidebar.width >= width - 1,
+              'Arabic desktop sidebar is on the right',
+            );
+            assert.ok(main.x + main.width <= sidebar.x + 1, 'RTL sidebar does not overlap content');
+          }
+
+          assert.equal(
+            writes.length,
+            before,
+            'Language choice does not submit unsupported backend fields',
+          );
+          await page.keyboard.press('Escape');
+          await page.mouse.move(Math.floor(width / 2), 450);
+          if (width < 681) {
+            await page.locator('.wu-mobile-nav-toggle').click();
+            await page.locator('.wu-sidebar').waitFor({ state: 'visible' });
+            const box = await page.locator('.wu-sidebar').boundingBox();
+            if (language === 'ar') assert.ok(box.x > 0, 'Arabic mobile drawer opens on the right');
+          }
+          assert.equal(
+            await page.locator('.wu-nav-item[aria-current=page]').innerText(),
+            labels[language].files,
+          );
+          await page.locator('.wu-command-trigger').click();
+          await page.getByRole('dialog').waitFor();
+          await page.getByRole('button', { name: labels[language].close, exact: true }).click();
+          if (width < 681) await page.locator('.wu-nav-item[aria-current=page]').click();
+          assert.equal(
+            await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+            false,
+            'Localized shell has no horizontal overflow',
+          );
+          await page.screenshot({
+            path: `/tmp/devup-migration-artifacts/i18n-${language}-${theme}-${width}.png`,
+          });
+          await page.reload();
+          await page.locator('.wu-files-table tbody tr').first().waitFor();
+          assert.equal(
+            await page.locator('h1').innerText(),
+            labels[language].files,
+            'Language survives refresh',
+          );
+          assert.equal(
+            await page.locator('#main').getAttribute('dir'),
+            'ltr',
+            'Untranslated feature content keeps its reading direction',
+          );
+        }
+      }
+    }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Languages passed: English/French/Arabic shell, selection, reload persistence, search, desktop/mobile RTL drawer, no overflow or backend writes, both themes.',
+    );
+    process.exit(0);
+  }
   if (process.env.THEME_STARTUP_ONLY === '1') {
     for (const [saved, system] of [
       ['light', 'dark'],

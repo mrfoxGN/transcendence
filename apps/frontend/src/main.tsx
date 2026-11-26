@@ -1,5 +1,6 @@
 import '@fontsource-variable/inter';
 import { StrictMode } from 'react';
+import { LanguageProvider } from './shared/i18n/LanguageProvider';
 import { createRoot } from 'react-dom/client';
 import { AccountRecovery, FirstRun } from './features/AccountPages';
 import { EntryAppearance } from './features/auth/EntryAppearance';
@@ -28,29 +29,31 @@ const workspacePath = /^\/workspaces(?:\/([^/]+))?$/.exec(path);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {authMode ||
-    recoveryMode ||
-    path === '/onboarding' ||
-    path === '/onboarding/email' ||
-    path === '/join-workspace' ||
-    (workspacePath && !workspacePath[1]) ? (
-      <EntryAppearance>
-        {authMode ? (
-          <AuthPreview mode={authMode} />
-        ) : recoveryMode ? (
-          <AccountRecovery mode={recoveryMode} />
-        ) : path === '/onboarding' || path === '/onboarding/email' ? (
-          <FirstRun step={path.endsWith('/email') ? 'email' : 'avatar'} />
-        ) : path === '/join-workspace' ? (
-          <JoinWorkspace />
-        ) : (
-          <WorkspacePicker />
-        )}
-      </EntryAppearance>
-    ) : workspacePath?.[1] ? (
-      <WorkspaceApp workspaceId={workspacePath[1]} />
-    ) : (
-      <LandingPage />
-    )}
+    <LanguageProvider>
+      {authMode ||
+      recoveryMode ||
+      path === '/onboarding' ||
+      path === '/onboarding/email' ||
+      path === '/join-workspace' ||
+      (workspacePath && !workspacePath[1]) ? (
+        <EntryAppearance>
+          {authMode ? (
+            <AuthPreview mode={authMode} />
+          ) : recoveryMode ? (
+            <AccountRecovery mode={recoveryMode} />
+          ) : path === '/onboarding' || path === '/onboarding/email' ? (
+            <FirstRun step={path.endsWith('/email') ? 'email' : 'avatar'} />
+          ) : path === '/join-workspace' ? (
+            <JoinWorkspace />
+          ) : (
+            <WorkspacePicker />
+          )}
+        </EntryAppearance>
+      ) : workspacePath?.[1] ? (
+        <WorkspaceApp workspaceId={workspacePath[1]} />
+      ) : (
+        <LandingPage />
+      )}
+    </LanguageProvider>
   </StrictMode>,
 );

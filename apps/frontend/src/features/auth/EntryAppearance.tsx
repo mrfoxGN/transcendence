@@ -1,6 +1,7 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { cacheConfirmedTheme, readCachedTheme } from './theme-cache';
+import { LanguageSelector } from '../../shared/i18n/LanguageSelector';
 type Theme = 'light' | 'dark' | 'system';
 const key = 'devup.entry-theme';
 const Context = createContext<{ theme: Theme; setTheme: (theme: Theme) => void }>({
@@ -60,6 +61,8 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
     <Context.Provider value={{ theme, setTheme }}>
       <div
         className="entry-experience"
+        lang="en"
+        dir="ltr"
         data-theme={theme === 'system' ? (browserDark ? 'dark' : 'light') : theme}
       >
         {children}
@@ -70,27 +73,30 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
 export function EntryThemeControl() {
   const { theme, setTheme } = useContext(Context);
   return (
-    <fieldset className="entry-theme-control">
-      <legend className="entry-sr-only">Appearance</legend>
-      {(
-        [
-          { value: 'light', label: 'Light', Icon: Sun },
-          { value: 'dark', label: 'Dark', Icon: Moon },
-          { value: 'system', label: 'System', Icon: Monitor },
-        ] as const
-      ).map(({ value, label, Icon }) => (
-        <label key={value} title={label} data-selected={theme === value}>
-          <input
-            type="radio"
-            name="entry-theme"
-            value={value}
-            checked={theme === value}
-            onChange={() => setTheme(value)}
-          />
-          <Icon size={16} aria-hidden="true" />
-          <span className="entry-sr-only">{label} theme</span>
-        </label>
-      ))}
-    </fieldset>
+    <div className="entry-appearance-controls">
+      <fieldset className="entry-theme-control">
+        <legend className="entry-sr-only">Appearance</legend>
+        {(
+          [
+            { value: 'light', label: 'Light', Icon: Sun },
+            { value: 'dark', label: 'Dark', Icon: Moon },
+            { value: 'system', label: 'System', Icon: Monitor },
+          ] as const
+        ).map(({ value, label, Icon }) => (
+          <label key={value} title={label} data-selected={theme === value}>
+            <input
+              type="radio"
+              name="entry-theme"
+              value={value}
+              checked={theme === value}
+              onChange={() => setTheme(value)}
+            />
+            <Icon size={16} aria-hidden="true" />
+            <span className="entry-sr-only">{label} theme</span>
+          </label>
+        ))}
+      </fieldset>
+      <LanguageSelector compact />
+    </div>
   );
 }

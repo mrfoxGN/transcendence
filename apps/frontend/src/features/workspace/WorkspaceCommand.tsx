@@ -2,6 +2,7 @@ import { Command } from 'cmdk';
 import { ArrowRight, ListTodo, Search, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { IconButton } from '../../shared/ui';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import type { PageKey, Task } from './types';
 import './workspace-command.css';
 
@@ -20,6 +21,7 @@ export function WorkspaceCommand({
   onNavigate,
   onOpenTask,
 }: WorkspaceCommandProps) {
+  const { t } = useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState('');
@@ -57,7 +59,7 @@ export function WorkspaceCommand({
         className="wu-command-trigger"
         type="button"
         disabled={disabled}
-        aria-label="Search tasks and pages"
+        aria-label={t('searchTasks')}
         aria-haspopup="dialog"
         aria-keyshortcuts="Control+K Meta+K"
         onClick={() => {
@@ -65,38 +67,38 @@ export function WorkspaceCommand({
         }}
       >
         <Search size={16} aria-hidden="true" />
-        <span>Search workspace</span>
+        <span>{t('searchWorkspace')}</span>
         <kbd aria-hidden="true">{isApple ? '⌘ K' : 'Ctrl K'}</kbd>
       </button>
       <dialog
         ref={dialog}
         className="wu-command-dialog"
-        aria-label="Search workspace"
+        aria-label={t('searchWorkspace')}
         onClose={() => setQuery('')}
         onClick={(event) => {
           if (event.target === event.currentTarget) dialog.current?.close();
         }}
       >
-        <Command label="Search workspace" loop>
+        <Command label={t('searchWorkspace')} loop>
           <div className="wu-command-input">
             <Search size={18} aria-hidden="true" />
             <Command.Input
               autoFocus
               value={query}
               onValueChange={setQuery}
-              placeholder="Search tasks and pages…"
+              placeholder={t('searchPlaceholder')}
             />
             <IconButton
               type="button"
-              aria-label="Close search"
+              aria-label={t('closeSearch')}
               onClick={() => dialog.current?.close()}
             >
               <X size={18} />
             </IconButton>
           </div>
           <Command.List className="wu-command-results">
-            <Command.Empty>No tasks or pages match your search.</Command.Empty>
-            <Command.Group heading="Pages">
+            <Command.Empty>{t('noSearchResults')}</Command.Empty>
+            <Command.Group heading={t('pages')}>
               {pages.map(({ key, label, icon: Icon }) => (
                 <Command.Item
                   key={key}
@@ -110,7 +112,7 @@ export function WorkspaceCommand({
                 </Command.Item>
               ))}
             </Command.Group>
-            <Command.Group heading="Tasks">
+            <Command.Group heading={t('tasks')}>
               {tasks.map((task) => (
                 <Command.Item
                   key={task.id}
@@ -119,21 +121,21 @@ export function WorkspaceCommand({
                   onSelect={() => select(() => onOpenTask(task))}
                 >
                   <ListTodo size={17} aria-hidden="true" />
-                  <span>{task.title}</span>
-                  <small>{task.taskKey ?? task.id}</small>
+                  <bdi>{task.title}</bdi>
+                  <small dir="ltr">{task.taskKey ?? task.id}</small>
                 </Command.Item>
               ))}
             </Command.Group>
           </Command.List>
           <div className="wu-command-footer" aria-hidden="true">
             <span>
-              <kbd>↑</kbd> <kbd>↓</kbd> Navigate
+              <kbd>↑</kbd> <kbd>↓</kbd> {t('navigate')}
             </span>
             <span>
-              <kbd>Enter</kbd> Open
+              <kbd>Enter</kbd> {t('open')}
             </span>
             <span>
-              <kbd>Esc</kbd> Close
+              <kbd>Esc</kbd> {t('close')}
             </span>
           </div>
         </Command>

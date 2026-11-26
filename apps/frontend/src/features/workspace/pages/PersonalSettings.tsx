@@ -21,6 +21,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { EmptyIllustration } from '../../../shared/illustrations/EmptyIllustration';
 import { Button, Input, Switch } from '../../../shared/ui';
+import { LanguageSelector } from '../../../shared/i18n/LanguageSelector';
 import { EmailVerificationForm } from '../../AccountPages';
 import { AvatarPicker, type AvatarSelection } from '../../AvatarPicker';
 import { accountRequest, authRoute } from '../../auth-routing';
@@ -602,6 +603,9 @@ export function PersonalSettings({
 
         {tab === 'Appearance' && (
           <>
+            <div className="wu-settings-card">
+              <LanguageSelector hint />
+            </div>
             <div className="wu-settings-header">
               <h2>
                 <Palette size={20} /> Appearance

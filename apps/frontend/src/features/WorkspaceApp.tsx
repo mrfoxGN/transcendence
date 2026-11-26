@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Select } from '../shared/controls/Select';
+import { useLanguage } from '../shared/i18n/LanguageProvider';
 import { IllustratedEmptyState } from '../shared/illustrations/EmptyIllustration';
 import { Button, IconButton, Input, Textarea } from '../shared/ui';
 import { sessionKey, signOut, switchAccount } from './auth/session';
@@ -68,7 +69,7 @@ import {
   type Member,
 } from './workspace/workspace-tasks';
 
-const navigation: { key: PageKey; label: string; icon: typeof workspaceIcons.home }[] = [
+const navigationItems: { key: PageKey; label: string; icon: typeof workspaceIcons.home }[] = [
   { key: 'home', label: 'Home', icon: workspaceIcons.home },
   { key: 'projects', label: 'Projects', icon: workspaceIcons.projects },
   { key: 'backlog', label: 'Backlog', icon: workspaceIcons.backlog },
@@ -85,7 +86,7 @@ const navigation: { key: PageKey; label: string; icon: typeof workspaceIcons.hom
 
 function getPageFromUrl(): PageKey {
   const value = new URLSearchParams(window.location.search).get('page');
-  return navigation.some((item) => item.key === value) ? (value as PageKey) : 'home';
+  return navigationItems.some((item) => item.key === value) ? (value as PageKey) : 'home';
 }
 
 function getChatThreadFromUrl() {
@@ -93,6 +94,8 @@ function getChatThreadFromUrl() {
 }
 
 export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
+  const { language, direction, t, formatNumber } = useLanguage();
+  const navigation = navigationItems.map((item) => ({ ...item, label: t(item.key) }));
   const [sidebarPreference, setSidebarPreference] = useState(() =>
     localStorage.getItem('devup-sidebar'),
   );
@@ -360,7 +363,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [page]);
+  }, [page, language]);
 
   useEffect(() => {
     const preference = matchMedia('(prefers-color-scheme: dark)');
@@ -653,7 +656,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
 
   function pageHeading(action?: ReactNode) {
     return (
-      <header className="wu-page-heading">
+      <header className="wu-page-heading" dir={direction} lang={language}>
         <div className="wu-page-heading-copy">
           <h1>{pageLabel}</h1>
         </div>
@@ -1059,18 +1062,20 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       className={page === 'chat' ? 'workspace-app workspace-app--chat' : 'workspace-app'}
       data-sidebar={sidebarCollapsed ? 'collapsed' : 'expanded'}
       data-mobile-sidebar={mobileSidebarOpen ? 'open' : 'closed'}
+      dir={direction}
+      lang={language}
       data-theme={theme === 'system' ? (browserDark ? 'dark' : 'light') : theme}
     >
       {mobileSidebarOpen && (
         <button
           className="wu-sidebar-backdrop"
-          aria-label="Close navigation"
+          aria-label={t('closeNavigation')}
           onClick={() => setMobileSidebarOpen(false)}
         />
       )}
       <aside className="wu-sidebar" id="workspace-sidebar">
         <div className="wu-sidebar-header">
-          <a className="wu-brand" href="/" aria-label="DevUP home">
+          <a className="wu-brand" href="/" aria-label={t('brandHome')}>
             <img src="/devup.svg" alt="" width="30" height="30" />
             <strong>DevUP</strong>
           </a>
@@ -1079,8 +1084,8 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             type="button"
             aria-controls="workspace-sidebar"
             aria-expanded={!sidebarCollapsed}
-            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={sidebarCollapsed ? t('expandSidebar') : t('collapseSidebar')}
+            title={sidebarCollapsed ? t('expandSidebar') : t('collapseSidebar')}
             onClick={() => {
               if (matchMedia('(max-width:680px)').matches) setMobileSidebarOpen(false);
               else toggleSidebar();
@@ -1105,7 +1110,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             }}
           />
         </div>
-        <nav className="wu-nav" aria-label="Workspace navigation">
+        <nav className="wu-nav" aria-label={t('navigation')}>
           {navigation.map((item) => {
             const Icon = item.icon;
             return (
@@ -1114,7 +1119,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                 type="button"
                 aria-label={
                   item.key === 'chat' && chat.unreadTotal > 0
-                    ? 'Chat, ' + chat.unreadTotal + ' unread messages'
+                    ? t('chatUnread', { count: formatNumber(chat.unreadTotal) })
                     : item.label
                 }
                 data-nav-tooltip={item.label}
@@ -1146,18 +1151,18 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             <IconButton
               className="wu-mobile-nav-toggle"
               type="button"
-              aria-label="Open navigation"
+              aria-label={t('openNavigation')}
               aria-controls="workspace-sidebar"
               aria-expanded={mobileSidebarOpen}
               onClick={() => setMobileSidebarOpen(true)}
             >
               <PanelLeftOpen size={18} aria-hidden="true" />
             </IconButton>
-            <div className="wu-history-controls" role="group" aria-label="Page history">
+            <div className="wu-history-controls" role="group" aria-label={t('history')}>
               <IconButton
                 type="button"
-                aria-label="Go back"
-                title="Go back"
+                aria-label={t('back')}
+                title={t('back')}
                 disabled={!workspaceHistory.canBack}
                 onClick={() => history.back()}
               >
@@ -1165,15 +1170,15 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
               </IconButton>
               <IconButton
                 type="button"
-                aria-label="Go forward"
-                title="Go forward"
+                aria-label={t('forward')}
+                title={t('forward')}
                 disabled={!workspaceHistory.canForward}
                 onClick={() => history.forward()}
               >
                 <ArrowRight size={17} aria-hidden="true" />
               </IconButton>
             </div>
-            <nav className="wu-breadcrumbs" aria-label="Breadcrumb">
+            <nav className="wu-breadcrumbs" aria-label={t('breadcrumb')}>
               <button type="button" onClick={() => navigate('home')} title={workspaceName}>
                 {workspaceName}
               </button>
@@ -1181,12 +1186,12 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
               {page === 'projects' && projectSection.startsWith('project-') ? (
                 <>
                   <button type="button" onClick={() => navigate('projects')}>
-                    Projects
+                    {t('projects')}
                   </button>
                   <ChevronRight size={13} aria-hidden="true" />
                   <span aria-current="page">
                     {projects.items?.find((project) => project.id === projectSection.slice(8))
-                      ?.name ?? 'Project'}
+                      ?.name ?? t('project')}
                   </span>
                 </>
               ) : (
@@ -1223,13 +1228,15 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                 : 'wu-page'
           }
           id="main"
+          dir="ltr"
+          lang="en"
           data-archived={archived || undefined}
           aria-label={page === 'chat' ? 'Chat' : undefined}
         >
           {archived && (
             <div className="wu-archive-banner" role="status">
               <Archive size={17} aria-hidden="true" />
-              <span>Archived workspace</span>
+              <span>{t('archived')}</span>
               {workspace?.ownerId === profileId &&
                 (page !== 'settings' || settingsSection !== '#archive') && (
                   <button
@@ -1237,7 +1244,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                     type="button"
                     onClick={() => navigate('settings', 'archive')}
                   >
-                    Restore options
+                    {t('restoreOptions')}
                   </button>
                 )}
             </div>
