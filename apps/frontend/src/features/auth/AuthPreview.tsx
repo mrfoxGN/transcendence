@@ -1,3 +1,5 @@
+import { useLocalizedValidation } from '../../shared/i18n/useLocalizedValidation';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import {
   AlertCircle,
   ArrowLeft,
@@ -17,14 +19,13 @@ import { EntryThemeControl } from './EntryAppearance';
 import { OtpCodeInput } from './OtpCodeInput';
 import { ResendCodeButton } from './ResendCodeButton';
 import { sessionKey } from './session';
-
 export interface AuthPreviewProps {
   mode: 'login' | 'register';
 }
-
 function Brand() {
+  const { t } = useLanguage();
   return (
-    <a className="brand" href="/" aria-label="DevUP home">
+    <a className="brand" href="/" aria-label={t('brandHome')}>
       <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true">
         <rect width="48" height="48" rx="13" fill="#245bc9" />
         <path
@@ -40,21 +41,19 @@ function Brand() {
     </a>
   );
 }
-
 export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
+  const { t, message, language } = useLanguage();
+  const validation = useLocalizedValidation();
   const [currentMode, setCurrentMode] = useState<'login' | 'register'>(initialMode);
   const signingUp = currentMode === 'register';
-
   const [pending, setPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [complete, setComplete] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-
   // Form input states for validation
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-
   // 2FA challenge states
   const [twoFactorStep, setTwoFactorStep] = useState(false);
   const [twoFactorToken, setTwoFactorToken] = useState('');
@@ -62,33 +61,31 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const [twoFactorPending, setTwoFactorPending] = useState(false);
   const [twoFactorNotice, setTwoFactorNotice] = useState('');
-
   const destination = requestedWorkspace();
-
   // URL alerts
-  const [notice, setNotice] = useState<{ type: 'success' | 'info'; text: string } | null>(null);
-
+  const [notice, setNotice] = useState<{
+    type: 'success' | 'info';
+    text: string;
+  } | null>(null);
   useEffect(() => {
     setCurrentMode(initialMode);
   }, [initialMode]);
-
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('passwordChanged') === '1') {
       setNotice({
         type: 'success',
-        text: 'Your password has been changed. Please sign in with your new password.',
+        text: 'authPasswordChanged',
       });
     } else if (params.get('resetSuccess') === '1') {
       setNotice({
         type: 'success',
-        text: 'Password reset successful! Sign in with your new password.',
+        text: 'authResetSuccess',
       });
     } else if (params.get('verified') === '1') {
-      setNotice({ type: 'success', text: 'Email verified! Sign in to access your workspace.' });
+      setNotice({ type: 'success', text: 'authVerifiedNotice' });
     }
   }, []);
-
   function switchMode(newMode: 'login' | 'register') {
     if (newMode === currentMode) return;
     setCurrentMode(newMode);
@@ -99,94 +96,90 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
       authRoute(newMode === 'login' ? '/login' : '/register', destination),
     );
   }
-
   const isPasswordValid = password.length >= 8;
   const isUsernameValid = username.trim().length >= 3 && username.trim().length <= 30;
-
   async function handleTwoFactorSubmit(codeToVerify?: string) {
     const code = (codeToVerify || twoFactorCode).trim();
     if (code.length !== 6 || twoFactorPending) return;
-
     setTwoFactorPending(true);
     setErrorMessage('');
     setTwoFactorNotice('');
-
     try {
       const response = await fetch('/api/auth/login/2fa', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ twoFactorToken, code }),
       });
-
       const result = await response.json().catch(() => null);
-
       if (!response.ok || !result?.accessToken) {
         const detail = result?.message;
         setErrorMessage(
-          Array.isArray(detail)
-            ? detail.join(' ')
-            : detail || 'Invalid or expired 2FA code. Please check and try again.',
+          language === 'fr'
+            ? 'authBad2fa'
+            : Array.isArray(detail)
+              ? detail.join(' ')
+              : detail || 'authBad2fa',
         );
         return;
       }
-
       sessionStorage.setItem(sessionKey, result.accessToken);
       const onboarding = new URLSearchParams(window.location.search).get('onboarding') === '1';
       window.location.replace(onboarding ? authRoute('/onboarding', destination) : destination);
     } catch {
-      setErrorMessage('Could not verify 2FA code. Please check your connection and try again.');
+      setErrorMessage('authVerifyConnection');
     } finally {
       setTwoFactorPending(false);
     }
   }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-
+    if (!event.currentTarget.checkValidity()) {
+      event.currentTarget.reportValidity();
+      return;
+    }
     if (signingUp) {
       if (!isUsernameValid) {
-        setErrorMessage('Username must be between 3 and 30 characters.');
+        setErrorMessage('authUsernameLength');
         return;
       }
       if (!isPasswordValid) {
-        setErrorMessage('Password must be at least 8 characters.');
+        setErrorMessage('authPasswordShort');
         return;
       }
     }
-
     setPending(true);
     setErrorMessage('');
-
     try {
       const payload = signingUp
         ? { username: username.trim(), email: email.trim(), password }
         : { email: email.trim(), password };
-
       const response = await fetch(`/api/auth/${currentMode}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-
       const result = await response.json().catch(() => null);
-
       if (
         !response.ok ||
         (signingUp ? !result?.id : !result?.accessToken && !result?.twoFactorRequired)
       ) {
         const detail = result?.message;
         setErrorMessage(
-          response.status >= 500
-            ? 'Authentication is temporarily unavailable. Please try again later.'
-            : Array.isArray(detail)
-              ? detail.join(' ')
-              : detail ||
-                (signingUp ? 'Unable to create your account.' : 'Invalid email or password.'),
+          response.status === 429
+            ? 'authTooMany'
+            : response.status >= 500
+              ? 'authAuthUnavailable'
+              : language === 'fr'
+                ? signingUp
+                  ? 'authCreateFailed'
+                  : 'authBadCredentials'
+                : Array.isArray(detail)
+                  ? detail.join(' ')
+                  : detail || (signingUp ? 'authCreateFailed' : 'authBadCredentials'),
         );
         return;
       }
-
       if (!signingUp) {
         if (result.twoFactorRequired && result.twoFactorToken) {
           setTwoFactorToken(result.twoFactorToken);
@@ -197,13 +190,11 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
           setTwoFactorNotice('');
           return;
         }
-
         sessionStorage.setItem(sessionKey, result.accessToken);
         const onboarding = new URLSearchParams(window.location.search).get('onboarding') === '1';
         window.location.replace(onboarding ? authRoute('/onboarding', destination) : destination);
         return;
       }
-
       // Automatically sign in after registration
       try {
         const login = await fetch('/api/auth/login', {
@@ -221,7 +212,6 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
       } catch {
         // Fall back to completion message
       }
-
       setComplete(true);
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         void import('canvas-confetti')
@@ -237,19 +227,18 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
           .catch(() => {});
       }
     } catch {
-      setErrorMessage('Could not connect to DevUP. Please check your network connection.');
+      setErrorMessage('authNetwork');
     } finally {
       setPending(false);
     }
   }
-
   return (
-    <main className="auth-page">
+    <main className="auth-page" lang={language} {...validation}>
       <header className="auth-header">
         <Brand />
         <div className="entry-header-actions">
           <EntryThemeControl />
-          <a className="auth-close" href="/" aria-label="Back to DevUP home">
+          <a className="auth-close" href="/" aria-label={t('authBackHome')}>
             <X size={20} aria-hidden="true" />
           </a>
         </div>
@@ -259,23 +248,20 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
         <div className="auth-header-copy">
           <h1 id="auth-title">
             {twoFactorStep
-              ? 'Verify your sign-in'
+              ? t('authVerifySignIn')
               : complete
-                ? 'Account created!'
+                ? t('authAccountCreated')
                 : signingUp
-                  ? 'Join DevUP'
-                  : 'Welcome back'}
+                  ? t('authJoinDevup')
+                  : t('authWelcomeBack')}
           </h1>
           {twoFactorStep ? (
             <p className="auth-description">
-              Enter the 6-digit verification code sent to{' '}
-              <strong>{twoFactorEmail || 'your email'}</strong> to sign in.
+              {t('authSignInCode', { email: twoFactorEmail || t('authYourEmail') })}
             </p>
           ) : !complete ? (
             <p className="auth-description">
-              {signingUp
-                ? 'Your team’s work, together in one place.'
-                : 'Enter your credentials to access your workspaces.'}
+              {signingUp ? t('authRegisterDescription') : t('authLoginDescription')}
             </p>
           ) : null}
         </div>
@@ -285,21 +271,21 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
           {twoFactorNotice && !errorMessage && (
             <div className="auth-alert auth-alert--success" role="status">
               <Check size={18} aria-hidden="true" />
-              <span>{twoFactorNotice}</span>
+              <span>{message(twoFactorNotice)}</span>
             </div>
           )}
 
           {notice && !errorMessage && !complete && !twoFactorStep && (
             <div className={`auth-alert auth-alert--${notice.type}`} role="status">
               <Check size={18} aria-hidden="true" />
-              <span>{notice.text}</span>
+              <span>{message(notice.text)}</span>
             </div>
           )}
 
           {errorMessage && (
             <div className="auth-alert auth-alert--error" role="alert">
               <AlertCircle size={18} aria-hidden="true" />
-              <span>{errorMessage}</span>
+              <span>{message(errorMessage)}</span>
             </div>
           )}
 
@@ -343,10 +329,10 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
                     });
                     if (!res.ok) {
                       const err = await res.json().catch(() => null);
-                      throw new Error(err?.message || 'Could not resend 2FA code.');
+                      throw new Error(err?.message || t('authResend2faFailed'));
                     }
                     setErrorMessage('');
-                    setTwoFactorNotice('A fresh verification code has been sent to your email.');
+                    setTwoFactorNotice('authFreshCode');
                   }}
                 />
               </div>
@@ -361,10 +347,10 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
                 {twoFactorPending ? (
                   <span className="auth-loading-state">
                     <span className="auth-spinner" aria-hidden="true" />
-                    <span>Verifying…</span>
+                    <span>{t('authVerifying')}</span>
                   </span>
                 ) : (
-                  <span>Verify & Sign in</span>
+                  <span>{t('authVerifySignInButton')}</span>
                 )}
               </button>
 
@@ -388,7 +374,8 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
                   setTwoFactorNotice('');
                 }}
               >
-                <ArrowLeft size={14} /> Back to email & password
+                <ArrowLeft size={14} />
+                {t('authBackCredentials')}
               </button>
             </div>
           ) : complete ? (
@@ -396,13 +383,13 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
               <div className="auth-success-icon" aria-hidden="true">
                 <Check size={28} />
               </div>
-              <h2>Account created!</h2>
-              <p>Your DevUP account is ready. Sign in to start collaborating.</p>
+              <h2>{t('authAccountCreated')}</h2>
+              <p>{t('authAccountReady')}</p>
               <a
                 className="button button--primary auth-submit"
                 href={authRoute('/login', destination) + '&onboarding=1'}
               >
-                Sign in to your account
+                {t('authSignInAccount')}
                 <ArrowRight size={16} aria-hidden="true" />
               </a>
             </div>
@@ -411,8 +398,8 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
               {signingUp && (
                 <div className="auth-field">
                   <label htmlFor="auth-username">
-                    <span>Username</span>
-                    <span className="auth-field-hint">3–30 characters</span>
+                    <span>{t('authUsername')}</span>
+                    <span className="auth-field-hint">{t('authUsernameHint')}</span>
                   </label>
                   <div className="auth-input-wrap">
                     <User size={18} className="auth-input-icon" aria-hidden="true" />
@@ -421,7 +408,7 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
                       name="username"
                       type="text"
                       autoComplete="username"
-                      placeholder="e.g. alexdev"
+                      placeholder={t('authUsernameExample')}
                       required
                       minLength={3}
                       maxLength={30}
@@ -434,7 +421,7 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
               )}
 
               <div className="auth-field">
-                <label htmlFor="auth-email">Email address</label>
+                <label htmlFor="auth-email">{t('authEmail')}</label>
                 <div className="auth-input-wrap">
                   <Mail size={18} className="auth-input-icon" aria-hidden="true" />
                   <input
@@ -453,13 +440,13 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
 
               <div className="auth-field">
                 <div className="auth-field-header">
-                  <label htmlFor="auth-password">Password</label>
+                  <label htmlFor="auth-password">{t('authPassword')}</label>
                   {!signingUp && (
                     <a
                       href={authRoute('/forgot-password', destination)}
                       className="auth-link auth-forgot-link"
                     >
-                      Forgot password?
+                      {t('authForgotPassword')}
                     </a>
                   )}
                 </div>
@@ -470,7 +457,7 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
                     name="password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete={signingUp ? 'new-password' : 'current-password'}
-                    placeholder={signingUp ? 'At least 8 characters' : 'Enter your password'}
+                    placeholder={signingUp ? t('authPasswordHint') : t('authPasswordPlaceholder')}
                     required
                     minLength={signingUp ? 8 : undefined}
                     disabled={pending}
@@ -480,7 +467,7 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
                   <button
                     type="button"
                     className="auth-password-toggle"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? t('authHidePassword') : t('authShowPassword')}
                     onClick={() => setShowPassword((prev) => !prev)}
                   >
                     {showPassword ? (
@@ -497,7 +484,7 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
                       className={`requirement-pill ${isPasswordValid ? 'requirement-pill--valid' : ''}`}
                     >
                       <Check size={12} aria-hidden="true" />
-                      At least 8 characters
+                      {t('authPasswordHint')}
                     </span>
                   </div>
                 )}
@@ -511,10 +498,10 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
                 {pending ? (
                   <span className="auth-loading-state">
                     <span className="auth-spinner" aria-hidden="true" />
-                    <span>{signingUp ? 'Creating account…' : 'Signing in…'}</span>
+                    <span>{signingUp ? t('authCreating') : t('authSigningIn')}</span>
                   </span>
                 ) : (
-                  <span>{signingUp ? 'Create account' : 'Sign in'}</span>
+                  <span>{signingUp ? t('authCreateAccount') : t('authSignIn')}</span>
                 )}
               </button>
             </form>
@@ -523,13 +510,13 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
 
         {!complete && !twoFactorStep && (
           <p className="auth-switch">
-            {signingUp ? 'Already have an account?' : "Don't have an account?"}{' '}
+            {signingUp ? t('authExistingAccount') : t('authNoAccount')}{' '}
             <button
               type="button"
               className="auth-switch-button"
               onClick={() => switchMode(signingUp ? 'login' : 'register')}
             >
-              {signingUp ? 'Sign in' : 'Create an account'}
+              {signingUp ? t('authSignIn') : t('authCreateAnAccount')}
             </button>
           </p>
         )}

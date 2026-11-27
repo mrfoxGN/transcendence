@@ -19,7 +19,7 @@ export function LanguageSelector({
     >
       <label>
         <Languages size={16} aria-hidden="true" />
-        <span>{t('language')}</span>
+        <span className="wu-language-caption">{t('language')}</span>
         <Select
           aria-label={t('language')}
           value={language}

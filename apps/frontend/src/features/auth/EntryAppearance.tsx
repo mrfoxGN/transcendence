@@ -1,6 +1,7 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { cacheConfirmedTheme, readCachedTheme } from './theme-cache';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { LanguageSelector } from '../../shared/i18n/LanguageSelector';
 type Theme = 'light' | 'dark' | 'system';
 const key = 'devup.entry-theme';
@@ -19,6 +20,7 @@ function initialTheme(): Theme {
   }
 }
 export function EntryAppearance({ children }: { children: ReactNode }) {
+  const { language } = useLanguage();
   const [theme, updateTheme] = useState<Theme>(initialTheme);
   const [browserDark, setBrowserDark] = useState(
     () => matchMedia('(prefers-color-scheme: dark)').matches,
@@ -61,7 +63,13 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
     <Context.Provider value={{ theme, setTheme }}>
       <div
         className="entry-experience"
-        lang="en"
+        lang={
+          /^\/(login|register|forgot-password|reset-password|verify-email|onboarding)(\/|$)/.test(
+            location.pathname,
+          )
+            ? language
+            : 'en'
+        }
         dir="ltr"
         data-theme={theme === 'system' ? (browserDark ? 'dark' : 'light') : theme}
       >
@@ -72,15 +80,16 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
 }
 export function EntryThemeControl() {
   const { theme, setTheme } = useContext(Context);
+  const { t } = useLanguage();
   return (
     <div className="entry-appearance-controls">
       <fieldset className="entry-theme-control">
-        <legend className="entry-sr-only">Appearance</legend>
+        <legend className="entry-sr-only">{t('authAppearance')}</legend>
         {(
           [
-            { value: 'light', label: 'Light', Icon: Sun },
-            { value: 'dark', label: 'Dark', Icon: Moon },
-            { value: 'system', label: 'System', Icon: Monitor },
+            { value: 'light', label: t('light'), Icon: Sun },
+            { value: 'dark', label: t('dark'), Icon: Moon },
+            { value: 'system', label: t('authSystem'), Icon: Monitor },
           ] as const
         ).map(({ value, label, Icon }) => (
           <label key={value} title={label} data-selected={theme === value}>
@@ -92,7 +101,7 @@ export function EntryThemeControl() {
               onChange={() => setTheme(value)}
             />
             <Icon size={16} aria-hidden="true" />
-            <span className="entry-sr-only">{label} theme</span>
+            <span className="entry-sr-only">{t('authThemeLabel', { theme: label })}</span>
           </label>
         ))}
       </fieldset>

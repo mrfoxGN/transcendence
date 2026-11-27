@@ -14,11 +14,19 @@ Implemented languages: English (en) and French (fr). Arabic was removed from sco
 
 Workspace navigation, standard page titles/breadcrumbs, history controls, command search, workspace switcher, and account menu. The selector is available in the account menu, personal Appearance settings, and entry appearance controls.
 
-Both supported languages use LTR layouts. Previously stored Arabic selections are unsupported and fall back to a supported browser language or English. Existing feature bodies retain English until translated in subsequent steps.
+Both supported languages use LTR layouts. Previously stored Arabic selections are unsupported and fall back to a supported browser language or English. Existing workspace feature bodies and the workspace picker retain English until translated in subsequent steps.
+
+## Step 2 — authentication and onboarding
+
+Login, registration, 2FA, email verification, password recovery/reset, avatar selection and onboarding are translated into English and French. Shared OTP, resend-code, verification badges and entry theme controls use the same dictionaries. Native form validation is localized. Small headers keep both language and theme controls reachable.
+
+`auth-messages.ts` owns authentication keys. Frontend error/status state stores stable keys, resolved through `message()` at render time so switching language preserves inputs and updates local messages. Technical inputs and API field names are unchanged. French uses contextual local fallback messages for unstructured backend errors; it does not translate by matching English backend sentences.
+
+Verification: `ENTRY_FR_ONLY=1 node scripts/verify-entry-pages.mjs` exercises French views and interactions; the default script retains the English regression suite.
 
 ## Next steps
 
-1. Translate authentication/onboarding forms and recovery states.
+1. Translate the workspace picker and invitation/join flows, then workspace feature pages.
 2. Translate workspace pages one at a time, removing their temporary English/LTR scope only when ready. Localize visible controls, loading/empty/error states, labels and accessibility text together.
 3. Apply the shared Intl helpers while retaining workspace reporting time zones and date-only semantics.
 4. Integrate account persistence, structured errors/notifications, and localized emails after backend delivery. Never translate errors by replacing fragments of English server prose.

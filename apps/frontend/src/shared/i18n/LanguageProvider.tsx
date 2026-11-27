@@ -32,7 +32,11 @@ function useLanguageState() {
   const [language, update] = useState<Language>(initialLanguage);
   useLayoutEffect(() => {
     const translatedShell = /^\/workspaces\/[^/]+/.test(location.pathname);
-    document.documentElement.lang = translatedShell ? language : 'en';
+    const translatedEntry =
+      /^\/(login|register|forgot-password|reset-password|verify-email|onboarding)(\/|$)/.test(
+        location.pathname,
+      );
+    document.documentElement.lang = translatedShell || translatedEntry ? language : 'en';
     document.documentElement.dir = 'ltr';
   }, [language]);
   useEffect(() => {
@@ -59,6 +63,11 @@ function useLanguageState() {
         return dictionaries[language][key].replace(/\{(\w+)\}/g, (match, name: string) =>
           String(params[name] ?? match),
         );
+      },
+      message(value: string) {
+        return Object.hasOwn(dictionaries.en, value)
+          ? dictionaries[language][value as TranslationKey]
+          : value;
       },
       formatNumber(value: number, options?: Intl.NumberFormatOptions) {
         return new Intl.NumberFormat(locales[language], options).format(value);

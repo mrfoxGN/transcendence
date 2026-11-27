@@ -47,7 +47,7 @@
 .wu-language-selector--compact label > svg {
   display: none;
 }
-.wu-language-selector--compact label > span {
+.wu-language-selector--compact label > .wu-language-caption {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -64,4 +64,45 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.entry-appearance-controls .wu-language-selector--compact {
+  width: 112px;
+  flex: none;
+}
+.entry-experience .workspace-picker-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 480px) {
+  .entry-experience .auth-page:not(.workspace-picker) > .auth-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 36px 40px;
+    gap: 8px;
+    height: 108px;
+    min-height: 108px;
+    padding-block: 8px;
+  }
+  .entry-experience .auth-page:not(.workspace-picker) > .auth-header > .brand {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .entry-experience .auth-page:not(.workspace-picker) > .auth-header > .entry-header-actions {
+    display: contents;
+  }
+  .entry-experience .auth-page:not(.workspace-picker) > .auth-header .entry-appearance-controls {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+  }
+  .entry-experience
+    .auth-page:not(.workspace-picker)
+    > .auth-header
+    :is(.auth-close, .auth-header-action) {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .entry-experience .auth-page:not(.workspace-picker) > .auth-shell {
+    max-height: calc(100% - 120px);
+  }
 }
