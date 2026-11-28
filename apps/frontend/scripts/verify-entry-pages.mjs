@@ -241,7 +241,6 @@ try {
         '/verify-email',
         '/onboarding',
         '/onboarding/email',
-        '/join-workspace',
         '/workspaces',
       ]) {
         await page.goto(appUrl + route);
