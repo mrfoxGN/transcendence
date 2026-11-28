@@ -26,6 +26,19 @@ function useLanguageState() {
   useLayoutEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = 'ltr';
+    const titles: Record<string, UiMessageKey> = {
+      '': 'From idea to impact',
+      '/login': 'Sign in',
+      '/register': 'Create an account',
+      '/forgot-password': 'Reset password',
+      '/reset-password': 'Reset password',
+      '/verify-email': 'Verify your email',
+      '/onboarding': 'Choose your avatar',
+      '/onboarding/email': 'Verify your email',
+      '/workspaces': 'Choose a workspace',
+    };
+    const title = titles[location.pathname.replace(/\/$/, '')];
+    if (title) document.title = `${i18nText(title)} · DevUP`;
   }, [language]);
   useEffect(() => {
     const sync = (event: StorageEvent) => {

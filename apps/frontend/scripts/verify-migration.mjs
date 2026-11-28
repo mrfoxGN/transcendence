@@ -2528,7 +2528,8 @@ try {
   }
   if (process.env.A11Y_ONLY === '1') {
     const shared = process.env.A11Y_SCOPE === 'shared';
-    const quick = process.env.A11Y_SCOPE === 'quick' || shared;
+    const workflow = process.env.A11Y_SCOPE === 'workflow';
+    const quick = process.env.A11Y_SCOPE === 'quick' || shared || workflow;
     const languages = (process.env.A11Y_LANGUAGES || 'en').split(',');
     const views = [
       'home',
@@ -2591,6 +2592,71 @@ try {
       await page.waitForFunction(() =>
         document.activeElement?.classList.contains('wu-list-item-name'),
       );
+    }
+    if (workflow) {
+      await page.goto(root + 'board');
+      await page.getByRole('button', { name: 'Add task', exact: true }).click();
+      const modal = page.getByRole('dialog');
+      await modal.waitFor();
+      assert.equal(
+        await modal.evaluate((el) => el.tagName),
+        'DIALOG',
+        'Task form uses native modal isolation',
+      );
+      for (let i = 0; i < 16; i++) {
+        await page.keyboard.press('Tab');
+        assert.equal(
+          await modal.evaluate((el) => el.contains(document.activeElement)),
+          true,
+          'Task form keeps keyboard focus',
+        );
+      }
+      await scanAccessibility(page, 'workflow-task-create');
+      await page.keyboard.press('Escape');
+      await page.locator('.wu-task-card').first().click();
+      await page.getByRole('dialog').waitFor();
+      await scanAccessibility(page, 'workflow-task-detail');
+      await page.keyboard.press('Escape');
+      await page.goto(root + 'notes');
+      await page.getByRole('button', { name: 'New note', exact: true }).click();
+      await page.getByRole('dialog').waitFor();
+      await scanAccessibility(page, 'workflow-note-editor');
+      await page.keyboard.press('Escape');
+      await page.goto(root + 'projects');
+      await page.getByRole('button', { name: 'New project', exact: true }).click();
+      await page.getByRole('dialog').waitFor();
+      await scanAccessibility(page, 'workflow-project-editor');
+      await page.keyboard.press('Escape');
+      await page.goto(root + 'team');
+      await page.getByRole('button', { name: 'Invite member', exact: true }).first().click();
+      await page.getByRole('dialog').waitFor();
+      await scanAccessibility(page, 'workflow-invitation');
+      await page.keyboard.press('Escape');
+      await page.goto(root + 'files');
+      await page.getByRole('button', { name: 'Actions for Design.pdf', exact: true }).click();
+      await page.getByRole('button', { name: 'Delete file', exact: true }).click();
+      await page.getByRole('alertdialog').waitFor();
+      await scanAccessibility(page, 'workflow-delete-confirmation');
+      await page.keyboard.press('Escape');
+      await page.goto(root + 'chat');
+      await page.getByRole('button', { name: 'People', exact: true }).click();
+      await page.locator('.wu-people-row').first().waitFor();
+      await scanAccessibility(page, 'workflow-people');
+      await page.keyboard.press('Escape');
+      for (const section of [
+        'profile',
+        'security',
+        'appearance',
+        'notifications',
+        'access',
+        'board',
+        'integrations',
+        'archive',
+      ]) {
+        await page.goto(root + 'settings#' + section);
+        await page.locator('#main').waitFor();
+        await scanAccessibility(page, 'workflow-settings-' + section);
+      }
     }
     await finishAccessibility();
     assert.deepEqual(errors, []);

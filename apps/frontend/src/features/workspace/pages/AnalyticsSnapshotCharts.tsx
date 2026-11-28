@@ -53,12 +53,11 @@ function Legend({ slices, onOpen }: { slices: Slice[]; onOpen: Open }) {
               disabled={!slice.tasks.length}
               data-chart-label={i18nLabel(slice.label)}
               data-chart-detail={detail(slice, total)}
-              aria-label={`${i18nLabel(slice.label)}: ${detail(slice, total)}`}
+              aria-description={detail(slice, total)}
               onClick={() => onOpen(slice.label, slice.tasks)}
             >
               <i aria-hidden="true" />
-              <span>{i18nLabel(slice.label)}</span>
-              <strong>{slice.tasks.length}</strong>
+              <span>{i18nLabel(slice.label)}</span> <strong>{slice.tasks.length}</strong>
             </button>
           </li>
         ))}

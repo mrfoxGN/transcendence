@@ -426,14 +426,9 @@ export function NotesPage({
                       {note.title}
                     </button>
                   </h2>
-                  <button
-                    type="button"
-                    className="wu-note-card-read"
-                    aria-label={i18nText('Read note:') + ' ' + note.title}
-                    onClick={() => showNote(note.id)}
-                  >
+                  <div className="wu-note-card-read">
                     <NoteCardPreview content={note.content ?? ''} />
-                  </button>
+                  </div>
                   <footer>
                     <span>{authorName(note)}</span>
                     <time dateTime={note.updatedAt} title={formatTime(note.updatedAt)}>

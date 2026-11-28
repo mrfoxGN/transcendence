@@ -25,7 +25,7 @@ import { TaskDetails } from './workspace/TaskDetails';
 import { TaskFacets, emptyFacets, matchesTaskFacets } from './workspace/TaskFacets';
 import { TaskProjectField } from './workspace/TaskProjectField';
 import { WorkspaceCommand } from './workspace/WorkspaceCommand';
-import { LoadingPanel } from './workspace/WorkspaceControls';
+import { Drawer, LoadingPanel } from './workspace/WorkspaceControls';
 import { WorkspaceSwitcher } from './workspace/WorkspaceSwitcher';
 import { ActivityPage, type ActivityEvent } from './workspace/pages/ActivityPage';
 import { AnalyticsPage } from './workspace/pages/AnalyticsPage';
@@ -188,6 +188,13 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
   const token = sessionStorage.getItem(sessionKey);
   const [page, setPage] = useState<PageKey>(getPageFromUrl);
   const workspaceHistory = useWorkspaceHistory(workspaceId);
+  const previousPage = useRef(page);
+  useEffect(() => {
+    if (previousPage.current !== page) {
+      previousPage.current = page;
+      document.getElementById('main')?.focus({ preventScroll: true });
+    }
+  }, [page]);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   useEffect(() => {
     if (!mobileSidebarOpen) return;
@@ -445,15 +452,6 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     const id = window.setTimeout(() => setToast(''), 2800);
     return () => window.clearTimeout(id);
   }, [toast]);
-
-  useEffect(() => {
-    if (!modal) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !submittingModal.current) setModal(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [modal]);
 
   const pageLabel = navigation.find((item) => item.key === page)?.label ?? 'Home';
   const reportingTimeZone =
@@ -1297,7 +1295,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
           dir="ltr"
           lang={language}
           data-archived={archived || undefined}
-          aria-label={page === 'chat' ? i18nText('Chat') : undefined}
+          aria-label={pageLabel}
         >
           {archived && (
             <div className="wu-archive-banner" role="status">
@@ -1348,149 +1346,127 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         />
       )}
       {!archived && modal && (
-        <div
-          className="wu-overlay"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !submittingModal.current) setModal(null);
-          }}
+        <Drawer
+          variant="modal"
+          className="wu-workspace-form-modal"
+          closeDisabled={taskSaving}
+          onClose={() => setModal(null)}
+          title={modal === 'task' ? i18nText('Create a task') : i18nText('Invite a team member')}
+          description={
+            modal === 'task'
+              ? i18nText('Add a piece of work to the workspace backlog.')
+              : i18nText('Send an invitation to collaborate in this workspace.')
+          }
         >
-          <section
-            className="wu-modal wu-workspace-form-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="modal-title"
-          >
-            <div className="wu-modal-head">
-              <div>
-                <h2 id="modal-title">
-                  {modal === 'task' ? i18nText('Create a task') : i18nText('Invite a team member')}
-                </h2>
-                <p>
-                  {modal === 'task'
-                    ? i18nText('Add a piece of work to the workspace backlog.')
-                    : i18nText('Send an invitation to collaborate in this workspace.')}
-                </p>
+          {modal === 'task' ? (
+            <form onSubmit={submitTask}>
+              <label className="wu-field-label">
+                {i18nText('Task title')}{' '}
+                <Input
+                  autoFocus
+                  name="title"
+                  placeholder={i18nText('What needs to get done?')}
+                  required
+                  maxLength={200}
+                  readOnly={taskSaving}
+                />
+              </label>
+              <label className="wu-field-label">
+                {i18nText('Description')}{' '}
+                <Textarea
+                  name="description"
+                  rows={3}
+                  placeholder={i18nText('Add details for your team')}
+                  readOnly={taskSaving}
+                />
+              </label>
+              <div className="wu-task-create-fields">
+                <label className="wu-field-label">
+                  {i18nText('Assignee')}{' '}
+                  <Select name="assigneeId" disabled={taskSaving}>
+                    <option value="">{i18nText('Unassigned')}</option>
+                    {(members.items ?? []).map((member) => (
+                      <option key={member.userId} value={member.userId}>
+                        {member.username}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+                <label className="wu-field-label">
+                  {i18nText('Priority')}{' '}
+                  <Select name="priority" disabled={taskSaving}>
+                    <option value="">{i18nText('No priority')}</option>
+                    {Object.entries(taskPriorities).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {i18nLabel(label)}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+                <label className="wu-field-label">
+                  {i18nText('Due date')}{' '}
+                  <Input
+                    name="dueDate"
+                    type="date"
+                    min="1000-01-01"
+                    max="9999-12-31"
+                    readOnly={taskSaving}
+                  />
+                </label>
               </div>
-              <IconButton
-                type="button"
-                aria-label={i18nText('Close dialog')}
-                disabled={taskSaving}
-                onClick={() => setModal(null)}
-              >
-                <X size={18} />
-              </IconButton>
-            </div>
-            {modal === 'task' ? (
-              <form onSubmit={submitTask}>
-                <label className="wu-field-label">
-                  {i18nText('Task title')}{' '}
-                  <Input
-                    autoFocus
-                    name="title"
-                    placeholder={i18nText('What needs to get done?')}
-                    required
-                    maxLength={200}
-                    readOnly={taskSaving}
-                  />
-                </label>
-                <label className="wu-field-label">
-                  {i18nText('Description')}{' '}
-                  <Textarea
-                    name="description"
-                    rows={3}
-                    placeholder={i18nText('Add details for your team')}
-                    readOnly={taskSaving}
-                  />
-                </label>
-                <div className="wu-task-create-fields">
-                  <label className="wu-field-label">
-                    {i18nText('Assignee')}{' '}
-                    <Select name="assigneeId" disabled={taskSaving}>
-                      <option value="">{i18nText('Unassigned')}</option>
-                      {(members.items ?? []).map((member) => (
-                        <option key={member.userId} value={member.userId}>
-                          {member.username}
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
-                  <label className="wu-field-label">
-                    {i18nText('Priority')}{' '}
-                    <Select name="priority" disabled={taskSaving}>
-                      <option value="">{i18nText('No priority')}</option>
-                      {Object.entries(taskPriorities).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {i18nLabel(label)}
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
-                  <label className="wu-field-label">
-                    {i18nText('Due date')}{' '}
-                    <Input
-                      name="dueDate"
-                      type="date"
-                      min="1000-01-01"
-                      max="9999-12-31"
-                      readOnly={taskSaving}
-                    />
-                  </label>
-                </div>
-                {taskError && <p role="alert">{i18nError(taskError)}</p>}
-                <div className="wu-modal-actions">
-                  <Button
-                    variant="secondary"
-                    type="button"
-                    disabled={taskSaving}
-                    onClick={() => setModal(null)}
-                  >
-                    {i18nText('Cancel')}{' '}
-                  </Button>
-                  <Button variant="primary" type="submit" disabled={taskSaving}>
-                    <Plus size={15} />
-                    {taskSaving ? i18nText('Creating…') : i18nText('Create task')}
-                  </Button>
-                </div>
-              </form>
-            ) : (
-              <form onSubmit={submitInvite}>
-                <label className="wu-field-label">
-                  {i18nText('Username or email address')}{' '}
-                  <Input
-                    autoFocus
-                    name="identifier"
-                    type="text"
-                    placeholder={i18nText('Enter username or email')}
-                    required
-                    readOnly={taskSaving}
-                    aria-describedby="invite-email-help"
-                  />
-                </label>
-                <p id="invite-email-help" className="wu-muted">
-                  {i18nText(
-                    "Enter the email of an existing DevUP user. They'll receive an in-app invitation and can accept or decline.",
-                  )}{' '}
-                </p>
-                {taskError && <p role="alert">{i18nError(taskError)}</p>}
-                <div className="wu-modal-actions">
-                  <Button
-                    variant="secondary"
-                    type="button"
-                    disabled={taskSaving}
-                    onClick={() => setModal(null)}
-                  >
-                    {i18nText('Cancel')}{' '}
-                  </Button>
-                  <Button variant="primary" type="submit" disabled={taskSaving}>
-                    <Plus size={15} />
-                    {taskSaving ? i18nText('Sending…') : i18nText('Invite member')}
-                  </Button>
-                </div>
-              </form>
-            )}
-          </section>
-        </div>
+              {taskError && <p role="alert">{i18nError(taskError)}</p>}
+              <div className="wu-modal-actions">
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={taskSaving}
+                  onClick={() => setModal(null)}
+                >
+                  {i18nText('Cancel')}{' '}
+                </Button>
+                <Button variant="primary" type="submit" disabled={taskSaving}>
+                  <Plus size={15} />
+                  {taskSaving ? i18nText('Creating…') : i18nText('Create task')}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={submitInvite}>
+              <label className="wu-field-label">
+                {i18nText('Username or email address')}{' '}
+                <Input
+                  autoFocus
+                  name="identifier"
+                  type="text"
+                  placeholder={i18nText('Enter username or email')}
+                  required
+                  readOnly={taskSaving}
+                  aria-describedby="invite-email-help"
+                />
+              </label>
+              <p id="invite-email-help" className="wu-muted">
+                {i18nText(
+                  "Enter the email of an existing DevUP user. They'll receive an in-app invitation and can accept or decline.",
+                )}{' '}
+              </p>
+              {taskError && <p role="alert">{i18nError(taskError)}</p>}
+              <div className="wu-modal-actions">
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={taskSaving}
+                  onClick={() => setModal(null)}
+                >
+                  {i18nText('Cancel')}{' '}
+                </Button>
+                <Button variant="primary" type="submit" disabled={taskSaving}>
+                  <Plus size={15} />
+                  {taskSaving ? i18nText('Sending…') : i18nText('Invite member')}
+                </Button>
+              </div>
+            </form>
+          )}
+        </Drawer>
       )}
       {chat.notices[0] && (
         <MessageToast

@@ -2873,5 +2873,11 @@ export const uiMessages = {
   'Friend removed.': ['Ami retiré.', 'Amigo eliminado.'],
   'Opening…': ['Ouverture…', 'Abriendo…'],
   'Skip to main content': ['Aller au contenu principal', 'Saltar al contenido principal'],
+  'From idea to impact': ['De l’idée à l’impact', 'De la idea al impacto'],
+  'Choose your avatar': ['Choisissez votre avatar', 'Elige tu avatar'],
+  'Verify your email': ['Vérifiez votre adresse e-mail', 'Verifica tu correo electrónico'],
+  'Light theme activated.': ['Thème clair activé.', 'Tema claro activado.'],
+  'Dark theme activated.': ['Thème sombre activé.', 'Tema oscuro activado.'],
+  'Reset password': ['Réinitialiser le mot de passe', 'Restablecer contraseña'],
 } as const;
 export type UiMessageKey = keyof typeof uiMessages;

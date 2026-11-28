@@ -659,7 +659,6 @@ export function PersonalSettings({
                     className={
                       'wu-theme-tile' + ((profile.theme ?? 'system') === mode ? ' is-active' : '')
                     }
-                    aria-label={i18nText('Use') + ' ' + mode + i18nText('theme')}
                     aria-pressed={(profile.theme ?? 'system') === mode}
                     disabled={busy || !profile.id}
                     onClick={() => {
@@ -669,13 +668,15 @@ export function PersonalSettings({
                         },
                         mode === 'system'
                           ? 'Theme set to match system.'
-                          : mode[0].toUpperCase() + mode.slice(1) + ' theme activated.',
+                          : mode === 'light'
+                            ? 'Light theme activated.'
+                            : 'Dark theme activated.',
                       );
                     }}
                   >
                     <ThemePreview mode={mode} />
                     <span className="wu-theme-option-caption">
-                      <strong>{mode[0].toUpperCase() + mode.slice(1)}</strong>
+                      <strong>{i18nLabel(mode[0].toUpperCase() + mode.slice(1))}</strong>
                       {(profile.theme ?? 'system') === mode && (
                         <span className="wu-theme-tile-check">
                           <Check size={12} aria-hidden="true" />

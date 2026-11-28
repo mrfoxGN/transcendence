@@ -8,6 +8,8 @@ export function Dialog({
   children,
   onClose,
   confirmation = false,
+  variant = 'drawer',
+  description,
   closeDisabled = false,
   className = '',
   closeLabel,
@@ -16,11 +18,14 @@ export function Dialog({
   children: ReactNode;
   onClose: () => void;
   confirmation?: boolean;
+  variant?: 'drawer' | 'modal';
+  description?: string;
   closeDisabled?: boolean;
   className?: string;
   closeLabel?: string;
 }) {
   useLanguage();
+  const isModal = confirmation || variant === 'modal';
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -39,11 +44,12 @@ export function Dialog({
     <dialog
       ref={ref}
       className={
-        (confirmation ? 'wu-modal wu-native-confirmation' : 'wu-drawer wu-native-drawer') +
+        (isModal ? 'wu-modal wu-native-confirmation' : 'wu-drawer wu-native-drawer') +
         (className ? ' ' + className : '')
       }
       role={confirmation ? 'alertdialog' : undefined}
       aria-labelledby={id}
+      aria-describedby={description ? id + '-description' : undefined}
       onClose={onClose}
       onCancel={(event) => {
         if (closeDisabled) event.preventDefault();
@@ -56,7 +62,8 @@ export function Dialog({
           ),
         ).filter(
           (element) =>
-            element.tabIndex >= 0 &&
+            (element.tabIndex >= 0 ||
+              (element.isContentEditable && !element.hasAttribute('tabindex'))) &&
             element.getClientRects().length > 0 &&
             getComputedStyle(element).visibility !== 'hidden' &&
             !element.closest('[inert]'),
@@ -72,12 +79,24 @@ export function Dialog({
         }
       }}
       onClick={(event) => {
-        if (!closeDisabled && event.target === event.currentTarget) ref.current?.close();
+        if (!closeDisabled && event.target === event.currentTarget) {
+          const rect = event.currentTarget.getBoundingClientRect();
+          if (
+            event.clientX < rect.left ||
+            event.clientX > rect.right ||
+            event.clientY < rect.top ||
+            event.clientY > rect.bottom
+          )
+            ref.current?.close();
+        }
       }}
     >
-      <div className={confirmation ? undefined : 'wu-drawer-body'}>
-        <div className={confirmation ? 'wu-modal-head' : 'wu-drawer-head'}>
-          <h2 id={id}>{title}</h2>
+      <div className={isModal ? undefined : 'wu-drawer-body'}>
+        <div className={isModal ? 'wu-modal-head' : 'wu-drawer-head'}>
+          <div>
+            <h2 id={id}>{title}</h2>
+            {description && <p id={id + '-description'}>{description}</p>}
+          </div>
           <button
             type="button"
             className="wu-icon-button"

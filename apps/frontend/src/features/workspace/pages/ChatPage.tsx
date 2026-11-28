@@ -779,6 +779,9 @@ export function ChatPage({
             onScroll={recordPosition}
             className="wu-messages"
             role="log"
+            aria-live={chat.loading || chat.loadingOlder ? 'off' : 'polite'}
+            aria-relevant="additions text"
+            aria-atomic="false"
             aria-label={thread.title + i18nText(' messages')}
             tabIndex={0}
           >

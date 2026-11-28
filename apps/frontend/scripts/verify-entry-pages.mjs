@@ -1,3 +1,4 @@
+import { scanAccessibility, finishAccessibility } from './a11y/scan.mjs';
 import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -8,9 +9,10 @@ const browser = await chromium.launch({
   args: ['--no-sandbox'],
 });
 const appUrl = process.env.DEVUP_APP_URL || 'http://localhost:5182';
-const page = await browser.newPage({
+const entryContext = await browser.newContext({
   ignoreHTTPSErrors: process.env.DEVUP_ALLOW_SELF_SIGNED === '1',
 });
+const page = await entryContext.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const uid = '22222222-2222-4222-8222-222222222222';
@@ -55,6 +57,35 @@ await page.route('**/api/**', async (route) => {
 });
 await fs.mkdir('/tmp/devup-entry-artifacts', { recursive: true });
 try {
+  if (process.env.A11Y_ENTRY === '1') {
+    const quick = process.env.A11Y_SCOPE === 'quick';
+    for (const width of quick ? [1440] : [1440, 320])
+      for (const mode of quick ? ['light'] : ['light', 'dark']) {
+        theme = mode;
+        await page.setViewportSize({ width, height: 950 });
+        for (const route of [
+          '/',
+          '/login',
+          '/register',
+          '/forgot-password',
+          '/reset-password',
+          '/verify-email',
+          '/onboarding',
+          '/onboarding/email',
+          '/workspaces',
+        ]) {
+          await page.goto(appUrl + route);
+          await page.locator('main').waitFor();
+          await scanAccessibility(
+            page,
+            `entry-${mode}-${width}-${route.slice(1).replaceAll('/', '-') || 'landing'}`,
+          );
+        }
+      }
+    await finishAccessibility();
+    assert.deepEqual(errors, []);
+    process.exit(0);
+  }
   if (process.env.ENTRY_FR_ONLY === '1' || process.env.ENTRY_LANGUAGE === 'es') {
     const entryLanguage = process.env.ENTRY_LANGUAGE === 'es' ? 'es' : 'fr';
     const spanish = {
