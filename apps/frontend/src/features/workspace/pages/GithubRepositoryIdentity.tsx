@@ -1,3 +1,6 @@
+import { i18nText } from '../../../shared/i18n/ui';
+import { getLocale } from '../../../shared/i18n/locale';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowUpRight, GitBranch, Globe2, RefreshCw } from 'lucide-react';
 
 interface GithubRepositoryIdentityProps {
@@ -13,11 +16,13 @@ export function GithubRepositoryIdentity({
   defaultBranch,
   lastSyncedAt,
 }: GithubRepositoryIdentityProps) {
+  useLanguage();
   return (
-    <section className="wu-github-repository" aria-label="Connected GitHub repository">
+    <section className="wu-github-repository" aria-label={i18nText('Connected GitHub repository')}>
       <div className="wu-github-repository__content">
         <div className="wu-github-repository__eyebrow">
-          Connected repository<span className="wu-github-repository__connected">Connected</span>
+          {i18nText('Connected repository')}
+          <span className="wu-github-repository__connected">{i18nText('Connected')}</span>
         </div>
         <h2>
           <a href={repositoryUrl} target="_blank" rel="noopener noreferrer">
@@ -34,7 +39,7 @@ export function GithubRepositoryIdentity({
 
           <span className="wu-github-repository__badge">
             <Globe2 size={14} aria-hidden="true" />
-            Public
+            {i18nText('Public')}{' '}
           </span>
         </div>
 
@@ -43,10 +48,10 @@ export function GithubRepositoryIdentity({
 
           {lastSyncedAt ? (
             <time dateTime={lastSyncedAt}>
-              Last synced: {new Date(lastSyncedAt).toLocaleString()}
+              {i18nText('Last synced:')} {new Date(lastSyncedAt).toLocaleString(getLocale())}
             </time>
           ) : (
-            <span>Not synchronized yet</span>
+            <span>{i18nText('Not synchronized yet')}</span>
           )}
         </div>
       </div>

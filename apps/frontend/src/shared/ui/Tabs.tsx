@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 type Tab<Value extends string> = { value: Value; label: ReactNode };
@@ -23,6 +24,7 @@ export function Tabs<Value extends string>({
   itemClassName,
   panelId,
 }: TabsProps<Value>) {
+  useLanguage();
   const [focused, setFocused] = useState<Value | null>(null);
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
   function moveFocus(event: KeyboardEvent<HTMLDivElement>) {

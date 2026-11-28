@@ -1,3 +1,5 @@
+import { i18nText } from '../../shared/i18n/ui';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { ArrowRight, Folder } from 'lucide-react';
 import type { Workspace } from './workspace-picker-api';
 
@@ -14,6 +16,7 @@ export function WorkspaceList({
   onTransfer: (workspace: Workspace) => void;
   onDelete: (workspace: Workspace) => void;
 }) {
+  useLanguage();
   return (
     <ul className="workspace-picker-list">
       {items.map((item) => {
@@ -32,25 +35,29 @@ export function WorkspaceList({
                 <strong>{item.name}</strong>
                 <small>
                   {item.archivedAt
-                    ? 'Archived workspace'
+                    ? i18nText('Archived workspace')
                     : item.description?.trim() || (isOwner ? 'Your workspace' : 'Team workspace')}
                 </small>
               </span>
               <span className="workspace-picker-role">
-                {item.archivedAt ? 'Archived' : isOwner ? 'Owner' : 'Member'}
+                {item.archivedAt
+                  ? i18nText('Archived')
+                  : isOwner
+                    ? i18nText('Owner')
+                    : i18nText('Member')}
               </span>
               <ArrowRight className="workspace-picker-open" size={17} aria-hidden="true" />
             </a>
 
             <details className="workspace-picker-card-menu">
-              <summary aria-label={'Options for ' + item.name}>
+              <summary aria-label={i18nText('Options for') + ' ' + item.name}>
                 <span aria-hidden="true">⋯</span>
               </summary>
 
               <div className="workspace-picker-card-menu-popover">
                 {isOwner && (
                   <button type="button" onClick={() => onTransfer(item)}>
-                    Transfer ownership
+                    {i18nText('Transfer ownership')}{' '}
                   </button>
                 )}
 
@@ -58,16 +65,16 @@ export function WorkspaceList({
                   type="button"
                   className="workspace-picker-leave-option"
                   disabled={isOwner}
-                  title={isOwner ? 'Transfer ownership before leaving' : undefined}
+                  title={isOwner ? i18nText('Transfer ownership before leaving') : undefined}
                   onClick={() => onLeave(item)}
                 >
-                  Leave workspace
+                  {i18nText('Leave workspace')}{' '}
                 </button>
 
                 {isOwner && (
                   <>
                     <p className="workspace-picker-owner-hint">
-                      Transfer ownership before leaving.
+                      {i18nText('Transfer ownership before leaving.')}{' '}
                     </p>
                     <hr />
                     <button
@@ -75,7 +82,7 @@ export function WorkspaceList({
                       className="workspace-picker-leave-option"
                       onClick={() => onDelete(item)}
                     >
-                      Delete workspace
+                      {i18nText('Delete workspace')}{' '}
                     </button>
                   </>
                 )}

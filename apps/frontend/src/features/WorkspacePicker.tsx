@@ -1,10 +1,12 @@
+import { i18nText } from '../shared/i18n/ui';
+import { getLocale } from '../shared/i18n/locale';
+import { useLanguage } from '../shared/i18n/LanguageProvider';
 import { SessionExpired, sessionKey, signOut, switchAccount } from './auth/session';
 import {
   workspacePickerRequest as request,
   type Workspace,
 } from './workspace/workspace-picker-api';
 import { WorkspaceList } from './workspace/WorkspaceList';
-
 import { Plus } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Select } from '../shared/controls/Select';
@@ -12,7 +14,6 @@ import { EntryThemeControl } from './auth/EntryAppearance';
 import './workspace-picker.css';
 import { NotificationInbox } from './workspace/NotificationInbox';
 import { canSearchWorkspaces } from './workspace/workspace-history';
-
 type Profile = {
   id: string;
   username: string;
@@ -22,14 +23,12 @@ type Profile = {
   createdAt: string;
   notificationBadge?: boolean;
 };
-
 type WorkspaceMember = {
   userId: string;
   username: string;
   avatarUrl: string | null;
   isOwner: boolean;
 };
-
 type WorkspaceInvitationNotification = {
   id: string;
   workspaceId: string | null;
@@ -39,14 +38,16 @@ type WorkspaceInvitationNotification = {
   invitationStatus?: string;
   createdAt: string;
 };
-
 export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
+  const { ui, errorText } = useLanguage();
   const token = sessionStorage.getItem(sessionKey);
-  const [data, setData] = useState<{ profile: Profile; workspaces: Workspace[] }>();
+  const [data, setData] = useState<{
+    profile: Profile;
+    workspaces: Workspace[];
+  }>();
   const [invitations, setInvitations] = useState<WorkspaceInvitationNotification[]>([]);
   const [invitationsLoading, setInvitationsLoading] = useState(true);
   const [invitationsError, setInvitationsError] = useState('');
-
   const [loadingError, setLoadingError] = useState('');
   const [creating, setCreating] = useState(false);
   const [pending, setPending] = useState(false);
@@ -58,13 +59,11 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
   const [transferError, setTransferError] = useState('');
   const [selectedNewOwner, setSelectedNewOwner] = useState('');
   const [transferPending, setTransferPending] = useState(false);
-
   const [deleteTarget, setDeleteTarget] = useState<Workspace | null>(null);
   const [formError, setFormError] = useState('');
   const [joining, setJoining] = useState(false);
   const [search, setSearch] = useState('');
   const inboxButton = useRef<HTMLButtonElement>(null);
-
   useEffect(() => {
     if (!token) {
       signOut(true);
@@ -87,25 +86,21 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       active = false;
     };
   }, [token]);
-
   // Reset temporary form state when returning via browser Back/Forward.
   useEffect(() => {
     const handlePageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
-
       // Reset the creation modal restored by browser history.
       setPending(false);
       setCreating(false);
       setFormError('');
       setJoining(false);
-
       // Reload workspace data instead of showing cached results.
       const currentToken = sessionStorage.getItem(sessionKey);
       if (!currentToken) {
         signOut(true);
         return;
       }
-
       Promise.all([
         request<Profile>('auth/profile', currentToken),
         request<Workspace[]>('workspaces', currentToken),
@@ -119,27 +114,20 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
           else setLoadingError('Could not refresh your workspaces. Try again.');
         });
     };
-
     window.addEventListener('pageshow', handlePageShow);
     return () => window.removeEventListener('pageshow', handlePageShow);
   }, []);
-
   useEffect(() => {
     if (!token || workspaceId) return;
-
     let active = true;
-
     async function loadInvitations() {
       if (!token) return;
-
       try {
         const results = await request<WorkspaceInvitationNotification[]>(
           'notifications?category=invitations&limit=100',
           token,
         );
-
         if (!active) return;
-
         setInvitations(
           results.filter(
             (item) => item.type === 'WORKSPACE_INVITATION' && item.invitationStatus === 'PENDING',
@@ -152,16 +140,13 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
         if (active) setInvitationsLoading(false);
       }
     }
-
     void loadInvitations();
     window.addEventListener('focus', loadInvitations);
-
     return () => {
       active = false;
       window.removeEventListener('focus', loadInvitations);
     };
   }, [token, workspaceId]);
-
   async function createWorkspace(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!token || pending) return;
@@ -187,28 +172,22 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       setPending(false);
     }
   }
-
   const [invitationBusy, setInvitationBusy] = useState<string | null>(null);
-
   async function respondToInvitation(
     invitation: WorkspaceInvitationNotification,
     action: 'accept' | 'reject',
   ) {
     if (!token || !invitation.workspaceId || !invitation.relatedResourceId || invitationBusy)
       return;
-
     setInvitationBusy(invitation.id);
     setInvitationsError('');
-
     try {
       await request(
         `workspaces/${encodeURIComponent(invitation.workspaceId)}/invitations/${encodeURIComponent(invitation.relatedResourceId)}/${action}`,
         token,
         'PATCH',
       );
-
       setInvitations((current) => current.filter((item) => item.id !== invitation.id));
-
       if (action === 'accept') {
         window.location.assign('/workspaces/' + encodeURIComponent(invitation.workspaceId));
       }
@@ -217,7 +196,6 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
         signOut(true);
         return;
       }
-
       setInvitationsError(
         error instanceof Error ? error.message : 'Could not respond to invitation.',
       );
@@ -225,17 +203,13 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       setInvitationBusy(null);
     }
   }
-
   useEffect(() => {
     if (!transferTarget || !token) return;
-
     let active = true;
-
     setTransferLoading(true);
     setTransferError('');
     setSelectedNewOwner('');
     setTransferMembers([]);
-
     request<WorkspaceMember[]>(`workspaces/${encodeURIComponent(transferTarget.id)}/members`, token)
       .then((members) => {
         if (active) {
@@ -252,18 +226,14 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       .finally(() => {
         if (active) setTransferLoading(false);
       });
-
     return () => {
       active = false;
     };
   }, [transferTarget, token]);
-
   async function confirmOwnershipTransfer() {
     if (!token || !transferTarget || !selectedNewOwner || transferPending) return;
-
     setTransferPending(true);
     setTransferError('');
-
     try {
       const response = await fetch(
         `/api/workspaces/${encodeURIComponent(transferTarget.id)}/owner/${encodeURIComponent(selectedNewOwner)}`,
@@ -272,17 +242,14 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
           headers: { Authorization: `Bearer ${token}` },
         },
       );
-
       if (response.status === 401) {
         signOut(true);
         return;
       }
-
       if (!response.ok) {
         const result = await response.json().catch(() => null);
         throw new Error(result?.message || 'Could not transfer ownership.');
       }
-
       setData(
         (current) =>
           current && {
@@ -294,7 +261,6 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
             ),
           },
       );
-
       setTransferTarget(null);
       setSelectedNewOwner('');
     } catch (error) {
@@ -303,16 +269,12 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       setTransferPending(false);
     }
   }
-
   const [leavePending, setLeavePending] = useState(false);
   const [leaveError, setLeaveError] = useState('');
-
   async function confirmLeaveWorkspace() {
     if (!token || !leaveTarget || leavePending) return;
-
     setLeavePending(true);
     setLeaveError('');
-
     try {
       const response = await fetch(
         `/api/workspaces/${encodeURIComponent(leaveTarget.id)}/membership`,
@@ -321,12 +283,10 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
           headers: { Authorization: `Bearer ${token}` },
         },
       );
-
       if (response.status === 401) {
         signOut(true);
         return;
       }
-
       if (!response.ok) {
         const result = await response.json().catch(() => null);
         throw new Error(
@@ -335,7 +295,6 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
             : result?.message || 'Could not leave workspace.',
         );
       }
-
       setData(
         (current) =>
           current && {
@@ -343,7 +302,6 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
             workspaces: current.workspaces.filter((workspace) => workspace.id !== leaveTarget.id),
           },
       );
-
       setLeaveTarget(null);
     } catch (error) {
       setLeaveError(error instanceof Error ? error.message : 'Could not leave workspace.');
@@ -351,29 +309,23 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       setLeavePending(false);
     }
   }
-
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [deletePending, setDeletePending] = useState(false);
   const [deleteError, setDeleteError] = useState('');
-
   async function confirmDeleteWorkspace() {
     if (!token || !deleteTarget || deletePending) return;
     if (deleteConfirmation !== deleteTarget.name) return;
-
     setDeletePending(true);
     setDeleteError('');
-
     try {
       const response = await fetch(`/api/workspaces/${encodeURIComponent(deleteTarget.id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
-
       if (response.status === 401) {
         signOut(true);
         return;
       }
-
       if (!response.ok) {
         const result = await response.json().catch(() => null);
         throw new Error(
@@ -382,7 +334,6 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
             : result?.message || 'Could not delete workspace.',
         );
       }
-
       setData(
         (current) =>
           current && {
@@ -390,7 +341,6 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
             workspaces: current.workspaces.filter((workspace) => workspace.id !== deleteTarget.id),
           },
       );
-
       setDeleteTarget(null);
       setDeleteConfirmation('');
     } catch (error) {
@@ -399,7 +349,6 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       setDeletePending(false);
     }
   }
-
   async function logout() {
     if (!token || leaving) return;
     setLeaving(true);
@@ -409,7 +358,6 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       signOut();
     }
   }
-
   const modalKind = creating
     ? 'create'
     : deleteTarget
@@ -465,7 +413,6 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       previous?.focus();
     };
   }, [modalKind]);
-
   if (!token) return null;
   const workspace = data?.workspaces.find((item) => item.id === workspaceId);
   const allWorkspaces = data?.workspaces ?? [];
@@ -474,13 +421,12 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
   const matches = allWorkspaces.filter((item) => item.name.toLowerCase().includes(query));
   const activeWorkspaces = matches.filter((item) => !item.archivedAt);
   const archivedWorkspaces = matches.filter((item) => item.archivedAt);
-
   return (
     <main className="auth-page workspace-picker workspace-dashboard">
       <header className="auth-header">
-        <a href="/" className="brand" aria-label="DevUP home">
+        <a href="/" className="brand" aria-label={ui('DevUP home')}>
           <img src="/devup.svg" alt="" width="34" height="34" />
-          DevUP
+          {i18nText('DevUP')}{' '}
         </a>
         <div className="workspace-picker-actions workspace-picker-notifications">
           <EntryThemeControl />
@@ -495,7 +441,7 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
             type="button"
             onClick={() => switchAccount()}
           >
-            Switch account
+            {ui('Switch account')}
           </button>
           <button
             className="button button--secondary"
@@ -503,7 +449,7 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
             onClick={() => void logout().catch(() => {})}
             disabled={leaving}
           >
-            Log out
+            {ui('Log out')}
           </button>
         </div>
       </header>
@@ -516,12 +462,12 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
             <div className="workspace-hub-heading">
               <div>
                 <h1 id="workspace-picker-title">
-                  {workspace ? workspace.name : 'Choose a workspace'}
+                  {workspace ? workspace.name : ui('Choose a workspace')}
                 </h1>
                 <p>
                   {data
                     ? `Welcome back, ${data.profile.username}.`
-                    : 'Your teams and projects, in one place.'}
+                    : ui('Your teams and projects, in one place.')}
                 </p>
               </div>
               {!workspaceId && data && (
@@ -534,43 +480,43 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                   }}
                 >
                   <Plus size={16} aria-hidden="true" />
-                  Create workspace
+                  {ui('Create workspace')}
                 </button>
               )}
             </div>
             <div className="auth-panel workspace-picker-panel">
               {loadingError ? (
                 <>
-                  <p role="alert">{loadingError}</p>
+                  <p role="alert">{errorText(loadingError)}</p>
                   <button
                     type="button"
                     className="button button--secondary"
                     onClick={() => location.reload()}
                   >
-                    Try again
+                    {ui('Try again')}
                   </button>
                 </>
               ) : !data ? (
-                <p role="status">Loading your workspaces…</p>
+                <p role="status">{ui('Loading your workspaces\u2026')}</p>
               ) : workspaceId ? (
                 <>
                   <p>
                     {workspace
-                      ? workspace.description || 'Your workspace is ready.'
-                      : 'This workspace is unavailable.'}
+                      ? workspace.description || i18nText('Your workspace is ready.')
+                      : ui('This workspace is unavailable.')}
                   </p>
                   <a className="button button--secondary" href="/workspaces">
-                    All workspaces
+                    {ui('All workspaces')}
                   </a>
                 </>
               ) : (
                 <>
                   {showSearch && (
                     <label className="workspace-picker-search">
-                      Search workspaces
+                      {ui('Search workspaces')}
                       <input
                         type="search"
-                        placeholder="Search by workspace name"
+                        placeholder={ui('Search by workspace name')}
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
                       />
@@ -580,11 +526,12 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                     className="workspace-picker-results"
                     tabIndex={0}
                     role="region"
-                    aria-label="Workspace list"
+                    aria-label={ui('Workspace list')}
                   >
                     {!!activeWorkspaces.length && (
                       <h2>
-                        Workspaces <span>{activeWorkspaces.length}</span>
+                        {ui('Workspaces')}
+                        <span>{activeWorkspaces.length}</span>
                       </h2>
                     )}
                     {!!activeWorkspaces.length && (
@@ -597,16 +544,21 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                       />
                     )}
                     {!matches.length && query && (
-                      <p role="status">No workspaces match your search.</p>
+                      <p role="status">{ui('No workspaces match your search.')}</p>
                     )}
                     {!allWorkspaces.length && (
                       <p>
-                        Create a workspace for your team or join one by accepting an invitation.
+                        {ui(
+                          'Create a workspace for your team or join one by accepting an invitation.',
+                        )}
                       </p>
                     )}
                     {!!archivedWorkspaces.length && (
                       <details open={query ? true : undefined}>
-                        <summary>Archived workspaces ({archivedWorkspaces.length})</summary>
+                        <summary>
+                          {ui('Archived workspaces (')}
+                          {archivedWorkspaces.length})
+                        </summary>
                         <WorkspaceList
                           items={archivedWorkspaces}
                           currentUserId={data.profile.id}
@@ -619,8 +571,9 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                   </div>
                   {joining && (
                     <p role="status">
-                      Ask a workspace owner for an invitation, then open the link they send. You can
-                      also accept an in-app invitation from Notifications.
+                      {ui(
+                        'Ask a workspace owner for an invitation, then open the link they send. You can also accept an in-app invitation from Notifications.',
+                      )}
                     </p>
                   )}
                 </>
@@ -636,22 +589,22 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                 aria-labelledby="dashboard-invitations-title"
               >
                 <div className="workspace-dashboard-invitations-heading">
-                  <h2 id="dashboard-invitations-title">Pending Invitations</h2>
+                  <h2 id="dashboard-invitations-title">{ui('Pending Invitations')}</h2>
                   <span>{invitations.length}</span>
                 </div>
 
-                {invitationsLoading && <p role="status">Loading invitations…</p>}
+                {invitationsLoading && <p role="status">{ui('Loading invitations\u2026')}</p>}
 
                 {invitationsError && (
                   <p role="alert" className="workspace-dashboard-invitation-error">
-                    {invitationsError}
+                    {errorText(invitationsError)}
                   </p>
                 )}
 
                 {!invitationsLoading && !invitationsError && !invitations.length && (
                   <div className="workspace-dashboard-invitations-empty">
-                    <p>No pending invitations</p>
-                    <span>You're all caught up!</span>
+                    <p>{ui('No pending invitations')}</p>
+                    <span>{ui("You're all caught up!")}</span>
                   </div>
                 )}
 
@@ -661,7 +614,9 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                       <li key={invitation.id}>
                         <div className="workspace-dashboard-invitation-info">
                           <strong>{invitation.message}</strong>
-                          <small>{new Date(invitation.createdAt).toLocaleDateString()}</small>
+                          <small>
+                            {new Date(invitation.createdAt).toLocaleDateString(getLocale())}
+                          </small>
                         </div>
 
                         <div className="workspace-dashboard-invitation-actions">
@@ -671,7 +626,9 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                             disabled={!!invitationBusy}
                             onClick={() => void respondToInvitation(invitation, 'accept')}
                           >
-                            {invitationBusy === invitation.id ? 'Please wait…' : 'Accept'}
+                            {invitationBusy === invitation.id
+                              ? ui('Please wait\u2026')
+                              : ui('Accept')}
                           </button>
                           <button
                             className="button button--secondary"
@@ -679,7 +636,7 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                             disabled={!!invitationBusy}
                             onClick={() => void respondToInvitation(invitation, 'reject')}
                           >
-                            Decline
+                            {ui('Decline')}
                           </button>
                         </div>
                       </li>
@@ -706,9 +663,9 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
           </span>
           <span className="workspace-hub-account-status">
             {data.profile.emailVerified ? (
-              'Email verified'
+              ui('Email verified')
             ) : (
-              <a href="/verify-email">Verify email</a>
+              <a href="/verify-email">{ui('Verify email')}</a>
             )}
           </span>
         </footer>
@@ -722,15 +679,18 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
             aria-modal="true"
             aria-labelledby="delete-workspace-title"
           >
-            <h2 id="delete-workspace-title">Delete workspace?</h2>
+            <h2 id="delete-workspace-title">{ui('Delete workspace?')}</h2>
 
             <p>
-              You're about to delete
-              <strong> {deleteTarget.name}</strong>. Members will lose access to this workspace.
+              {ui("You're about to delete")}
+              <strong> {deleteTarget.name}</strong>
+              {ui('. Members will lose access to this workspace.')}
             </p>
 
             <label className="workspace-delete-label">
-              Type <strong>{deleteTarget.name}</strong> to confirm
+              {ui('Type')}
+              <strong>{deleteTarget.name}</strong>
+              {ui('to confirm')}
               <input
                 type="text"
                 value={deleteConfirmation}
@@ -740,7 +700,7 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
               />
             </label>
 
-            {deleteError && <p role="alert">{deleteError}</p>}
+            {deleteError && <p role="alert">{errorText(deleteError)}</p>}
 
             <div className="workspace-create-modal-actions">
               <button
@@ -753,7 +713,7 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                   setDeleteError('');
                 }}
               >
-                Cancel
+                {ui('Cancel')}
               </button>
 
               <button
@@ -762,7 +722,7 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                 disabled={deletePending || deleteConfirmation !== deleteTarget.name}
                 onClick={() => void confirmDeleteWorkspace()}
               >
-                {deletePending ? 'Deleting…' : 'Delete Workspace'}
+                {deletePending ? ui('Deleting\u2026') : ui('Delete Workspace')}
               </button>
             </div>
           </section>
@@ -777,19 +737,20 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
             aria-modal="true"
             aria-labelledby="leave-workspace-title"
           >
-            <h2 id="leave-workspace-title">Leave workspace?</h2>
+            <h2 id="leave-workspace-title">{ui('Leave workspace?')}</h2>
 
             <p>
-              Are you sure you want to leave
+              {ui('Are you sure you want to leave')}
               <strong> {leaveTarget.name}</strong>?
             </p>
 
             <p>
-              You'll lose access to this workspace and its resources. To rejoin, you'll need a new
-              invitation or an approved request.
+              {ui(
+                "You'll lose access to this workspace and its resources. To rejoin, you'll need a new invitation or an approved request.",
+              )}
             </p>
 
-            {leaveError && <p role="alert">{leaveError}</p>}
+            {leaveError && <p role="alert">{errorText(leaveError)}</p>}
 
             <div className="workspace-create-modal-actions">
               <button
@@ -801,7 +762,7 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                   setLeaveError('');
                 }}
               >
-                Cancel
+                {ui('Cancel')}
               </button>
 
               <button
@@ -810,7 +771,7 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                 disabled={leavePending}
                 onClick={() => void confirmLeaveWorkspace()}
               >
-                {leavePending ? 'Leaving…' : 'Leave Workspace'}
+                {leavePending ? ui('Leaving\u2026') : ui('Leave Workspace')}
               </button>
             </div>
           </section>
@@ -826,11 +787,11 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
             aria-labelledby="transfer-ownership-title"
           >
             <div className="workspace-create-modal-header">
-              <h2 id="transfer-ownership-title">Transfer Ownership</h2>
+              <h2 id="transfer-ownership-title">{ui('Transfer Ownership')}</h2>
               <button
                 type="button"
                 className="workspace-create-close"
-                aria-label="Close"
+                aria-label={ui('Close')}
                 disabled={transferPending}
                 onClick={() => setTransferTarget(null)}
               >
@@ -839,22 +800,23 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
             </div>
 
             <p>
-              Choose a new owner for <strong>{transferTarget.name}</strong>.
+              {ui('Choose a new owner for')}
+              <strong>{transferTarget.name}</strong>.
             </p>
 
             {transferLoading ? (
-              <p role="status">Loading workspace members…</p>
+              <p role="status">{ui('Loading workspace members\u2026')}</p>
             ) : transferMembers.length === 0 ? (
-              <p>No other members available. Invite someone first.</p>
+              <p>{ui('No other members available. Invite someone first.')}</p>
             ) : (
               <label className="workspace-transfer-label">
-                New owner
+                {ui('New owner')}
                 <Select
                   value={selectedNewOwner}
                   disabled={transferPending}
                   onChange={(event) => setSelectedNewOwner(event.target.value)}
                 >
-                  <option value="">Select a member</option>
+                  <option value="">{ui('Select a member')}</option>
                   {transferMembers.map((member) => (
                     <option key={member.userId} value={member.userId}>
                       {member.username}
@@ -866,12 +828,13 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
 
             {selectedNewOwner && (
               <p className="workspace-transfer-warning">
-                The selected member will become the workspace owner. You will remain a member and
-                can leave afterward.
+                {ui(
+                  'The selected member will become the workspace owner. You will remain a member and can leave afterward.',
+                )}
               </p>
             )}
 
-            {transferError && <p role="alert">{transferError}</p>}
+            {transferError && <p role="alert">{errorText(transferError)}</p>}
 
             <div className="workspace-create-modal-actions">
               <button
@@ -880,7 +843,7 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                 disabled={transferPending}
                 onClick={() => setTransferTarget(null)}
               >
-                Cancel
+                {ui('Cancel')}
               </button>
               {!transferLoading && transferMembers.length > 0 && (
                 <button
@@ -889,7 +852,7 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                   disabled={!selectedNewOwner || transferPending}
                   onClick={() => void confirmOwnershipTransfer()}
                 >
-                  {transferPending ? 'Transferring…' : 'Confirm Transfer'}
+                  {transferPending ? ui('Transferring\u2026') : ui('Confirm Transfer')}
                 </button>
               )}
             </div>
@@ -923,7 +886,7 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
               <button
                 type="button"
                 className="workspace-create-close"
-                aria-label="Close dialog"
+                aria-label={ui('Close dialog')}
                 disabled={pending}
                 onClick={() => {
                   setCreating(false);
@@ -934,17 +897,17 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
               </button>
             </div>
 
-            <h2 id="workspace-create-title">Create a workspace</h2>
+            <h2 id="workspace-create-title">{ui('Create a workspace')}</h2>
             <p id="workspace-create-description">
-              Bring your team and projects together in one place.
+              {ui('Bring your team and projects together in one place.')}
             </p>
 
             <form className="workspace-picker-form" onSubmit={createWorkspace}>
               <label>
-                Workspace name
+                {ui('Workspace name')}
                 <input
                   name="name"
-                  placeholder="e.g. Platform engineering"
+                  placeholder={ui('e.g. Platform engineering')}
                   required
                   maxLength={120}
                   autoFocus
@@ -952,11 +915,16 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
               </label>
 
               <label>
-                Description <span className="workspace-create-optional">(optional)</span>
-                <textarea name="description" placeholder="What's this workspace for?" rows={3} />
+                {ui('Description')}
+                <span className="workspace-create-optional">{ui('(optional)')}</span>
+                <textarea
+                  name="description"
+                  placeholder={ui("What's this workspace for?")}
+                  rows={3}
+                />
               </label>
 
-              {formError && <p role="alert">{formError}</p>}
+              {formError && <p role="alert">{errorText(formError)}</p>}
 
               <div className="workspace-create-modal-actions">
                 <button
@@ -968,11 +936,11 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                     setFormError('');
                   }}
                 >
-                  Cancel
+                  {ui('Cancel')}
                 </button>
 
                 <button className="button button--primary" type="submit" disabled={pending}>
-                  {pending ? 'Creating…' : 'Create Workspace'}
+                  {pending ? ui('Creating\u2026') : ui('Create Workspace')}
                 </button>
               </div>
             </form>
@@ -982,6 +950,5 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
     </main>
   );
 }
-
 export { SessionExpired, sessionKey, signOut, switchAccount } from './auth/session';
 export { listActiveWorkspaces, type Workspace } from './workspace/workspace-picker-api';

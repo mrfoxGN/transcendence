@@ -1,3 +1,5 @@
+import { i18nText } from '../i18n/ui';
+import { useLanguage } from '../i18n/LanguageProvider';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import {
   Children,
@@ -66,6 +68,7 @@ export function Select({
   searchable,
   ...props
 }: Props) {
+  useLanguage();
   const options = optionsFrom(children),
     first = options.find((option) => !option.disabled) ?? options[0];
   const [localValue, setLocalValue] = useState(String(defaultValue ?? first?.value ?? ''));
@@ -307,7 +310,7 @@ export function Select({
         onKeyDown={keydown}
         onClick={() => (open ? close() : show())}
       >
-        <span>{choice?.label ?? 'Choose an option'}</span>
+        <span>{choice?.label ?? i18nText('Choose an option')}</span>
         <ChevronDown size={15} aria-hidden="true" />
       </button>
       <div
@@ -327,7 +330,7 @@ export function Select({
             <input
               ref={search}
               type="search"
-              aria-label={'Search ' + label.toLocaleLowerCase()}
+              aria-label={i18nText('Search ') + label.toLocaleLowerCase()}
               aria-controls={listId}
               aria-activedescendant={activeId}
               value={query}
@@ -347,7 +350,7 @@ export function Select({
                 event.stopPropagation();
                 keydown(event);
               }}
-              placeholder="Search options…"
+              placeholder={i18nText('Search options…')}
             />
           </label>
         )}
@@ -379,14 +382,14 @@ export function Select({
           ))}
           {!filtered.length && (
             <p className="wu-select-empty" role="status">
-              No options found
+              {i18nText('No options found')}{' '}
             </p>
           )}
         </div>
       </div>
       {invalid && (
         <span id={errorId} className="wu-select-error" role="alert">
-          Choose an option.
+          {i18nText('Choose an option.')}{' '}
         </span>
       )}
     </span>

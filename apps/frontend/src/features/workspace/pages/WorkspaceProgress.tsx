@@ -1,3 +1,5 @@
+import { i18nText } from '../../../shared/i18n/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowRight } from 'lucide-react';
 import { Panel, Pill } from '../components';
 import type { Task } from '../types';
@@ -14,6 +16,7 @@ export function WorkspaceProgress({
   onOpenBoard: () => void;
   compact?: boolean;
 }) {
+  useLanguage();
   const counts = columns.map((status) => ({
     status,
     count: tasks.filter((task) => task.status === status).length,
@@ -33,9 +36,9 @@ export function WorkspaceProgress({
   return (
     <Panel className="wu-home-progress">
       <div className="wu-panel-heading">
-        <h2>Workspace progress</h2>
+        <h2>{i18nText('Workspace progress')}</h2>
         <button className="wu-text-button" type="button" onClick={onOpenBoard}>
-          View board <ArrowRight size={14} />
+          {i18nText('View board')} <ArrowRight size={14} />
         </button>
       </div>
       {total ? (
@@ -43,14 +46,14 @@ export function WorkspaceProgress({
           <div className="wu-home-progress-summary">
             <strong>{percentage}%</strong>
             <span>
-              {done} of {total} tasks done
+              {done} {i18nText('of')} {total} {i18nText('tasks done')}{' '}
             </span>
           </div>
           <progress
             className="wu-home-progress-bar"
             value={done}
             max={total}
-            aria-label="Tasks completed"
+            aria-label={i18nText('Tasks completed')}
             aria-valuetext={`${done} of ${total} tasks done`}
           />
           {!compact && (
@@ -59,22 +62,26 @@ export function WorkspaceProgress({
                 .filter((entry) => entry.status !== 'Done')
                 .map(({ status, count }) => (
                   <div key={status}>
-                    <dt>{status === 'Review' ? 'In review' : status}</dt>
+                    <dt>{status === 'Review' ? i18nText('In review') : status}</dt>
                     <dd>{count}</dd>
                   </div>
                 ))}
             </dl>
           )}
-          {blocked > 0 && <Pill tone="red">{blocked} blocked</Pill>}
+          {blocked > 0 && (
+            <Pill tone="red">
+              {blocked} {i18nText('blocked')}
+            </Pill>
+          )}
           {!compact && contributors.length > 0 && (
             <div className="wu-progress-contributors">
-              <span>Contributors</span>
+              <span>{i18nText('Contributors')}</span>
               <AvatarGroup people={contributors} />
             </div>
           )}
         </>
       ) : (
-        <p className="wu-muted">Add a task to start tracking progress.</p>
+        <p className="wu-muted">{i18nText('Add a task to start tracking progress.')}</p>
       )}
     </Panel>
   );

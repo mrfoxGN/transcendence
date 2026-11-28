@@ -1,7 +1,9 @@
+import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { Button } from '../../../shared/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Select } from '../../../shared/controls/Select';
 import { IllustratedEmptyState } from '../../../shared/illustrations/EmptyIllustration';
-import { Button } from '../../../shared/ui';
 import { Panel } from '../components';
 import type { PageHeading } from '../types';
 import {
@@ -71,6 +73,7 @@ export function GithubPage({
   token: string | null;
   owner: boolean;
 }) {
+  useLanguage();
   const [tab, setTab] = useState<GithubTabName>('Repository');
   const [repository, setRepository] = useState<Repository | null>();
   const [setupId, setSetupId] = useState(
@@ -171,7 +174,9 @@ export function GithubPage({
     if (
       kind === 'disconnect' &&
       !window.confirm(
-        `Disconnect ${repository?.fullName ?? 'this repository'}? This will not delete it from GitHub.`,
+        i18nText('Disconnect {v0}? This will not delete it from GitHub.', {
+          v0: repository?.fullName ?? i18nText('this repository'),
+        }),
       )
     )
       return;
@@ -225,7 +230,7 @@ export function GithubPage({
       {!repository && pageHeading()}
       {error && (
         <p role="alert">
-          {error}{' '}
+          {i18nError(error)}{' '}
           <button
             className="wu-text-button"
             type="button"
@@ -234,25 +239,25 @@ export function GithubPage({
               setAttempt((value) => value + 1);
             }}
           >
-            Refresh
+            {i18nText('Refresh')}{' '}
           </button>
         </p>
       )}
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p role="status">{i18nLabel(notice)}</p>}
       {setupId ? (
         <Panel className="wu-content-panel">
-          <h2>Choose a repository</h2>
+          <h2>{i18nText('Choose a repository')}</h2>
           {!choices ? (
-            <p role="status">Loading eligible public repositories…</p>
+            <p role="status">{i18nText('Loading eligible public repositories…')}</p>
           ) : !choices.length ? (
-            <p>No eligible public repositories found.</p>
+            <p>{i18nText('No eligible public repositories found.')}</p>
           ) : (
             <form onSubmit={connect}>
               <label className="wu-field-label">
-                Repository
+                {i18nText('Repository')}{' '}
                 <Select name="repository" required defaultValue="">
                   <option value="" disabled>
-                    Select a repository
+                    {i18nText('Select a repository')}{' '}
                   </option>
                   {choices.map((repo) => (
                     <option key={repo.githubRepositoryId} value={repo.githubRepositoryId}>
@@ -262,7 +267,7 @@ export function GithubPage({
                 </Select>
               </label>
               <button className="wu-button wu-button--primary" disabled={busy || !owner}>
-                Connect repository
+                {i18nText('Connect repository')}{' '}
               </button>
             </form>
           )}
@@ -272,18 +277,18 @@ export function GithubPage({
             disabled={busy}
             onClick={() => setSetupId('')}
           >
-            Cancel
+            {i18nText('Cancel')}{' '}
           </button>
         </Panel>
       ) : repository === undefined ? (
-        !error && <p role="status">Loading repository…</p>
+        !error && <p role="status">{i18nText('Loading repository…')}</p>
       ) : !repository ? (
         <Panel className="wu-content-panel">
           <IllustratedEmptyState
             kind="integrations"
-            title="No repository connected"
-            detail="Connect a public GitHub repository to browse branches and commits."
-            action={owner && !busy ? 'Connect GitHub' : undefined}
+            title={i18nText('No repository connected')}
+            detail={i18nText('Connect a public GitHub repository to browse branches and commits.')}
+            action={owner && !busy ? i18nText('Connect GitHub') : undefined}
             onAction={() => void action('authorize')}
           />
         </Panel>
@@ -330,15 +335,15 @@ export function GithubPage({
             {tab === 'Branches' &&
               (branches.error ? (
                 <p role="alert">
-                  Could not load branches.
+                  {i18nText('Could not load branches.')}{' '}
                   <button type="button" onClick={branches.retry}>
-                    Try again
+                    {i18nText('Try again')}{' '}
                   </button>
                 </p>
               ) : !branches.items ? (
-                <p role="status">Loading branches…</p>
+                <p role="status">{i18nText('Loading branches…')}</p>
               ) : !branches.items.length ? (
-                <p>No branches found.</p>
+                <p>{i18nText('No branches found.')}</p>
               ) : (
                 <GithubBranches
                   branches={branches.items}
@@ -350,13 +355,13 @@ export function GithubPage({
             {tab === 'Contributors' &&
               (contributors.error ? (
                 <p role="alert">
-                  Could not load contributors: {contributors.errorMessage}
+                  {i18nText('Could not load contributors:')} {contributors.errorMessage}
                   <button type="button" onClick={contributors.retry}>
-                    Try again
+                    {i18nText('Try again')}{' '}
                   </button>
                 </p>
               ) : !contributors.items ? (
-                <p role="status">Loading contributors…</p>
+                <p role="status">{i18nText('Loading contributors…')}</p>
               ) : (
                 <GithubContributors contributors={contributors.items} />
               ))}
@@ -365,13 +370,13 @@ export function GithubPage({
               owner &&
               (collaborators.error ? (
                 <p role="alert">
-                  Could not load collaborators: {collaborators.errorMessage}
+                  {i18nText('Could not load collaborators:')} {collaborators.errorMessage}
                   <button type="button" onClick={collaborators.retry}>
-                    Try again
+                    {i18nText('Try again')}{' '}
                   </button>
                 </p>
               ) : !collaborators.items ? (
-                <p role="status">Loading collaborators…</p>
+                <p role="status">{i18nText('Loading collaborators…')}</p>
               ) : (
                 <GithubCollaborators collaborators={collaborators.items} />
               ))}
@@ -379,7 +384,7 @@ export function GithubPage({
             {tab === 'Commits' && (
               <>
                 {!commitPage || commitPage.page !== page ? (
-                  <p role="status">Loading commits…</p>
+                  <p role="status">{i18nText('Loading commits…')}</p>
                 ) : (
                   <GithubCommits
                     commits={commitPage.items}
@@ -387,17 +392,19 @@ export function GithubPage({
                   />
                 )}
 
-                <nav className="wu-gcommits-pagination" aria-label="Commit pagination">
+                <nav className="wu-gcommits-pagination" aria-label={i18nText('Commit pagination')}>
                   <Button
                     type="button"
                     variant="secondary"
                     disabled={page <= 1 || commitPage?.page !== page}
                     onClick={() => setPage((value) => value - 1)}
                   >
-                    Previous
+                    {i18nText('Previous')}{' '}
                   </Button>
 
-                  <span>Page {page}</span>
+                  <span>
+                    {i18nText('Page')} {page}
+                  </span>
 
                   <Button
                     type="button"
@@ -409,7 +416,7 @@ export function GithubPage({
                     }
                     onClick={() => setPage((value) => value + 1)}
                   >
-                    Next
+                    {i18nText('Next')}{' '}
                   </Button>
                 </nav>
               </>

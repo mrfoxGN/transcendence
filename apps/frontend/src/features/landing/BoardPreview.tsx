@@ -1,3 +1,5 @@
+import { i18nLabel, i18nText } from '../../shared/i18n/ui';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import {
   Activity,
   ArrowRight,
@@ -89,7 +91,11 @@ const columns: Column[] = [
       },
     ],
   },
-  { label: 'Done', tone: 'green', tasks: [] },
+  {
+    label: 'Done',
+    tone: 'green',
+    tasks: [],
+  },
 ];
 
 const moves = [
@@ -99,26 +105,77 @@ const moves = [
 
 const nav = [
   { icon: Home, label: 'Home' },
-  { icon: List, label: 'Backlog' },
-  { icon: LayoutGrid, label: 'Board' },
-  { icon: GitBranch, label: 'GitHub' },
-  { icon: Activity, label: 'Activity' },
-  { icon: UsersRound, label: 'Team' },
-  { icon: MessageSquare, label: 'Chat' },
-  { icon: Folder, label: 'Files' },
-  { icon: FileText, label: 'Notes' },
-  { icon: BarChart3, label: 'Analytics' },
-  { icon: Settings, label: 'Settings' },
+  {
+    icon: List,
+    label: 'Backlog',
+  },
+  {
+    icon: LayoutGrid,
+    label: 'Board',
+  },
+  {
+    icon: GitBranch,
+    label: 'GitHub',
+  },
+  {
+    icon: Activity,
+    label: 'Activity',
+  },
+  {
+    icon: UsersRound,
+    label: 'Team',
+  },
+  {
+    icon: MessageSquare,
+    label: 'Chat',
+  },
+  {
+    icon: Folder,
+    label: 'Files',
+  },
+  {
+    icon: FileText,
+    label: 'Notes',
+  },
+  {
+    icon: BarChart3,
+    label: 'Analytics',
+  },
+  {
+    icon: Settings,
+    label: 'Settings',
+  },
 ];
 
 const features = [
-  { nav: 'Backlog', caption: 'Review and prioritize tasks before they reach the board.' },
-  { nav: 'Chat', caption: 'Follow DEV-12 in the team conversation.' },
-  { nav: 'Activity', caption: 'See recent updates and activity across the workspace.' },
-  { nav: 'Files', caption: 'Browse shared folders and open a file’s details.' },
+  {
+    nav: 'Backlog',
+    get caption() {
+      return i18nText('Review and prioritize tasks before they reach the board.');
+    },
+  },
+  {
+    nav: 'Chat',
+    get caption() {
+      return i18nText('Follow DEV-12 in the team conversation.');
+    },
+  },
+  {
+    nav: 'Activity',
+    get caption() {
+      return i18nText('See recent updates and activity across the workspace.');
+    },
+  },
+  {
+    nav: 'Files',
+    get caption() {
+      return i18nText('Browse shared folders and open a file’s details.');
+    },
+  },
 ] as const;
 
 function Portrait({ person }: { person: string }) {
+  useLanguage();
   return (
     <span
       className="board-portrait-fallback board-demo-avatar"
@@ -131,6 +188,7 @@ function Portrait({ person }: { person: string }) {
 }
 
 function TourCursor() {
+  useLanguage();
   return (
     <span className="board-tour-cursor" aria-hidden="true">
       <MousePointer2 size={23} fill="#111827" stroke="white" strokeWidth={1.5} />
@@ -139,6 +197,7 @@ function TourCursor() {
 }
 
 function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
+  useLanguage();
   const [phase, setPhase] = useState(0);
   const reply = 'Thanks, I’ll review DEV-12 on mobile.';
 
@@ -159,12 +218,12 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
     return (
       <div className="board-tour-page">
         <div className="board-tour-filters">
-          <b>All</b>
-          <span>Features</span>
-          <span>Bug fixes</span>
-          <span>Documentation</span>
+          <b>{i18nText('All')}</b>
+          <span>{i18nText('Features')}</span>
+          <span>{i18nText('Bug fixes')}</span>
+          <span>{i18nText('Documentation')}</span>
           <span className="board-tour-meta">
-            {phase === 3 ? '5 sample tasks' : '6 sample tasks'}
+            {phase === 3 ? i18nText('5 sample tasks') : i18nText('6 sample tasks')}
           </span>
         </div>
         <div className="board-tour-table-wrap">
@@ -172,13 +231,13 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
             <thead>
               <tr>
                 <th scope="col">
-                  <span className="sr-only">Selection</span>
+                  <span className="sr-only">{i18nText('Selection')}</span>
                 </th>
-                <th>ID</th>
-                <th>Task</th>
-                <th>Label</th>
-                <th>Priority</th>
-                <th>Assignee</th>
+                <th>{i18nText('ID')}</th>
+                <th>{i18nText('Task')}</th>
+                <th>{i18nText('Label')}</th>
+                <th>{i18nText('Priority')}</th>
+                <th>{i18nText('Assignee')}</th>
               </tr>
             </thead>
             <tbody>
@@ -202,20 +261,20 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
                     </td>
                     <td>{task.id}</td>
                     <td className={task.id === 'DEV-14' ? 'board-tour-target' : undefined}>
-                      <strong>{task.title}</strong>
+                      <strong>{i18nLabel(task.title)}</strong>
                       {task.id === 'DEV-14' && (
                         <>
-                          <small>Duplicate of the workspace setup task</small>
+                          <small>{i18nText('Duplicate of the workspace setup task')}</small>
                           {phase === 0 && <TourCursor />}
                         </>
                       )}
                     </td>
                     <td>
-                      <span className="tag tag--blue">{task.tag}</span>
+                      <span className="tag tag--blue">{i18nLabel(task.tag)}</span>
                     </td>
                     <td>
                       <span className="board-tour-priority">
-                        {index % 3 === 0 ? 'High' : 'Medium'}
+                        {index % 3 === 0 ? i18nText('High') : i18nText('Medium')}
                       </span>
                     </td>
                     <td>
@@ -229,21 +288,21 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
         <div className="board-tour-feedback" aria-hidden="true">
           {phase === 1 && (
             <span className="board-tour-delete board-tour-enter board-tour-target">
-              <Trash2 size={14} /> 1 task selected · Delete task <TourCursor />
+              <Trash2 size={14} /> {i18nText('1 task selected · Delete task')} <TourCursor />
             </span>
           )}
           {phase === 2 && (
             <div className="board-tour-confirm board-tour-enter">
-              <strong>Delete DEV-14?</strong>
-              <p>Add workspace empty state will be removed from the backlog.</p>
+              <strong>{i18nText('Delete DEV-14?')}</strong>
+              <p>{i18nText('Add workspace empty state will be removed from the backlog.')}</p>
               <span className="board-tour-delete board-tour-target">
-                <Trash2 size={14} /> Delete task <TourCursor />
+                <Trash2 size={14} /> {i18nText('Delete task')} <TourCursor />
               </span>
             </div>
           )}
           {phase === 3 && (
             <span className="board-tour-success board-tour-enter">
-              <CircleCheck size={14} /> DEV-14 removed from the backlog
+              <CircleCheck size={14} /> {i18nText('DEV-14 removed from the backlog')}{' '}
             </span>
           )}
         </div>
@@ -254,54 +313,54 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
     return (
       <div className="board-tour-page board-tour-chat">
         <div className="board-tour-panel board-tour-chat-side">
-          <strong>Conversations</strong>
+          <strong>{i18nText('Conversations')}</strong>
           <p className="board-tour-selected">
-            DevUP Team <small>2 unread</small>
+            {i18nText('DevUP Team')} <small>{i18nText('2 unread')}</small>
           </p>
-          <p>Frontend</p>
-          <p>Design review</p>
+          <p>{i18nText('Frontend')}</p>
+          <p>{i18nText('Design review')}</p>
         </div>
         <div className="board-tour-panel">
           <div className="board-tour-panel-title">
             <MessageSquare size={16} />
-            <strong>DevUP Team</strong>
-            <small>5 members · General discussion</small>
+            <strong>{i18nText('DevUP Team')}</strong>
+            <small>{i18nText('5 members · General discussion')}</small>
           </div>
           <div className="board-tour-message board-tour-enter">
             <Portrait person="LN" />
             <div>
-              <strong>Amina</strong> <small>10:24</small>
-              <p>The login form is ready for a mobile review.</p>
+              <strong>{i18nText('Amina')}</strong> <small>10:24</small>
+              <p>{i18nText('The login form is ready for a mobile review.')}</p>
               <span className="tag tag--violet">{sampleProject.taskId}</span>
             </div>
           </div>
           <div className="board-tour-message board-tour-enter" style={{ animationDelay: '220ms' }}>
             <Portrait person="SK" />
             <div>
-              <strong>Noah</strong> <small>10:27</small>
-              <p>I’ll check the email error on a narrow screen.</p>
+              <strong>{i18nText('Noah')}</strong> <small>10:27</small>
+              <p>{i18nText('I’ll check the email error on a narrow screen.')}</p>
             </div>
           </div>
           {phase === 2 && (
             <div className="board-tour-message board-tour-sent board-tour-enter">
               <Portrait person="AM" />
               <div>
-                <strong>Alex Morgan</strong>
-                <p>{reply}</p>
-                <small>Sent · 10:28</small>
+                <strong>{i18nText('Alex Morgan')}</strong>
+                <p>{i18nLabel(reply)}</p>
+                <small>{i18nText('Sent · 10:28')}</small>
               </div>
             </div>
           )}
           <div className="board-tour-composer board-tour-target">
-            <MessageSquare size={13} /> {phase === 1 ? reply : 'Message DevUP Team'}{' '}
-            <span className="tag tag--blue">Send</span>
+            <MessageSquare size={13} /> {phase === 1 ? reply : i18nText('Message DevUP Team')}{' '}
+            <span className="tag tag--blue">{i18nText('Send')}</span>
             <TourCursor />
           </div>
         </div>
         <div className="board-tour-panel board-tour-chat-side">
-          <strong>Details</strong>
-          <p>Workspace updates and review notes</p>
-          <strong>Members</strong>
+          <strong>{i18nText('Details')}</strong>
+          <p>{i18nText('Workspace updates and review notes')}</p>
+          <strong>{i18nText('Members')}</strong>
           <div className="board-tour-people">
             <Portrait person="AM" />
             <Portrait person="LN" />
@@ -346,18 +405,19 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
       <div className="board-tour-page board-tour-split">
         <div>
           <div className="board-tour-filters">
-            <span className={phase < 2 ? 'board-tour-selected' : undefined}>All</span>
+            <span className={phase < 2 ? 'board-tour-selected' : undefined}>{i18nText('All')}</span>
             <span
               className={phase >= 2 ? 'board-tour-target board-tour-selected' : 'board-tour-target'}
             >
-              Tasks{phase < 2 && <TourCursor />}
+              {i18nText('Tasks')}
+              {phase < 2 && <TourCursor />}
             </span>
-            <span>Comments</span>
-            <span>Files</span>
-            <span className="board-tour-meta">Last 7 days</span>
+            <span>{i18nText('Comments')}</span>
+            <span>{i18nText('Files')}</span>
+            <span className="board-tour-meta">{i18nText('Last 7 days')}</span>
           </div>
           <div className="board-tour-panel">
-            <span className="tag tag--blue">Today · Apr 12</span>
+            <span className="tag tag--blue">{i18nText('Today · Apr 12')}</span>
             {visibleEvents.map((event) => (
               <div
                 key={event.id}
@@ -369,8 +429,8 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
               >
                 <Portrait person="AM" />
                 <div>
-                  <strong>Alex Morgan</strong>
-                  <p>{event.text}</p>
+                  <strong>{i18nText('Alex Morgan')}</strong>
+                  <p>{i18nLabel(event.text)}</p>
                   <small>
                     {event.time} · {event.task}
                   </small>
@@ -381,12 +441,12 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
                   )}
                   {event.id === 'moved' && phase === 3 && (
                     <div className="board-tour-document board-tour-enter">
-                      <strong>Status changed</strong>
+                      <strong>{i18nText('Status changed')}</strong>
                       <p>
-                        <span className="tag tag--blue">Ready</span> →{' '}
-                        <span className="tag tag--violet">In Progress</span>
+                        <span className="tag tag--blue">{i18nText('Ready')}</span> →{' '}
+                        <span className="tag tag--violet">{i18nText('In Progress')}</span>
                       </p>
-                      <small>Moved by Alex Morgan · Apr 12 at 10:24</small>
+                      <small>{i18nText('Moved by Alex Morgan · Apr 12 at 10:24')}</small>
                     </div>
                   )}
                 </div>
@@ -395,14 +455,17 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
           </div>
         </div>
         <div className="board-tour-panel">
-          <strong>Activity overview</strong>
+          <strong>{i18nText('Activity overview')}</strong>
           <div className="board-tour-stats">
             {['48 Total activities', '14 Task updates', '18 Comments', '6 Files'].map((stat) => (
-              <div key={stat}>{stat}</div>
+              <div key={stat}>{i18nLabel(stat)}</div>
             ))}
           </div>
-          <strong>Activity timeline</strong>
-          <div className="board-tour-chart board-tour-target" aria-label="Sample activity timeline">
+          <strong>{i18nText('Activity timeline')}</strong>
+          <div
+            className="board-tour-chart board-tour-target"
+            aria-label={i18nText('Sample activity timeline')}
+          >
             {[34, 62, 45, 75, 56, 82, 100].map((height, index) => (
               <span
                 key={index}
@@ -412,9 +475,9 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
             ))}
           </div>
           <div className="board-tour-chart-labels">
-            <span>Apr 6</span>
-            <span>Apr 9</span>
-            <span>Apr 12</span>
+            <span>{i18nText('Apr 6')}</span>
+            <span>{i18nText('Apr 9')}</span>
+            <span>{i18nText('Apr 12')}</span>
           </div>
         </div>
       </div>
@@ -425,10 +488,10 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
     <div className="board-tour-page board-tour-split">
       <div>
         <div className="board-tour-filters">
-          <b>All</b>
-          <span>Documents</span>
-          <span>Images</span>
-          <span>Design</span>
+          <b>{i18nText('All')}</b>
+          <span>{i18nText('Documents')}</span>
+          <span>{i18nText('Images')}</span>
+          <span>{i18nText('Design')}</span>
         </div>
         <div className="board-tour-folders">
           {['Design', 'Documentation', 'Frontend', 'Backend'].map((name, index) => (
@@ -439,8 +502,10 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
             >
               <Folder size={18} />
               <div>
-                <strong>{name}</strong>
-                <small>{[12, 8, 24, 16][index]} files</small>
+                <strong>{i18nLabel(name)}</strong>
+                <small>
+                  {[12, 8, 24, 16][index]} {i18nText('files')}
+                </small>
               </div>
             </div>
           ))}
@@ -449,28 +514,28 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
           <table className="board-tour-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Type</th>
-                <th>Shared with</th>
+                <th>{i18nText('Name')}</th>
+                <th>{i18nText('Type')}</th>
+                <th>{i18nText('Shared with')}</th>
               </tr>
             </thead>
             <tbody>
               <tr className="board-tour-selected">
                 <td className="board-tour-target">
-                  <strong>Project Requirements.pdf</strong>
-                  <small>Documentation · 2.4 MB</small>
+                  <strong>{i18nText('Project Requirements.pdf')}</strong>
+                  <small>{i18nText('Documentation · 2.4 MB')}</small>
                   <TourCursor />
                 </td>
-                <td>PDF</td>
+                <td>{i18nText('PDF')}</td>
                 <td>
                   <Portrait person="AM" />
                 </td>
               </tr>
               <tr>
                 <td>
-                  <strong>login-mobile.png</strong>
+                  <strong>{i18nText('login-mobile.png')}</strong>
                 </td>
-                <td>PNG</td>
+                <td>{i18nText('PNG')}</td>
                 <td>
                   <Portrait person="LN" />
                 </td>
@@ -484,14 +549,16 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
         style={{ animationDelay: '1.35s' }}
       >
         <div className="board-tour-file-cover" />
-        <strong>Project Requirements.pdf</strong>
-        <p>2.4 MB · PDF</p>
-        <span className="tag tag--blue">{phase === 1 ? 'Opening PDF…' : 'Open preview'}</span>
-        <span className="tag tag--blue">Details</span>
-        <p>Project scope, milestones, and technical requirements.</p>
-        <p>Location · Documentation</p>
-        <p>Owner · Alex Morgan</p>
-        <strong>Shared with</strong>
+        <strong>{i18nText('Project Requirements.pdf')}</strong>
+        <p>{i18nText('2.4 MB · PDF')}</p>
+        <span className="tag tag--blue">
+          {phase === 1 ? i18nText('Opening PDF…') : i18nText('Open preview')}
+        </span>
+        <span className="tag tag--blue">{i18nText('Details')}</span>
+        <p>{i18nText('Project scope, milestones, and technical requirements.')}</p>
+        <p>{i18nText('Location · Documentation')}</p>
+        <p>{i18nText('Owner · Alex Morgan')}</p>
+        <strong>{i18nText('Shared with')}</strong>
         <div className="board-tour-people">
           <Portrait person="AM" />
           <Portrait person="LN" />
@@ -499,12 +566,16 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
         </div>
         {phase === 2 && (
           <div className="board-tour-document board-tour-enter">
-            <small>PDF preview · Page 1 of 3</small>
-            <h3>Project requirements</h3>
+            <small>{i18nText('PDF preview · Page 1 of 3')}</small>
+            <h3>{i18nText('Project requirements')}</h3>
             <p>
-              <strong>01 · Login flow</strong>
+              <strong>{i18nText('01 · Login flow')}</strong>
             </p>
-            <p>Validate email and password, and display feedback directly below each field.</p>
+            <p>
+              {i18nText(
+                'Validate email and password, and display feedback directly below each field.',
+              )}
+            </p>
           </div>
         )}
       </div>
@@ -513,19 +584,20 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
 }
 
 function TaskCard({ task }: { task: Task }) {
+  useLanguage();
   return (
     <li className="task-card" data-task={task.id}>
       <span className="board-task-reference">
         <span className="task-id">{task.id}</span>
         <MoreHorizontal size={14} aria-hidden="true" />
       </span>
-      <strong>{task.title}</strong>
+      <strong>{i18nLabel(task.title)}</strong>
       <div className="task-meta">
-        <span className={`tag tag--${task.tone}`}>{task.tag}</span>
+        <span className={`tag tag--${task.tone}`}>{i18nLabel(task.tag)}</span>
         <span className="board-task-people">
           <Portrait person={task.initials} />
           <CalendarDays size={13} aria-hidden="true" />
-          <time dateTime="2027-04-12">Apr 12</time>
+          <time dateTime="2027-04-12">{i18nText('Apr 12')}</time>
         </span>
       </div>
     </li>
@@ -533,6 +605,7 @@ function TaskCard({ task }: { task: Task }) {
 }
 
 export function BoardPreview({ ready }: { ready: boolean }) {
+  useLanguage();
   const [step, setStep] = useState(0);
   const [inView, setInView] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -629,7 +702,7 @@ export function BoardPreview({ ready }: { ready: boolean }) {
   }, [step, featureIndex, inView, ready]);
 
   return (
-    <section className="preview" aria-label="Interactive workspace preview">
+    <section className="preview" aria-label={i18nText('Interactive workspace preview')}>
       <div className="preview-window">
         <div className="window-bar">
           <span className="window-dots" aria-hidden="true">
@@ -637,18 +710,18 @@ export function BoardPreview({ ready }: { ready: boolean }) {
             <i />
             <i />
           </span>
-          <span>DevUP</span>
+          <span>{i18nText('DevUP')}</span>
           <span className="sample-label">
-            <span /> Sample data
+            <span /> {i18nText('Sample data')}{' '}
           </span>
         </div>
         <div className="workspace">
-          <aside className="workspace-nav" aria-label="Sample workspace navigation">
+          <aside className="workspace-nav" aria-label={i18nText('Sample workspace navigation')}>
             <div className="workspace-name">
-              <span className="workspace-icon">D</span>
+              <span className="workspace-icon">{i18nText('D')}</span>
               <span>
-                <strong>DevUP</strong>
-                <small>Developer workspace</small>
+                <strong>{i18nText('DevUP')}</strong>
+                <small>{i18nText('Developer workspace')}</small>
               </span>
               <ChevronDown size={13} />
             </div>
@@ -656,7 +729,7 @@ export function BoardPreview({ ready }: { ready: boolean }) {
               {nav.map(({ icon: Icon, label }) => (
                 <li key={label} className={(feature?.nav ?? 'Board') === label ? 'selected' : ''}>
                   <Icon size={15} />
-                  {label}
+                  {i18nLabel(label)}
                 </li>
               ))}
             </ul>
@@ -665,17 +738,17 @@ export function BoardPreview({ ready }: { ready: boolean }) {
             <div className="board-app-bar">
               <img src="/devup.svg" alt="" width="32" height="32" />
               <span className="board-search-display">
-                <Search size={15} /> Search tasks, issues, people or files
+                <Search size={15} /> {i18nText('Search tasks, issues, people or files')}{' '}
               </span>
               <span className="board-profile">
                 <Bell size={16} aria-hidden="true" />
                 <Portrait person="AM" />
-                <strong>Alex Morgan</strong>
+                <strong>{i18nText('Alex Morgan')}</strong>
               </span>
             </div>
             <div className="board-toolbar">
               <h2>
-                {feature?.nav ?? 'Board'}{' '}
+                {feature?.nav ?? i18nText('Board')}{' '}
                 <span className="board-members" hidden={!!feature}>
                   <Portrait person="AM" />
                   <Portrait person="LN" />
@@ -683,8 +756,11 @@ export function BoardPreview({ ready }: { ready: boolean }) {
                 </span>
               </h2>
               <div className="board-tools" hidden={!!feature}>
-                <span className="wip" aria-label={`Work in progress: ${wip} of 3`}>
-                  <span /> WIP <b>{wip} / 3</b>
+                <span
+                  className="wip"
+                  aria-label={i18nText('Work in progress: {v0} of 3', { v0: wip })}
+                >
+                  <span /> {i18nText('WIP')} <b>{wip} / 3</b>
                 </span>
               </div>
             </div>
@@ -699,7 +775,7 @@ export function BoardPreview({ ready }: { ready: boolean }) {
                       className={`board-column column--${column.tone}`}
                     >
                       <h3>
-                        {column.label}
+                        {i18nLabel(column.label)}
                         <span className="column-count">{tasks.length}</span>
                         <MoreHorizontal size={15} aria-hidden="true" />
                       </h3>
@@ -728,8 +804,8 @@ export function BoardPreview({ ready }: { ready: boolean }) {
               {feature
                 ? feature.caption
                 : step > 0
-                  ? moves[step - 1].task.title + ' moved to ' + moves[step - 1].to + '.'
-                  : 'See how tasks move through the board.'}
+                  ? moves[step - 1].task.title + i18nText(' moved to ') + moves[step - 1].to + '.'
+                  : i18nText('See how tasks move through the board.')}
             </div>
           </div>
         </div>

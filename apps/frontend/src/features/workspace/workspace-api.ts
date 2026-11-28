@@ -1,3 +1,4 @@
+import { getLocale } from '../../shared/i18n/locale';
 import { useEffect, useState } from 'react';
 import { signOut } from '../auth/session';
 import { notifyWorkspaceChange, useWorkspaceSync } from './workspace-sync';
@@ -119,5 +120,10 @@ export type WorkspaceFile = {
 
 export function fileSize(bytes: string) {
   const size = Number(bytes);
-  return size < 1024 ? size + ' B' : Math.round(size / 1024) + ' KB';
+  return new Intl.NumberFormat(getLocale(), {
+    style: 'unit',
+    unit: size < 1024 ? 'byte' : 'kilobyte',
+    unitDisplay: 'short',
+    maximumFractionDigits: 0,
+  }).format(size < 1024 ? size : size / 1024);
 }

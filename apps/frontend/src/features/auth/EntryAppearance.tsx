@@ -63,13 +63,7 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
     <Context.Provider value={{ theme, setTheme }}>
       <div
         className="entry-experience"
-        lang={
-          /^\/(login|register|forgot-password|reset-password|verify-email|onboarding)(\/|$)/.test(
-            location.pathname,
-          )
-            ? language
-            : 'en'
-        }
+        lang={language}
         dir="ltr"
         data-theme={theme === 'system' ? (browserDark ? 'dark' : 'light') : theme}
       >

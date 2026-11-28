@@ -1,11 +1,10 @@
+import { useLanguage } from '../shared/i18n/LanguageProvider';
 import { useEffect, useState } from 'react';
 import { AccountShell } from './AccountPages';
 import { authRoute } from './auth-routing';
 import { sessionKey } from './auth/session';
-
 const inviteKey = 'devup.workspace-invitation';
 const destination = '/join-workspace';
-
 function readInvitation() {
   const fields = new URLSearchParams(
     location.hash ? location.hash.slice(1) : (sessionStorage.getItem(inviteKey) ?? ''),
@@ -18,20 +17,18 @@ function readInvitation() {
     ? { workspace, invitation, token }
     : null;
 }
-
 export function JoinWorkspace() {
+  const { ui, errorText } = useLanguage();
   const [invite] = useState(readInvitation);
   const [session, setSession] = useState(() => sessionStorage.getItem(sessionKey));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-
   useEffect(() => {
     if (!location.hash) return;
     if (invite) sessionStorage.setItem(inviteKey, new URLSearchParams(invite).toString());
     else sessionStorage.removeItem(inviteKey);
     history.replaceState(null, '', destination);
   }, [invite]);
-
   async function accept() {
     if (!invite || !session || busy) return;
     setBusy(true);
@@ -68,22 +65,23 @@ export function JoinWorkspace() {
       setBusy(false);
     }
   }
-
   return (
-    <AccountShell title="Join a workspace" onboarding>
+    <AccountShell title={ui('Join a workspace')} onboarding>
       <div className="auth-form">
         {!invite ? (
           <p className="auth-description">
-            Open the invitation link you received or ask the workspace owner to send a new one.
+            {ui(
+              'Open the invitation link you received or ask the workspace owner to send a new one.',
+            )}
           </p>
         ) : (
           <p className="auth-description">
-            Use the email address that received the invitation to join your team on DevUP.
+            {ui('Use the email address that received the invitation to join your team on DevUP.')}
           </p>
         )}
         {error && (
           <p className="auth-error" role="alert">
-            {error}
+            {errorText(error)}
           </p>
         )}
         {invite &&
@@ -95,23 +93,23 @@ export function JoinWorkspace() {
                 disabled={busy}
                 onClick={() => void accept()}
               >
-                {busy ? 'Joining…' : 'Accept invitation'}
+                {busy ? ui('Joining\u2026') : ui('Accept invitation')}
               </button>
               <a className="button button--secondary" href={authRoute('/login', destination)}>
-                Sign in with another account
+                {ui('Sign in with another account')}
               </a>
             </>
           ) : (
             <>
               <a className="button button--primary" href={authRoute('/login', destination)}>
-                Sign in
+                {ui('Sign in')}
               </a>
               <a className="button button--secondary" href={authRoute('/register', destination)}>
-                Create an account
+                {ui('Create an account')}
               </a>
             </>
           ))}
-        <a href="/workspaces">Go to workspaces</a>
+        <a href="/workspaces">{ui('Go to workspaces')}</a>
       </div>
     </AccountShell>
   );

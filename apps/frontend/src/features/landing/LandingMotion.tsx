@@ -1,3 +1,4 @@
+import { i18nLabel } from '../../shared/i18n/ui';
 import {
   motion,
   useMotionValueEvent,
@@ -72,7 +73,7 @@ export function ScrollTextReveal({ text }: { text: string }) {
         text
       ) : (
         <>
-          <span className="sr-only">{text}</span>
+          <span className="sr-only">{i18nLabel(text)}</span>
           <span aria-hidden="true">
             {words.map((word, index) => (
               <RevealWord

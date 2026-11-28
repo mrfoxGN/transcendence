@@ -1,3 +1,5 @@
+import { i18nText } from '../../shared/i18n/ui';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import {
   Figma,
   File,
@@ -21,21 +23,51 @@ export function fileTypeAppearance(file: Pick<WorkspaceFile, 'displayName' | 'mi
   const extension = file.displayName.toLowerCase().split('.').pop() ?? '';
   const mime = (file.mimeType ?? '').toLowerCase().split(';')[0];
   if (extension === 'pdf' || mime === 'application/pdf')
-    return { kind: 'pdf', label: 'PDF document', Icon: FileText };
+    return {
+      kind: 'pdf',
+      get label() {
+        return i18nText('PDF document');
+      },
+      Icon: FileText,
+    };
   if (['fig', 'figma'].includes(extension) || mime.includes('figma'))
-    return { kind: 'design', label: 'Figma design', Icon: Figma };
+    return {
+      kind: 'design',
+      get label() {
+        return i18nText('Figma design');
+      },
+      Icon: Figma,
+    };
   if (
     ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz'].includes(extension) ||
     /zip|compressed|x-tar|gzip/.test(mime)
   )
-    return { kind: 'archive', label: 'Archive', Icon: FileArchive };
+    return {
+      kind: 'archive',
+      get label() {
+        return i18nText('Archive');
+      },
+      Icon: FileArchive,
+    };
   if (
     ['xls', 'xlsx', 'ods', 'csv', 'tsv'].includes(extension) ||
     /spreadsheet|excel|csv/.test(mime)
   )
-    return { kind: 'spreadsheet', label: 'Spreadsheet', Icon: FileSpreadsheet };
+    return {
+      kind: 'spreadsheet',
+      get label() {
+        return i18nText('Spreadsheet');
+      },
+      Icon: FileSpreadsheet,
+    };
   if (['ppt', 'pptx', 'odp', 'key'].includes(extension) || /presentation|powerpoint/.test(mime))
-    return { kind: 'presentation', label: 'Presentation', Icon: FileChartColumn };
+    return {
+      kind: 'presentation',
+      get label() {
+        return i18nText('Presentation');
+      },
+      Icon: FileChartColumn,
+    };
   if (
     [
       'png',
@@ -53,11 +85,29 @@ export function fileTypeAppearance(file: Pick<WorkspaceFile, 'displayName' | 'mi
     ].includes(extension) ||
     mime.startsWith('image/')
   )
-    return { kind: 'image', label: 'Image', Icon: FileImage };
+    return {
+      kind: 'image',
+      get label() {
+        return i18nText('Image');
+      },
+      Icon: FileImage,
+    };
   if (['mp4', 'mov', 'webm', 'avi', 'mkv', 'm4v'].includes(extension) || mime.startsWith('video/'))
-    return { kind: 'video', label: 'Video', Icon: FileVideo };
+    return {
+      kind: 'video',
+      get label() {
+        return i18nText('Video');
+      },
+      Icon: FileVideo,
+    };
   if (['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac'].includes(extension) || mime.startsWith('audio/'))
-    return { kind: 'audio', label: 'Audio', Icon: FileAudio };
+    return {
+      kind: 'audio',
+      get label() {
+        return i18nText('Audio');
+      },
+      Icon: FileAudio,
+    };
   if (
     [
       'js',
@@ -83,17 +133,36 @@ export function fileTypeAppearance(file: Pick<WorkspaceFile, 'displayName' | 'mi
     ].includes(extension) ||
     /json|javascript|xml/.test(mime)
   )
-    return { kind: 'code', label: 'Code file', Icon: FileCode };
+    return {
+      kind: 'code',
+      get label() {
+        return i18nText('Code file');
+      },
+      Icon: FileCode,
+    };
   if (
     ['txt', 'md', 'rtf', 'doc', 'docx', 'odt', 'pages'].includes(extension) ||
     mime.startsWith('text/') ||
     /word|opendocument.text/.test(mime)
   )
-    return { kind: 'document', label: 'Document', Icon: FileText };
-  return { kind: 'other', label: 'File', Icon: File };
+    return {
+      kind: 'document',
+      get label() {
+        return i18nText('Document');
+      },
+      Icon: FileText,
+    };
+  return {
+    kind: 'other',
+    get label() {
+      return i18nText('File');
+    },
+    Icon: File,
+  };
 }
 
 export function FileTypeIcon({ file }: { file: WorkspaceFile }) {
+  useLanguage();
   const { kind, label, Icon } = fileTypeAppearance(file);
   return (
     <span className="wu-file-type" data-kind={kind} role="img" aria-label={label} title={label}>
@@ -111,6 +180,7 @@ export function FilePreview({
   path: string;
   token: string | null;
 }) {
+  useLanguage();
   const mime = file.mimeType ?? '';
   const raster = rasterTypes.includes(mime);
   const supported = raster || (textTypes.includes(mime) && Number(file.sizeBytes) <= 256 * 1024);
@@ -146,18 +216,22 @@ export function FilePreview({
     return (
       <div className="wu-file-preview wu-file-preview--fallback">
         <FileTypeIcon file={file} />
-        <span>{failed ? 'Preview could not be loaded.' : 'Download this file to view it.'}</span>
+        <span>
+          {failed
+            ? i18nText('Preview could not be loaded.')
+            : i18nText('Download this file to view it.')}
+        </span>
       </div>
     );
   return (
     <div className="wu-file-preview">
       {!preview ? (
-        <p role="status">Loading preview…</p>
+        <p role="status">{i18nText('Loading preview…')}</p>
       ) : 'url' in preview ? (
         <img src={preview.url} alt={file.displayName} onError={() => setFailed(true)} />
       ) : (
-        <pre tabIndex={0} aria-label="File preview">
-          {preview.text || 'This file is empty.'}
+        <pre tabIndex={0} aria-label={i18nText('File preview')}>
+          {preview.text || i18nText('This file is empty.')}
         </pre>
       )}
     </div>
@@ -174,6 +248,7 @@ export function FileThumbnail({
   path: string;
   token: string | null;
 }) {
+  useLanguage();
   const host = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {

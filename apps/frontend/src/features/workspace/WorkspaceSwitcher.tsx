@@ -1,7 +1,7 @@
+import { Input } from '../../shared/ui';
 import { Check, ChevronDown } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useHoverPopover } from '../../shared/controls/useHoverPopover';
-import { Input } from '../../shared/ui';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { SessionExpired, signOut } from '../auth/session';
 import { canSearchWorkspaces, recentWorkspaceIds } from './workspace-history';

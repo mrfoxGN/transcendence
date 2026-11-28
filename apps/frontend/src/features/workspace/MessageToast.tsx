@@ -1,3 +1,5 @@
+import { i18nText } from '../../shared/i18n/ui';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import './message-toast.css';
@@ -19,6 +21,7 @@ export function MessageToast({
   onOpen: () => void;
   onDismiss: () => void;
 }) {
+  useLanguage();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(document.visibilityState !== 'visible');
@@ -58,7 +61,7 @@ export function MessageToast({
   return (
     <section
       className="wu-message-toast"
-      aria-label="New message notification"
+      aria-label={i18nText('New message notification')}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocusCapture={() => setFocused(true)}
@@ -70,7 +73,7 @@ export function MessageToast({
         type="button"
         className="wu-message-toast-open"
         onClick={onOpen}
-        aria-label={`Open conversation with ${sender}`}
+        aria-label={i18nText('Open conversation with {v0}', { v0: sender })}
       >
         <span className="wu-message-toast-avatar" aria-hidden="true">
           {initials}
@@ -88,7 +91,9 @@ export function MessageToast({
           <span className="wu-message-toast-heading">
             <strong>{sender}</strong>
             {notice.count > 1 && (
-              <span className="wu-message-toast-count">{notice.count} messages</span>
+              <span className="wu-message-toast-count">
+                {notice.count} {i18nText('messages')}
+              </span>
             )}
           </span>
           <small>{conversation}</small>
@@ -98,7 +103,7 @@ export function MessageToast({
       <button
         type="button"
         className="wu-message-toast-dismiss"
-        aria-label="Dismiss message notification"
+        aria-label={i18nText('Dismiss message notification')}
         onClick={onDismiss}
       >
         <X size={16} aria-hidden="true" />
@@ -111,8 +116,11 @@ export function MessageToast({
         />
       </span>
       <span className="wu-message-toast-announcement" role="status" aria-atomic="true">
-        New {conversation === 'Direct message' ? 'direct message' : 'message in ' + conversation}{' '}
-        from {sender}. {notice.count > 1 ? notice.count + ' messages.' : ''}
+        {i18nText('New')}{' '}
+        {conversation === 'Direct message'
+          ? i18nText('direct message')
+          : i18nText('message in ') + conversation}{' '}
+        {i18nText('from')} {sender}. {notice.count > 1 ? notice.count + i18nText(' messages.') : ''}
       </span>
     </section>
   );

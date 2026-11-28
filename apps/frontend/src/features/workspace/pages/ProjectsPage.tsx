@@ -1,8 +1,10 @@
+import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { Button, FormField, IconButton, Input } from '../../../shared/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowLeft, Pin, Plus } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { Select } from '../../../shared/controls/Select';
 import { IllustratedEmptyState } from '../../../shared/illustrations/EmptyIllustration';
-import { Button, FormField, IconButton, Input } from '../../../shared/ui';
 import { Panel, Pill } from '../components';
 import { projectAppearance } from '../project-appearance';
 import type { PageHeading, Task } from '../types';
@@ -27,17 +29,18 @@ type Removal = { name: string; path: string; project: boolean };
 function targetLabel(date: string | null) {
   return date
     ? formatCalendarDate(date, { month: 'short', day: 'numeric', year: 'numeric' })
-    : 'No target date';
+    : i18nText('No target date');
 }
 
 function Progress({ progress, label }: { progress: ProjectProgress; label: string }) {
+  useLanguage();
   return (
     <span className="wu-project-progress">
       <progress aria-label={label} max={progress.total || 1} value={progress.done} />
       <span>
         {progress.total
-          ? progress.done + ' of ' + progress.total + ' tasks done'
-          : 'No tasks counted toward progress'}
+          ? progress.done + i18nText(' of ') + progress.total + i18nText(' tasks done')
+          : i18nText('No tasks counted toward progress')}
       </span>
     </span>
   );
@@ -50,17 +53,23 @@ function TaskList({
   tasks: ProjectTask[];
   onOpenTask: (id: string) => void;
 }) {
-  if (!tasks.length) return <p className="wu-muted">No linked tasks.</p>;
+  useLanguage();
+  if (!tasks.length) return <p className="wu-muted">{i18nText('No linked tasks.')}</p>;
   return (
     <ul className="wu-project-task-list">
       {tasks.map((task) => (
         <li key={task.id}>
           <button type="button" className="wu-project-task" onClick={() => onOpenTask(task.id)}>
             <span>
-              {task.taskNumber ? <small>TASK-{task.taskNumber}</small> : null}
+              {task.taskNumber ? (
+                <small>
+                  {i18nText('TASK-')}
+                  {task.taskNumber}
+                </small>
+              ) : null}
               <strong>{task.title}</strong>
             </span>
-            <Pill status={task.status}>{statusLabels[task.status]}</Pill>
+            <Pill status={task.status}>{i18nLabel(statusLabels[task.status])}</Pill>
           </button>
         </li>
       ))}
@@ -99,6 +108,7 @@ export function ProjectsPage({
   token: string | null;
   readOnly: boolean;
 }) {
+  useLanguage();
   const { pinnedIds, togglePin } = useProjectPins(workspaceId, profileId);
   const [pinNotice, setPinNotice] = useState('');
   function pinButton(item: Project) {
@@ -109,7 +119,7 @@ export function ProjectsPage({
         className="wu-project-pin-toggle"
         aria-label={(pinned ? 'Unpin ' : 'Pin ') + item.name}
         aria-pressed={pinned}
-        title={pinned ? 'Unpin from Home' : 'Pin to Home'}
+        title={pinned ? i18nText('Unpin from Home') : i18nText('Pin to Home')}
         onClick={() => {
           togglePin(item.id);
           setPinNotice(item.name + (pinned ? ' unpinned.' : ' pinned to Home.'));
@@ -136,7 +146,7 @@ export function ProjectsPage({
   const available = tasks.filter((task) => !linked.has(task.id));
   const owner = (id: string | null) =>
     members.find((member) => member.userId === id)?.username ??
-    (id ? 'Workspace member' : 'Unassigned');
+    (id ? i18nText('Workspace member') : i18nText('Unassigned'));
 
   async function perform(action: () => Promise<void>) {
     if (readOnly || saving.current || !token) return;
@@ -192,7 +202,7 @@ export function ProjectsPage({
   return (
     <>
       <span className="wu-visually-hidden" role="status">
-        {pinNotice}
+        {i18nLabel(pinNotice)}
       </span>
       {pageHeading(
         !readOnly && (!projectId || project) && (
@@ -204,21 +214,21 @@ export function ProjectsPage({
             onClick={() => edit({ kind: project ? 'milestone' : 'project' })}
           >
             <Plus size={16} aria-hidden="true" />
-            {project ? 'New milestone' : 'New project'}
+            {project ? i18nText('New milestone') : i18nText('New project')}
           </Button>
         ),
       )}
       {failed ? (
         <Panel className="wu-project-panel">
           <p role="alert">
-            Could not load projects.{' '}
+            {i18nText('Could not load projects.')}{' '}
             <button className="wu-text-button" type="button" onClick={retry}>
-              Try again
+              {i18nText('Try again')}{' '}
             </button>
           </p>
         </Panel>
       ) : !projects ? (
-        <LoadingPanel label="Loading projects" />
+        <LoadingPanel label={i18nText('Loading projects')} />
       ) : projectId ? (
         <>
           <button
@@ -227,7 +237,7 @@ export function ProjectsPage({
             onClick={() => onProject()}
           >
             <ArrowLeft size={15} aria-hidden="true" />
-            All projects
+            {i18nText('All projects')}{' '}
           </button>
           {project ? (
             <>
@@ -237,19 +247,23 @@ export function ProjectsPage({
                   <div className="wu-project-actions">
                     {pinButton(project)}
                     <Pill tone={project.status === 'completed' ? 'green' : 'blue'}>
-                      {projectStatusLabels[project.status]}
+                      {i18nLabel(projectStatusLabels[project.status])}
                     </Pill>
                     {!readOnly && (
                       <ActionMenu
-                        label="Project actions"
+                        label={i18nText('Project actions')}
                         actions={[
                           {
-                            label: 'Edit project',
+                            get label() {
+                              return i18nText('Edit project');
+                            },
                             disabled: busy,
                             run: () => edit({ kind: 'project', item: project }),
                           },
                           {
-                            label: 'Delete project',
+                            get label() {
+                              return i18nText('Delete project');
+                            },
                             disabled: busy,
                             run: () =>
                               remove({
@@ -264,16 +278,16 @@ export function ProjectsPage({
                   </div>
                 </div>
                 <p className="wu-muted">
-                  Owner {owner(project.ownerId)} · {targetLabel(project.targetDate)}
+                  {i18nText('Owner')} {owner(project.ownerId)} · {targetLabel(project.targetDate)}
                 </p>
-                <Progress progress={project.progress} label="Project progress" />
+                <Progress progress={project.progress} label={i18nText('Project progress')} />
                 <p className="wu-muted">
-                  Progress counts linked tasks and excludes cancelled tasks.
+                  {i18nText('Progress counts linked tasks and excludes cancelled tasks.')}{' '}
                 </p>
               </Panel>
               {!readOnly && !!available.length && (
                 <Panel className="wu-project-panel">
-                  <h2>Link a task</h2>
+                  <h2>{i18nText('Link a task')}</h2>
                   <form
                     className="wu-project-link-form"
                     onSubmit={(event) => {
@@ -296,13 +310,13 @@ export function ProjectsPage({
                     }}
                   >
                     <label className="wu-field-label">
-                      Task
+                      {i18nText('Task')}{' '}
                       <Select
                         required
                         value={taskSelection}
                         onChange={(event) => setTaskSelection(event.target.value)}
                       >
-                        <option value="">Choose an ungrouped task</option>
+                        <option value="">{i18nText('Choose an ungrouped task')}</option>
                         {available.map((task) => (
                           <option key={task.id} value={task.id}>
                             {task.taskKey ? task.taskKey + ' · ' : ''}
@@ -313,12 +327,12 @@ export function ProjectsPage({
                     </label>
                     {!!project.milestones.length && (
                       <label className="wu-field-label">
-                        Milestone
+                        {i18nText('Milestone')}{' '}
                         <Select
                           value={milestoneSelection}
                           onChange={(event) => setMilestoneSelection(event.target.value)}
                         >
-                          <option value="">No milestone</option>
+                          <option value="">{i18nText('No milestone')}</option>
                           {project.milestones.map((item) => (
                             <option key={item.id} value={item.id}>
                               {item.name}
@@ -328,20 +342,20 @@ export function ProjectsPage({
                       </label>
                     )}
                     <Button type="submit" variant="secondary" disabled={busy || !taskSelection}>
-                      Link task
+                      {i18nText('Link task')}{' '}
                     </Button>
                   </form>
                 </Panel>
               )}
-              {!editor && !removal && error && <p role="alert">{error}</p>}
+              {!editor && !removal && error && <p role="alert">{i18nError(error)}</p>}
               <Panel className="wu-project-panel">
-                <h2>Milestones</h2>
+                <h2>{i18nText('Milestones')}</h2>
                 {!project.milestones.length && (
                   <IllustratedEmptyState
                     compact
                     kind="calendar"
-                    title="No milestones yet"
-                    detail="Set a target date for the next stage of this project."
+                    title={i18nText('No milestones yet')}
+                    detail={i18nText('Set a target date for the next stage of this project.')}
                   />
                 )}
                 {project.milestones.map((item) => (
@@ -353,15 +367,19 @@ export function ProjectsPage({
                       </div>
                       {!readOnly && (
                         <ActionMenu
-                          label={'Actions for ' + item.name}
+                          label={i18nText('Actions for') + ' ' + item.name}
                           actions={[
                             {
-                              label: 'Edit milestone',
+                              get label() {
+                                return i18nText('Edit milestone');
+                              },
                               disabled: busy,
                               run: () => edit({ kind: 'milestone', item }),
                             },
                             {
-                              label: 'Delete milestone',
+                              get label() {
+                                return i18nText('Delete milestone');
+                              },
                               disabled: busy,
                               run: () =>
                                 remove({
@@ -374,7 +392,7 @@ export function ProjectsPage({
                         />
                       )}
                     </div>
-                    <Progress progress={item.progress} label={item.name + ' progress'} />
+                    <Progress progress={item.progress} label={item.name + i18nText('progress')} />
                     <TaskList
                       tasks={project.tasks.filter((task) => task.milestoneId === item.id)}
                       onOpenTask={onOpenTask}
@@ -383,7 +401,7 @@ export function ProjectsPage({
                 ))}
               </Panel>
               <Panel className="wu-project-panel">
-                <h2>Tasks without a milestone</h2>
+                <h2>{i18nText('Tasks without a milestone')}</h2>
                 <TaskList
                   tasks={project.tasks.filter((task) => !task.milestoneId)}
                   onOpenTask={onOpenTask}
@@ -392,7 +410,7 @@ export function ProjectsPage({
             </>
           ) : (
             <Panel className="wu-project-panel">
-              <p role="status">This project is unavailable.</p>
+              <p role="status">{i18nText('This project is unavailable.')}</p>
             </Panel>
           )}
         </>
@@ -412,13 +430,13 @@ export function ProjectsPage({
                     <strong>{item.name}</strong>
                   </span>
                   <span className="wu-folder-subtitle">
-                    {projectStatusLabels[item.status]} · {item.milestones.length}{' '}
-                    {item.milestones.length === 1 ? 'milestone' : 'milestones'}
+                    {i18nLabel(projectStatusLabels[item.status])} · {item.milestones.length}{' '}
+                    {item.milestones.length === 1 ? i18nText('milestone') : i18nText('milestones')}
                   </span>
                   <span className="wu-folder-stats">
                     <span>
                       <strong>{item.progress.total.toString().padStart(2, '0')}</strong>
-                      <span>tasks</span>
+                      <span>{i18nText('tasks')}</span>
                     </span>
                     <span>
                       <strong>
@@ -427,13 +445,13 @@ export function ProjectsPage({
                           : 0}
                         %
                       </strong>
-                      <span>complete</span>
+                      <span>{i18nText('complete')}</span>
                     </span>
                   </span>
                   <progress
                     value={item.progress.done}
                     max={item.progress.total || 1}
-                    aria-label={item.name + ' completion'}
+                    aria-label={item.name + i18nText('completion')}
                     aria-valuetext={
                       item.progress.done + ' of ' + item.progress.total + ' tasks done'
                     }
@@ -448,32 +466,42 @@ export function ProjectsPage({
         <Panel className="wu-project-panel">
           <IllustratedEmptyState
             kind="projects"
-            title="No projects yet"
-            detail="Group related tasks and milestones in a project."
-            action={!readOnly ? 'Create project' : undefined}
+            title={i18nText('No projects yet')}
+            detail={i18nText('Group related tasks and milestones in a project.')}
+            action={!readOnly ? i18nText('Create project') : undefined}
             onAction={() => edit({ kind: 'project' })}
           />
         </Panel>
       )}
       {!readOnly && editor && (
         <Drawer
-          title={(editor.item ? 'Edit ' : 'New ') + editor.kind}
+          title={
+            editor.kind === 'project'
+              ? editor.item
+                ? i18nText('Edit project')
+                : i18nText('New project')
+              : editor.item
+                ? i18nText('Edit milestone')
+                : i18nText('New milestone')
+          }
           closeDisabled={busy}
           onClose={() => setEditor(undefined)}
         >
           <form className="wu-project-form" onSubmit={save}>
-            <FormField label="Name" htmlFor="project-name">
+            <FormField label={i18nText('Name')} htmlFor="project-name">
               <Input
                 name="name"
                 required
                 maxLength={120}
                 defaultValue={editor.item?.name}
                 placeholder={
-                  editor.kind === 'project' ? 'e.g. Workspace onboarding' : 'e.g. Release candidate'
+                  editor.kind === 'project'
+                    ? i18nText('e.g. Workspace onboarding')
+                    : i18nText('e.g. Release candidate')
                 }
               />
             </FormField>
-            <FormField label="Target date" htmlFor="project-target-date">
+            <FormField label={i18nText('Target date')} htmlFor="project-target-date">
               <Input
                 name="targetDate"
                 type="date"
@@ -485,12 +513,12 @@ export function ProjectsPage({
             {editor.kind === 'project' && (
               <>
                 <label className="wu-field-label">
-                  Owner
+                  {i18nText('Owner')}{' '}
                   <Select
                     name="ownerId"
                     defaultValue={editor.item ? (editor.item.ownerId ?? '') : profileId}
                   >
-                    <option value="">Unassigned</option>
+                    <option value="">{i18nText('Unassigned')}</option>
                     {members.map((member) => (
                       <option key={member.userId} value={member.userId}>
                         {member.username}
@@ -499,7 +527,7 @@ export function ProjectsPage({
                   </Select>
                 </label>
                 <label className="wu-field-label">
-                  Status
+                  {i18nText('Status')}{' '}
                   <Select name="status" defaultValue={editor.item?.status ?? 'planned'}>
                     {Object.entries(projectStatusLabels).map(([value, label]) => (
                       <option key={value} value={value}>
@@ -510,26 +538,30 @@ export function ProjectsPage({
                 </label>
               </>
             )}
-            {error && <p role="alert">{error}</p>}
+            {error && <p role="alert">{i18nError(error)}</p>}
             <Button type="submit" variant="primary" disabled={busy}>
-              {busy ? 'Saving…' : editor.item ? 'Save changes' : 'Create ' + editor.kind}
+              {busy
+                ? i18nText('Saving…')
+                : editor.item
+                  ? i18nText('Save changes')
+                  : i18nText('Create ') + editor.kind}
             </Button>
           </form>
         </Drawer>
       )}
       {!readOnly && removal && (
         <Drawer
-          title={'Delete ' + removal.name + '?'}
+          title={i18nText('Delete ') + removal.name + '?'}
           confirmation
           closeDisabled={busy}
           onClose={() => setRemoval(undefined)}
         >
           <p>
             {removal.project
-              ? 'Its tasks will remain in the workspace as ungrouped tasks.'
-              : 'Its tasks will stay in the project without a milestone.'}
+              ? i18nText('Its tasks will remain in the workspace as ungrouped tasks.')
+              : i18nText('Its tasks will stay in the project without a milestone.')}
           </p>
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{i18nError(error)}</p>}
           <div className="wu-modal-actions">
             <Button
               type="button"
@@ -537,7 +569,7 @@ export function ProjectsPage({
               disabled={busy}
               onClick={() => setRemoval(undefined)}
             >
-              Cancel
+              {i18nText('Cancel')}{' '}
             </Button>
             <Button
               type="button"
@@ -551,7 +583,7 @@ export function ProjectsPage({
                 })
               }
             >
-              Delete
+              {i18nText('Delete')}{' '}
             </Button>
           </div>
         </Drawer>

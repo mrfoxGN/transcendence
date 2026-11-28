@@ -173,7 +173,7 @@
  .devup-design .wu-gbranches__table tbody tr:last-child { border:0; }
  .devup-design .wu-gbranches__table tbody td,.devup-design .wu-gbranches__table tr.wu-gbranches__row--default td { display:block; padding:0; border:0; min-width:0; }
  .devup-design .wu-gbranches__table td[data-label=Branch] { grid-column:1/-1; }
- .devup-design .wu-gbranches__table td[data-label="Latest commit"]:before,.devup-design .wu-gbranches__table td[data-label=Protection]:before { display:block; content:attr(data-label); font-size:10px; color:var(--wu-muted); margin-bottom:5px; }
+ .devup-design .wu-gbranches__table td[data-label="Latest commit"]:before,.devup-design .wu-gbranches__table td[data-label=Protection]:before { display:block; content:attr(data-label-text); font-size:10px; color:var(--wu-muted); margin-bottom:5px; }
  .devup-design .wu-gbranches__table td[data-label=Action] { grid-column:1/-1; }
  .devup-design .wu-gbranches__table-wrap { min-width:0; overflow:visible; }
  .devup-design .wu-gbranches__branch { gap:8px; }

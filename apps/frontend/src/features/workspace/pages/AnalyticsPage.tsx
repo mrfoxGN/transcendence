@@ -1,3 +1,6 @@
+import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { getLocale } from '../../../shared/i18n/locale';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowRight, Table2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ChartTooltipSurface } from '../../../shared/charts/ChartTooltipSurface';
@@ -57,13 +60,14 @@ function TaskRows({
   rows: (ReportTask & { key?: string; detail?: string })[];
   onOpen: (id: string) => void;
 }) {
+  useLanguage();
   if (!rows.length)
     return (
       <IllustratedEmptyState
         compact
         kind="analytics"
-        title="No tasks for this metric"
-        detail="Try another period or check back after your team makes progress."
+        title={i18nText('No tasks for this metric')}
+        detail={i18nText('Try another period or check back after your team makes progress.')}
       />
     );
   return (
@@ -75,15 +79,15 @@ function TaskRows({
             <small>{[row.taskKey, row.detail].filter(Boolean).join(' · ')}</small>
           </div>
           {row.deleted ? (
-            <span className="wu-muted">Deleted</span>
+            <span className="wu-muted">{i18nText('Deleted')}</span>
           ) : (
             <button
               type="button"
               className="wu-text-button"
-              aria-label={'Open task: ' + row.title}
+              aria-label={i18nText('Open task:') + ' ' + row.title}
               onClick={() => onOpen(row.id)}
             >
-              Open task <ArrowRight size={13} aria-hidden="true" />
+              {i18nText('Open task')} <ArrowRight size={13} aria-hidden="true" />
             </button>
           )}
         </li>
@@ -103,17 +107,18 @@ function FlowTasks({
   status?: Status;
   onOpen: (id: string) => void;
 }) {
+  useLanguage();
   const result = useWorkspaceData<Report>(path, token);
   if (result.error)
     return (
       <p role="alert">
-        Could not load the tasks.{' '}
+        {i18nText('Could not load the tasks.')}{' '}
         <button className="wu-text-button" type="button" onClick={result.retry}>
-          Try again
+          {i18nText('Try again')}{' '}
         </button>
       </p>
     );
-  if (!result.data) return <LoadingPanel label="Loading status breakdown" />;
+  if (!result.data) return <LoadingPanel label={i18nText('Loading status breakdown')} />;
   return (
     <TaskRows
       onOpen={onOpen}
@@ -157,6 +162,7 @@ export function AnalyticsPage({
   onOpenTask: (id: string) => void;
   refreshKey: number;
 }) {
+  useLanguage();
   const [view, setView] = useState('Charts');
   const [drill, setDrill] = useState<Drill>();
   const days = analyticsPeriod === 'Last 7 days' ? 7 : 30;
@@ -210,26 +216,28 @@ export function AnalyticsPage({
           aria-labelledby="wu-analytics-current"
         >
           <div className="wu-analytics-heading">
-            <h2 id="wu-analytics-current">Current snapshot</h2>
-            <span className="wu-muted">As of {dayLabel(today)}</span>
+            <h2 id="wu-analytics-current">{i18nText('Current snapshot')}</h2>
+            <span className="wu-muted">
+              {i18nText('As of')} {dayLabel(today)}
+            </span>
           </div>
           <div className="wu-stat-grid">
             <MetricCard
-              label="Open tasks"
+              label={i18nText('Open tasks')}
               value={open.length}
-              note="All unfinished tasks"
+              note={i18nText('All unfinished tasks')}
               tone="blue"
               onClick={() => setDrill({ kind: 'current', title: 'Open tasks', tasks: open })}
             />
             <MetricCard
-              label="Overdue tasks"
+              label={i18nText('Overdue tasks')}
               value={overdue.length}
-              note="Open tasks past their due date"
+              note={i18nText('Open tasks past their due date')}
               tone="pink"
               onClick={() => setDrill({ kind: 'current', title: 'Overdue tasks', tasks: overdue })}
             />
             <MetricCard
-              label="Active work"
+              label={i18nText('Active work')}
               value={active.length}
               note={`In progress and review · limit ${activeWipLimit}`}
               tone="violet"
@@ -249,27 +257,27 @@ export function AnalyticsPage({
         <section className="wu-analytics-section" aria-labelledby="wu-analytics-report">
           <div className="wu-analytics-heading">
             <div>
-              <h2 id="wu-analytics-report">Period report</h2>
+              <h2 id="wu-analytics-report">{i18nText('Period report')}</h2>
               <p className="wu-muted">
-                Reporting time zone · {report.data?.timeZone ?? reportingTimeZone}
+                {i18nText('Reporting time zone ·')} {report.data?.timeZone ?? reportingTimeZone}
               </p>
             </div>
             <div className="wu-analytics-controls">
-              <div aria-label="Report display">
+              <div aria-label={i18nText('Report display')}>
                 <FilterChips items={['Charts', 'Data table']} active={view} onChange={setView} />
               </div>
               <label className="wu-field-label">
-                Date range
+                {i18nText('Date range')}{' '}
                 <Select
-                  aria-label="Analytics period"
+                  aria-label={i18nText('Analytics period')}
                   value={analyticsPeriod}
                   onChange={(event) => {
                     setDrill(undefined);
                     setAnalyticsPeriod(event.target.value);
                   }}
                 >
-                  <option>Last 30 days</option>
-                  <option>Last 7 days</option>
+                  <option value="Last 30 days">{i18nText('Last 30 days')}</option>
+                  <option value="Last 7 days">{i18nText('Last 7 days')}</option>
                 </Select>
               </label>
             </div>
@@ -277,20 +285,20 @@ export function AnalyticsPage({
           {report.error ? (
             <Panel className="wu-content-panel">
               <p role="alert">
-                Could not load the period report.{' '}
+                {i18nText('Could not load the period report.')}{' '}
                 <button className="wu-text-button" type="button" onClick={report.retry}>
-                  Try again
+                  {i18nText('Try again')}{' '}
                 </button>
               </p>
             </Panel>
           ) : !report.data ? (
-            <LoadingPanel label="Loading the period report" />
+            <LoadingPanel label={i18nText('Loading the period report')} />
           ) : !report.data.rows.length ? (
             <Panel className="wu-content-panel">
               <IllustratedEmptyState
                 kind="analytics"
-                title="Your progress will appear here"
-                detail="Reports will take shape as your team works on tasks."
+                title={i18nText('Your progress will appear here')}
+                detail={i18nText('Reports will take shape as your team works on tasks.')}
               />
             </Panel>
           ) : (
@@ -301,7 +309,7 @@ export function AnalyticsPage({
                   className="wu-panel wu-analytics-total"
                   onClick={() => setDrill({ kind: 'completion' })}
                 >
-                  <span>Completion events</span>
+                  <span>{i18nText('Completion events')}</span>
                   <strong>{report.data.completions.length}</strong>
                   <ArrowRight size={15} aria-hidden="true" />
                 </button>
@@ -312,7 +320,7 @@ export function AnalyticsPage({
                     className="wu-panel wu-analytics-total"
                     onClick={() => setDrill({ kind: 'duration', stage })}
                   >
-                    <span>{stageLabels[stage]}</span>
+                    <span>{i18nLabel(stageLabels[stage])}</span>
                     <strong>{elapsed(totals?.[stage] ?? 0)}</strong>
                     <ArrowRight size={15} aria-hidden="true" />
                   </button>
@@ -323,16 +331,16 @@ export function AnalyticsPage({
                   <Panel className="wu-content-panel wu-analytics-chart wu-analytics-chart--primary">
                     <div className="wu-analytics-chart-head">
                       <div>
-                        <h3>Completion events by day</h3>
-                        <p>Finished work across the selected period</p>
+                        <h3>{i18nText('Completion events by day')}</h3>
+                        <p>{i18nText('Finished work across the selected period')}</p>
                       </div>
                       <strong>
                         {report.data.completions.length}
-                        <small>events</small>
+                        <small>{i18nText('events')}</small>
                       </strong>
                     </div>
                     <div className="wu-analytics-scale" aria-hidden="true">
-                      {maxCompleted} {maxCompleted === 1 ? 'event' : 'events'}
+                      {maxCompleted} {maxCompleted === 1 ? i18nLabel('event') : i18nText('events')}
                     </div>
                     <ChartTooltipSurface>
                       <div
@@ -346,9 +354,12 @@ export function AnalyticsPage({
                             data-count={row.completed}
                             className="wu-analytics-bar"
                             data-chart-label={dayLabel(row.day)}
-                            data-chart-detail={row.completed + ' completion events'}
+                            data-chart-detail={row.completed + i18nText('completion events')}
                             aria-label={
-                              dayLabel(row.day) + ', ' + row.completed + ' completion events'
+                              dayLabel(row.day) +
+                              ', ' +
+                              row.completed +
+                              i18nText('completion events')
                             }
                             onClick={() => setDrill({ kind: 'completion', day: row.day })}
                           >
@@ -368,12 +379,12 @@ export function AnalyticsPage({
                   <Panel className="wu-content-panel wu-analytics-chart">
                     <div className="wu-analytics-chart-head">
                       <div>
-                        <h3>Cumulative flow</h3>
-                        <p>How work moves between stages</p>
+                        <h3>{i18nText('Cumulative flow')}</h3>
+                        <p>{i18nText('How work moves between stages')}</p>
                       </div>
                     </div>
                     <div className="wu-analytics-scale" aria-hidden="true">
-                      {maxFlow} {maxFlow === 1 ? 'task' : 'tasks'}
+                      {maxFlow} {maxFlow === 1 ? i18nText('task') : i18nText('tasks')}
                     </div>
                     <ChartTooltipSurface>
                       <div
@@ -388,9 +399,9 @@ export function AnalyticsPage({
                             data-chart-label={dayLabel(row.day)}
                             data-chart-detail={
                               statuses.reduce((sum, status) => sum + row.counts[status], 0) +
-                              ' tasks'
+                              i18nText('tasks')
                             }
-                            aria-label={'Status breakdown for ' + dayLabel(row.day)}
+                            aria-label={i18nText('Status breakdown for') + ' ' + dayLabel(row.day)}
                             onClick={() => setDrill({ kind: 'flow', day: row.day })}
                           >
                             {statuses.map(
@@ -418,7 +429,7 @@ export function AnalyticsPage({
                       {statuses.map((status) => (
                         <li key={status}>
                           <i data-status={status} />
-                          {statusLabels[status]}
+                          {i18nLabel(statusLabels[status])}
                         </li>
                       ))}
                     </ul>
@@ -427,22 +438,22 @@ export function AnalyticsPage({
               ) : (
                 <Panel className="wu-content-panel">
                   <h3>
-                    <Table2 size={16} aria-hidden="true" /> Daily report data
+                    <Table2 size={16} aria-hidden="true" /> {i18nText('Daily report data')}{' '}
                   </h3>
                   <div
                     className="wu-table-wrap"
                     tabIndex={0}
                     role="region"
-                    aria-label="Daily report data"
+                    aria-label={i18nText('Daily report data')}
                   >
                     <table className="wu-table wu-analytics-table">
                       <thead>
                         <tr>
-                          <th scope="col">Date</th>
-                          <th scope="col">Completions</th>
+                          <th scope="col">{i18nText('Date')}</th>
+                          <th scope="col">{i18nText('Completions')}</th>
                           {statuses.map((status) => (
                             <th scope="col" key={status}>
-                              {statusLabels[status]}
+                              {i18nLabel(statusLabels[status])}
                             </th>
                           ))}
                         </tr>
@@ -456,7 +467,7 @@ export function AnalyticsPage({
                                 className="wu-text-button"
                                 type="button"
                                 aria-label={
-                                  dayLabel(row.day) + ', ' + row.completed + ' completions'
+                                  dayLabel(row.day) + ', ' + row.completed + i18nText('completions')
                                 }
                                 onClick={() => setDrill({ kind: 'completion', day: row.day })}
                               >
@@ -489,8 +500,9 @@ export function AnalyticsPage({
                 </Panel>
               )}
               <p className="wu-muted">
-                Flow counts each task at the end of the day, or at the current time for today.
-                Reopened tasks can complete again.
+                {i18nText(
+                  'Flow counts each task at the end of the day, or at the current time for today. Reopened tasks can complete again.',
+                )}{' '}
               </p>
             </>
           )}
@@ -512,7 +524,7 @@ export function AnalyticsPage({
                 .map((event, index) => ({
                   ...event,
                   key: event.id + ':' + index,
-                  detail: new Date(event.at).toLocaleString(undefined, {
+                  detail: new Date(event.at).toLocaleString(getLocale(), {
                     timeZone: report.data?.timeZone,
                   }),
                 }))}

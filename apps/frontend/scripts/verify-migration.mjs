@@ -2,6 +2,7 @@ import { pickOption } from './select-control.mjs';
 import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import ts from 'typescript';
 // Test-only HTTP fixtures model this branch's API; production imports none of them.
 const browser = await chromium.launch({
   headless: true,
@@ -1068,6 +1069,86 @@ try {
     console.log(
       'Notifications passed: full list, pagination, fixed header/internal scroll, viewport containment, hover read safety, unread tabs, individual/all read writes, preferences, supported categories, invitation decline/accept/navigation, retry and Escape in both themes at desktop/mobile widths.',
     );
+    process.exit(0);
+  }
+  if (process.env.I18N_PAGES_ONLY === '1') {
+    const catalogModule = {};
+    new Function(
+      'exports',
+      ts.transpileModule(
+        await fs.readFile(new URL('../src/shared/i18n/ui-messages.ts', import.meta.url), 'utf8'),
+        { compilerOptions: { module: ts.ModuleKind.CommonJS } },
+      ).outputText,
+    )(catalogModule);
+    const userCopy = new Set([
+      workspace.name,
+      profile.username,
+      ...members.map((person) => person.username),
+      ...tasks.map((task) => task.title),
+      ...notes.flatMap((note) => [note.title, note.content]),
+    ]);
+
+    await page.goto(root + 'home');
+    const views = [
+      'home',
+      'projects',
+      'backlog',
+      'board',
+      'chat',
+      'files',
+      'notes',
+      'team',
+      'analytics',
+      'activity',
+      'github',
+      'settings',
+    ];
+    for (const language of ['fr', 'es', 'en']) {
+      await page.evaluate((code) => localStorage.setItem('devup.language', code), language);
+      for (const theme of ['light', 'dark']) {
+        profile.theme = theme;
+        for (const view of views) {
+          await page.goto(root + view);
+          await page.locator('.workspace-app').waitFor();
+          await page.locator('#main').waitFor();
+          await page.waitForTimeout(200);
+          assert.equal(await page.locator('#main').getAttribute('lang'), language);
+          assert.equal(
+            await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+            false,
+            `${language} ${view} overflow`,
+          );
+          assert.equal(
+            await page.locator('td[data-label]:not([data-label-text])').count(),
+            0,
+            'Mobile table captions have localized display labels',
+          );
+          const text = await page.locator('#main').innerText();
+          if (language !== 'en') {
+            const leaks = text
+              .split(/\n|\t/)
+              .map((line) => line.trim())
+              .filter(
+                (line) =>
+                  !userCopy.has(line) &&
+                  Object.hasOwn(catalogModule.uiMessages, line) &&
+                  catalogModule.uiMessages[line][language === 'fr' ? 0 : 1] !== line,
+              );
+            assert.deepEqual(leaks, [], `${language} ${view}: untranslated fixed UI labels`);
+          }
+          await fs.writeFile(
+            `/tmp/devup-migration-artifacts/copy-${language}-${view}-${theme}.txt`,
+            text,
+          );
+          await page.screenshot({
+            path: `/tmp/devup-migration-artifacts/pages-${language}-${view}-${theme}.png`,
+          });
+        }
+      }
+    }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log('All 12 workspace pages passed in three languages and both themes.');
     process.exit(0);
   }
   if (process.env.I18N_ONLY === '1') {

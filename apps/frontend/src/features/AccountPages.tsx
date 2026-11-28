@@ -1,3 +1,4 @@
+import { i18nText } from '../shared/i18n/ui';
 import { useLocalizedValidation } from '../shared/i18n/useLocalizedValidation';
 import { useLanguage } from '../shared/i18n/LanguageProvider';
 import {
@@ -56,7 +57,7 @@ export function AccountShell({
               strokeLinejoin="round"
             />
           </svg>
-          <span>DevUP</span>
+          <span>{i18nText('DevUP')}</span>
         </a>
         <div className="entry-header-actions">
           <EntryThemeControl />
@@ -84,6 +85,7 @@ export function AccountShell({
   );
 }
 function EmailArtwork() {
+  useLanguage();
   return (
     <div className="account-email-artwork" aria-hidden="true">
       <span />

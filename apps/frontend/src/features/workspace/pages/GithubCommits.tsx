@@ -1,3 +1,6 @@
+import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { getLocale } from '../../../shared/i18n/locale';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import {
   ArrowUpRight,
   CalendarDays,
@@ -29,23 +32,48 @@ function getCommitType(message: string) {
   const value = message.trim().toLowerCase();
 
   if (/^merge\b/.test(value)) {
-    return { label: 'Merge', type: 'merge' };
+    return {
+      get label() {
+        return i18nText('Merge');
+      },
+      type: 'merge',
+    };
   }
 
   if (/^(fix|bugfix|hotfix)(\(|:|\s|!)/.test(value)) {
-    return { label: 'Fix', type: 'fix' };
+    return {
+      get label() {
+        return i18nText('Fix');
+      },
+      type: 'fix',
+    };
   }
 
   if (/^(docs?|documentation)(\(|:|\s|!)/.test(value)) {
-    return { label: 'Docs', type: 'docs' };
+    return {
+      get label() {
+        return i18nText('Docs');
+      },
+      type: 'docs',
+    };
   }
 
   if (/^(feat|feature)(\(|:|\s|!)/.test(value)) {
-    return { label: 'Feature', type: 'feature' };
+    return {
+      get label() {
+        return i18nText('Feature');
+      },
+      type: 'feature',
+    };
   }
 
   if (/^revert\b/.test(value)) {
-    return { label: 'Revert', type: 'revert' };
+    return {
+      get label() {
+        return i18nText('Revert');
+      },
+      type: 'revert',
+    };
   }
 
   return null;
@@ -55,10 +83,10 @@ function formatDate(value: string) {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return 'Unknown date';
+    return i18nText('Unknown date');
   }
 
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(getLocale(), {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -73,7 +101,7 @@ function formatTime(value: string) {
     return '—';
   }
 
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(getLocale(), {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
@@ -82,6 +110,7 @@ function formatTime(value: string) {
 }
 
 export function GithubCommits({ commits, defaultBranch }: GithubCommitsProps) {
+  useLanguage();
   const [copiedSha, setCopiedSha] = useState<string | null>(null);
   const [copyError, setCopyError] = useState('');
 
@@ -121,12 +150,12 @@ export function GithubCommits({ commits, defaultBranch }: GithubCommitsProps) {
           </span>
 
           <div>
-            <h2>Commits</h2>
-            <p>A chronological history of repository changes.</p>
+            <h2>{i18nText('Commits')}</h2>
+            <p>{i18nText('A chronological history of repository changes.')}</p>
           </div>
         </div>
 
-        <div className="wu-gcommits__branch" title="Default branch history">
+        <div className="wu-gcommits__branch" title={i18nText('Default branch history')}>
           <GitBranch size={17} aria-hidden="true" />
           <span>{defaultBranch}</span>
         </div>
@@ -134,15 +163,15 @@ export function GithubCommits({ commits, defaultBranch }: GithubCommitsProps) {
 
       {copyError && (
         <p className="wu-gcommits__error" role="alert">
-          {copyError}
+          {i18nError(copyError)}
         </p>
       )}
 
       {!commits.length ? (
         <div className="wu-gcommits__empty">
           <GitCommitHorizontal size={30} aria-hidden="true" />
-          <strong>No commits found</strong>
-          <p>No commit history is available for this page.</p>
+          <strong>{i18nText('No commits found')}</strong>
+          <p>{i18nText('No commit history is available for this page.')}</p>
         </div>
       ) : (
         <div className="wu-gcommits__timeline">
@@ -177,8 +206,8 @@ export function GithubCommits({ commits, defaultBranch }: GithubCommitsProps) {
                               type="button"
                               className="wu-gcommits__sha"
                               onClick={() => void copySha(commit.sha)}
-                              title="Copy full commit SHA"
-                              aria-label={`Copy commit SHA ${commit.sha}`}
+                              title={i18nText('Copy full commit SHA')}
+                              aria-label={i18nText('Copy commit SHA {v0}', { v0: commit.sha })}
                             >
                               {commit.sha.slice(0, 7)}
                               {copiedSha === commit.sha ? (
@@ -218,13 +247,13 @@ export function GithubCommits({ commits, defaultBranch }: GithubCommitsProps) {
                                 'wu-gcommits__tag ' + `wu-gcommits__tag--${commitType.type}`
                               }
                             >
-                              {commitType.label}
+                              {i18nLabel(commitType.label)}
                             </span>
                           )}
 
                           <time dateTime={commit.committedAt}>
                             {formatTime(commit.committedAt)}
-                            <span className="wu-gcommits__timezone">UTC</span>
+                            <span className="wu-gcommits__timezone">{i18nText('UTC')}</span>
                           </time>
 
                           {commit.githubUrl && (
@@ -233,8 +262,10 @@ export function GithubCommits({ commits, defaultBranch }: GithubCommitsProps) {
                               href={commit.githubUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              title="View commit on GitHub"
-                              aria-label={`View commit ${commit.sha.slice(0, 7)} on GitHub`}
+                              title={i18nText('View commit on GitHub')}
+                              aria-label={i18nText('View commit {v0} on GitHub', {
+                                v0: commit.sha.slice(0, 7),
+                              })}
                             >
                               <ArrowUpRight size={17} aria-hidden="true" />
                             </a>
@@ -252,7 +283,7 @@ export function GithubCommits({ commits, defaultBranch }: GithubCommitsProps) {
 
       {copiedSha && (
         <span className="wu-gcommits__sr-only" role="status">
-          Commit SHA copied.
+          {i18nText('Commit SHA copied.')}{' '}
         </span>
       )}
     </section>

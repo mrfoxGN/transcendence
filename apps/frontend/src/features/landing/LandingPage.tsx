@@ -1,3 +1,5 @@
+import { i18nText } from '../../shared/i18n/ui';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { ArrowUp } from 'lucide-react';
 import { useEffect, useState, type PointerEvent } from 'react';
 import { sessionKey } from '../auth/session';
@@ -13,8 +15,9 @@ import './auth.css';
 import './hero.css';
 
 function Brand() {
+  useLanguage();
   return (
-    <a className="brand" href="/" aria-label="DevUP home">
+    <a className="brand" href="/" aria-label={i18nText('DevUP home')}>
       <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true">
         <rect width="48" height="48" rx="13" fill="#245bc9" />
         <path
@@ -26,7 +29,7 @@ function Brand() {
           strokeLinejoin="round"
         />
       </svg>
-      <span>DevUP</span>
+      <span>{i18nText('DevUP')}</span>
     </a>
   );
 }
@@ -50,6 +53,7 @@ function moveHeroGlow(event: PointerEvent<HTMLElement>) {
 }
 
 export function LandingPage() {
+  useLanguage();
   const [signedIn, setSignedIn] = useState(() => Boolean(sessionStorage.getItem(sessionKey)));
 
   useEffect(() => {
@@ -87,28 +91,28 @@ export function LandingPage() {
   return (
     <div className="landing" id="top">
       <a className="skip-link" href="#main">
-        Skip to content
+        {i18nText('Skip to content')}{' '}
       </a>
       <header className="landing-navbar">
         <div className="landing-header section-wrap">
           <Brand />
-          <nav aria-label="Main navigation">
-            <a href="#preview">The board</a>
-            <a href="#features">Workspace</a>
-            <a href="#github">GitHub</a>
+          <nav aria-label={i18nText('Main navigation')}>
+            <a href="#preview">{i18nText('The board')}</a>
+            <a href="#features">{i18nText('Workspace')}</a>
+            <a href="#github">{i18nText('GitHub')}</a>
           </nav>
           <div className="navbar-actions">
             {signedIn ? (
               <a className="button button--primary" href="/workspaces">
-                Open workspace
+                {i18nText('Open workspace')}{' '}
               </a>
             ) : (
               <>
                 <a className="button button--secondary" href="/login">
-                  Log in
+                  {i18nText('Log in')}{' '}
                 </a>
                 <a className="button button--primary" href="/register">
-                  Sign up
+                  {i18nText('Sign up')}{' '}
                 </a>
               </>
             )}
@@ -132,13 +136,13 @@ export function LandingPage() {
               lines={['From idea to impact,', 'all in one flow.']}
             />
             <p>
-              A clear next step. A connected team. A place for the whole project.
-              <br className="desktop-break" /> Bring your tasks, conversations, and code together
-              with DevUP.
+              {i18nText('A clear next step. A connected team. A place for the whole project.')}{' '}
+              <br className="desktop-break" />{' '}
+              {i18nText('Bring your tasks, conversations, and code together with DevUP.')}{' '}
             </p>
             <div className="hero-actions">
               <MagicButton href={signedIn ? '/workspaces' : '/register'} variant="secondary">
-                {signedIn ? 'Open workspace' : 'Create an account'}
+                {signedIn ? i18nText('Open workspace') : i18nText('Create an account')}
               </MagicButton>
             </div>
           </div>
@@ -166,13 +170,13 @@ export function LandingPage() {
               }}
             />
           </picture>
-          <div className="hero-footnote">One workspace. Every part of the work.</div>
+          <div className="hero-footnote">{i18nText('One workspace. Every part of the work.')}</div>
         </section>
         <LogoCarousel />
         <section id="preview" className="board-showcase" aria-labelledby="board-heading">
           <div className="showcase-heading section-wrap">
             <h2 id="board-heading">
-              A unified platform for building, shipping, and collaborating.
+              {i18nText('A unified platform for building, shipping, and collaborating.')}{' '}
             </h2>
           </div>
           <ContainerScroll>{(ready) => <BoardPreview ready={ready} />}</ContainerScroll>
@@ -184,9 +188,9 @@ export function LandingPage() {
       <div className="story-closing">
         <section className="closing-copy section-wrap" aria-labelledby="closing-heading">
           <img src="/devup.svg" alt="" width="48" height="48" />
-          <h2 id="closing-heading">Your next idea starts here.</h2>
+          <h2 id="closing-heading">{i18nText('Your next idea starts here.')}</h2>
           <MagicButton href={signedIn ? '/workspaces' : '/register'} variant="secondary">
-            {signedIn ? 'Open workspace' : 'Get started'}
+            {signedIn ? i18nText('Open workspace') : i18nText('Get started')}
           </MagicButton>
         </section>
         <footer className="site-footer">
@@ -194,37 +198,37 @@ export function LandingPage() {
             <div className="footer-main">
               <div className="footer-brand">
                 <Brand />
-                <p>A shared space for work in motion.</p>
+                <p>{i18nText('A shared space for work in motion.')}</p>
               </div>
-              <nav className="footer-links" aria-label="Footer navigation">
+              <nav className="footer-links" aria-label={i18nText('Footer navigation')}>
                 <div>
-                  <h2>Explore</h2>
+                  <h2>{i18nText('Explore')}</h2>
                   <ul>
                     <li>
-                      <a href="#preview">The board</a>
+                      <a href="#preview">{i18nText('The board')}</a>
                     </li>
                     <li>
-                      <a href="#features">Workspace</a>
+                      <a href="#features">{i18nText('Workspace')}</a>
                     </li>
                     <li>
-                      <a href="#github">GitHub</a>
+                      <a href="#github">{i18nText('GitHub')}</a>
                     </li>
                   </ul>
                 </div>
                 <div>
-                  <h2>Account</h2>
+                  <h2>{i18nText('Account')}</h2>
                   <ul>
                     {signedIn ? (
                       <li>
-                        <a href="/workspaces">Open workspace</a>
+                        <a href="/workspaces">{i18nText('Open workspace')}</a>
                       </li>
                     ) : (
                       <>
                         <li>
-                          <a href="/login">Log in</a>
+                          <a href="/login">{i18nText('Log in')}</a>
                         </li>
                         <li>
-                          <a href="/register">Sign up</a>
+                          <a href="/register">{i18nText('Sign up')}</a>
                         </li>
                       </>
                     )}
@@ -233,10 +237,10 @@ export function LandingPage() {
               </nav>
             </div>
             <div className="footer-bottom">
-              <span>&copy; DevUP</span>
+              <span>{i18nText('&copy; DevUP')}</span>
               <LegalLinks />
               <a href="#top">
-                Back to top <ArrowUp size={15} aria-hidden="true" />
+                {i18nText('Back to top')} <ArrowUp size={15} aria-hidden="true" />
               </a>
             </div>
           </div>

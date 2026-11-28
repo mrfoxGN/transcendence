@@ -1,3 +1,7 @@
+import { formatTaskDue } from '../workspace-calendar';
+import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { Button, IconButton } from '../../../shared/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import {
   DndContext,
   DragOverlay,
@@ -16,7 +20,6 @@ import {
 import { ArrowRightLeft, CalendarDays, GripVertical, Keyboard, Plus } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Select } from '../../../shared/controls/Select';
-import { Button, IconButton } from '../../../shared/ui';
 import { Avatar, FilterChips, Pill } from '../components';
 import type { AddTaskButton, PageHeading, Task } from '../types';
 import { statusCodes, type BoardColumnConfig } from '../workspace-tasks';
@@ -101,6 +104,7 @@ type BoardPageProps = {
 };
 
 function TaskCardContent({ task }: { task: Task }) {
+  useLanguage();
   return (
     <>
       <strong>{task.title}</strong>
@@ -108,10 +112,10 @@ function TaskCardContent({ task }: { task: Task }) {
       <span className="wu-board-card-tags">
         {task.priority !== 'None' && (
           <Pill tone={task.priority === 'High' ? 'orange' : 'neutral'}>
-            {task.priority} priority
+            {i18nLabel(task.priority + ' priority')}
           </Pill>
         )}
-        {task.isBlocked && <Pill tone="red">Blocked</Pill>}
+        {task.isBlocked && <Pill tone="red">{i18nText('Blocked')}</Pill>}
       </span>
       <span className="wu-task-card-foot">
         <span>
@@ -121,7 +125,7 @@ function TaskCardContent({ task }: { task: Task }) {
         {task.dueDate && (
           <span>
             <CalendarDays size={14} aria-hidden="true" />
-            {task.due}
+            {i18nLabel(formatTaskDue(task))}
           </span>
         )}
       </span>
@@ -138,6 +142,7 @@ function CardDropTarget({
   columnId: string;
   placement: 'before' | 'after';
 }) {
+  useLanguage();
   const { setNodeRef, isOver } = useDroppable({
     id: placement + ':' + taskId,
     data: { columnId, placement, anchorTaskId: taskId },
@@ -165,6 +170,7 @@ function DraggableTask({
   columnId: string;
   readOnly: boolean;
 }) {
+  useLanguage();
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, isDragging } = useDraggable({
     id: task.id,
     data: { status: task.status, columnId },
@@ -188,15 +194,15 @@ function DraggableTask({
             className="wu-board-grip"
             {...attributes}
             {...listeners}
-            aria-label={'Move ' + task.title}
+            aria-label={i18nText('Move ') + task.title}
           >
             <GripVertical size={17} aria-hidden="true" />
           </button>
           <button
             className="wu-board-move"
             type="button"
-            aria-label={'Move to a position for ' + task.title}
-            title="Move to"
+            aria-label={i18nText('Move to a position for ') + task.title}
+            title={i18nText('Move to')}
             onClick={onMove}
           >
             <ArrowRightLeft size={16} aria-hidden="true" />
@@ -226,6 +232,7 @@ function BoardColumn({
   onSelectFromBacklog?: () => void;
   readOnly: boolean;
 }) {
+  useLanguage();
   const { setNodeRef, isOver } = useDroppable({ id: column.id, data: { columnId: column.id } });
   const id = useId();
   const headingId = column.status === 'REVIEW' && column.id === 'REVIEW' ? 'board-review' : id;
@@ -234,18 +241,18 @@ function BoardColumn({
       ref={setNodeRef}
       className="wu-board-column"
       data-status={column.status.replace(/[^a-z]/gi, '').toLowerCase()}
-      aria-label={column.label}
+      aria-label={i18nLabel(column.label)}
       data-drop-target={isOver}
     >
       <div className="wu-column-head">
-        <h2 id={headingId}>{column.label}</h2>
+        <h2 id={headingId}>{i18nLabel(column.label)}</h2>
         <Pill>{count}</Pill>
       </div>
       <div
         className="wu-board-cards"
         tabIndex={tasks.length ? 0 : undefined}
         role="group"
-        aria-label={column.label + ' tasks'}
+        aria-label={i18nLabel(column.label) + i18nText(' tasks')}
       >
         {tasks.map((task) => (
           <DraggableTask
@@ -262,8 +269,8 @@ function BoardColumn({
         <button
           className="wu-add-card"
           type="button"
-          aria-label="Add task from backlog"
-          title="Add task from backlog"
+          aria-label={i18nText('Add task from backlog')}
+          title={i18nText('Add task from backlog')}
           onClick={onSelectFromBacklog}
         >
           <Plus size={17} aria-hidden="true" />
@@ -291,6 +298,7 @@ export function BoardPage({
   addTaskButton,
   readOnly = false,
 }: BoardPageProps) {
+  useLanguage();
   const [draggedTask, setDraggedTask] = useState<Task>();
   const [moveTask, setMoveTask] = useState<Task>();
   const [moveDestination, setMoveDestination] = useState('');
@@ -356,30 +364,37 @@ export function BoardPage({
         {facets}
         <IconButton
           type="button"
-          aria-label="Board keyboard shortcuts"
-          title="Board keyboard shortcuts"
+          aria-label={i18nText('Board keyboard shortcuts')}
+          title={i18nText('Board keyboard shortcuts')}
           aria-expanded={showShortcuts}
           onClick={() => setShowShortcuts((value) => !value)}
         >
           <Keyboard size={18} />
         </IconButton>
         <div className="wu-task-toolbar-counts">
-          <span>{filteredTasks.length} tasks</span>
           <span>
-            Active work {activeCount} / {activeWipLimit}
+            {filteredTasks.length} {i18nText('tasks')}
+          </span>
+          <span>
+            {i18nText('Active work')} {activeCount} / {activeWipLimit}
           </span>
         </div>
       </div>
       {showShortcuts && (
         <p className="wu-board-help">
-          Use <strong>Move to</strong> on a card to choose a column and position. You can also focus
-          the drag handle, press <kbd>Space</kbd>, use <kbd>←</kbd> or <kbd>→</kbd> to choose a
-          column, and press <kbd>Space</kbd> to place the card at the bottom.
+          {i18nText('Use')} <strong>{i18nText('Move to')}</strong>{' '}
+          {i18nText(
+            'on a card to choose a column and position. You can also focus the drag handle, press',
+          )}{' '}
+          <kbd>{i18nText('Space')}</kbd>
+          {i18nText(', use')} <kbd>←</kbd> {i18nText('or')} <kbd>→</kbd>{' '}
+          {i18nText('to choose a column, and press')} <kbd>{i18nText('Space')}</kbd>{' '}
+          {i18nText('to place the card at the bottom.')}{' '}
         </p>
       )}
       {error && (
         <p className="wu-board-error" role="alert">
-          {error}
+          {i18nError(error)}
         </p>
       )}
       <DndContext
@@ -415,7 +430,12 @@ export function BoardPage({
             );
         }}
       >
-        <section ref={viewport} className="wu-board-section" aria-label="Kanban board" tabIndex={0}>
+        <section
+          ref={viewport}
+          className="wu-board-section"
+          aria-label={i18nText('Kanban board')}
+          tabIndex={0}
+        >
           <div ref={grid} className="wu-board-grid">
             {columns.map((column) => {
               const columnTasks = tasksInColumn(column);
@@ -453,7 +473,7 @@ export function BoardPage({
         <input
           className="wu-board-slider"
           type="range"
-          aria-label="Scroll Kanban columns horizontally"
+          aria-label={i18nText('Scroll Kanban columns horizontally')}
           min={0}
           max={scroll.max}
           value={scroll.position}
@@ -464,7 +484,7 @@ export function BoardPage({
       )}
       {moveTask && (
         <Drawer
-          title={'Move ' + moveTask.title}
+          title={i18nText('Move ') + moveTask.title}
           confirmation
           closeDisabled={movingTask}
           onClose={() => setMoveTask(undefined)}
@@ -480,7 +500,7 @@ export function BoardPage({
             }}
           >
             <label className="wu-field-label">
-              Destination column
+              {i18nText('Destination column')}{' '}
               <Select
                 value={moveDestination}
                 disabled={movingTask}
@@ -490,34 +510,34 @@ export function BoardPage({
                 }}
               >
                 <option value="" disabled>
-                  Choose a column
+                  {i18nText('Choose a column')}{' '}
                 </option>
                 {columns.map((column) => (
                   <option key={column.id} value={column.id}>
-                    {column.label}
+                    {i18nLabel(column.label)}
                   </option>
                 ))}
               </Select>
             </label>
             <label className="wu-field-label">
-              Position
+              {i18nText('Position')}{' '}
               <Select
                 value={movePosition}
                 disabled={!moveColumn || movingTask}
                 onChange={(event) => setMovePosition(event.currentTarget.value)}
               >
-                <option value="end">Bottom of column</option>
+                <option value="end">{i18nText('Bottom of column')}</option>
                 {moveColumn &&
                   tasksInColumn(moveColumn)
                     .filter((task) => task.id !== moveTask.id)
                     .map((task) => (
                       <option key={task.id} value={'before:' + task.id}>
-                        Before {task.title}
+                        {i18nText('Before')} {task.title}
                       </option>
                     ))}
               </Select>
             </label>
-            {error && <p role="alert">{error}</p>}
+            {error && <p role="alert">{i18nError(error)}</p>}
             <div className="wu-modal-actions">
               <Button
                 variant="secondary"
@@ -525,10 +545,10 @@ export function BoardPage({
                 disabled={movingTask}
                 onClick={() => setMoveTask(undefined)}
               >
-                Cancel
+                {i18nText('Cancel')}{' '}
               </Button>
               <Button variant="primary" type="submit" disabled={movingTask || !moveColumn}>
-                Move task
+                {i18nText('Move task')}{' '}
               </Button>
             </div>
           </form>
@@ -536,7 +556,7 @@ export function BoardPage({
       )}
       {pickingFromBacklog && (
         <Drawer
-          title="Add task from backlog"
+          title={i18nText('Add task from backlog')}
           confirmation
           closeDisabled={movingTask}
           onClose={() => {
@@ -546,14 +566,14 @@ export function BoardPage({
         >
           {!backlogTasks.length ? (
             <div className="wu-column-form">
-              <p className="wu-muted">No tasks in the backlog.</p>
+              <p className="wu-muted">{i18nText('No tasks in the backlog.')}</p>
               <div className="wu-modal-actions">
                 <Button
                   variant="secondary"
                   type="button"
                   onClick={() => setPickingFromBacklog(false)}
                 >
-                  Close
+                  {i18nText('Close')}{' '}
                 </Button>
               </div>
             </div>
@@ -572,7 +592,7 @@ export function BoardPage({
               }}
             >
               <label className="wu-field-label">
-                Backlog task
+                {i18nText('Backlog task')}{' '}
                 <Select
                   value={selectedBacklogTaskId}
                   disabled={movingTask}
@@ -580,7 +600,7 @@ export function BoardPage({
                   required
                 >
                   <option value="" disabled>
-                    Choose a task
+                    {i18nText('Choose a task')}{' '}
                   </option>
                   {backlogTasks.map((task) => (
                     <option key={task.id} value={task.id}>
@@ -594,7 +614,7 @@ export function BoardPage({
                 className="wu-board-cards"
                 style={{ maxHeight: '240px', overflowY: 'auto' }}
                 role="listbox"
-                aria-label="Backlog tasks list"
+                aria-label={i18nText('Backlog tasks list')}
               >
                 {backlogTasks.map((task) => {
                   const isSelected = selectedBacklogTaskId === task.id;
@@ -627,7 +647,7 @@ export function BoardPage({
                   );
                 })}
               </div>
-              {error && <p role="alert">{error}</p>}
+              {error && <p role="alert">{i18nError(error)}</p>}
               <div className="wu-modal-actions">
                 <Button
                   variant="secondary"
@@ -638,14 +658,14 @@ export function BoardPage({
                     setSelectedBacklogTaskId('');
                   }}
                 >
-                  Cancel
+                  {i18nText('Cancel')}{' '}
                 </Button>
                 <Button
                   variant="primary"
                   type="submit"
                   disabled={movingTask || !selectedBacklogTaskId}
                 >
-                  Move to To do
+                  {i18nText('Move to To do')}{' '}
                 </Button>
               </div>
             </form>

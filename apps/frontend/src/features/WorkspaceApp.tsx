@@ -1,3 +1,5 @@
+import { i18nError, i18nLabel, i18nText } from '../shared/i18n/ui';
+import { Button, IconButton, Input, Textarea } from '../shared/ui';
 import {
   Archive,
   ArrowLeft,
@@ -13,7 +15,6 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { Select } from '../shared/controls/Select';
 import { useLanguage } from '../shared/i18n/LanguageProvider';
 import { IllustratedEmptyState } from '../shared/illustrations/EmptyIllustration';
-import { Button, IconButton, Input, Textarea } from '../shared/ui';
 import { sessionKey, signOut, switchAccount } from './auth/session';
 import { cacheConfirmedTheme, readCachedTheme } from './auth/theme-cache';
 import './workspace-app.css';
@@ -71,17 +72,83 @@ import {
 
 const navigationItems: { key: PageKey; label: string; icon: typeof workspaceIcons.home }[] = [
   { key: 'home', label: 'Home', icon: workspaceIcons.home },
-  { key: 'projects', label: 'Projects', icon: workspaceIcons.projects },
-  { key: 'backlog', label: 'Backlog', icon: workspaceIcons.backlog },
-  { key: 'board', label: 'Board', icon: workspaceIcons.board },
-  { key: 'github', label: 'GitHub', icon: workspaceIcons.github },
-  { key: 'activity', label: 'Activity', icon: workspaceIcons.activity },
-  { key: 'team', label: 'Team', icon: workspaceIcons.team },
-  { key: 'chat', label: 'Chat', icon: workspaceIcons.chat },
-  { key: 'files', label: 'Files', icon: workspaceIcons.files },
-  { key: 'notes', label: 'Notes', icon: workspaceIcons.notes },
-  { key: 'analytics', label: 'Analytics', icon: workspaceIcons.analytics },
-  { key: 'settings', label: 'Settings', icon: workspaceIcons.settings },
+  {
+    key: 'projects',
+    get label() {
+      return i18nText('Projects');
+    },
+    icon: workspaceIcons.projects,
+  },
+  {
+    key: 'backlog',
+    get label() {
+      return i18nText('Backlog');
+    },
+    icon: workspaceIcons.backlog,
+  },
+  {
+    key: 'board',
+    get label() {
+      return i18nText('Board');
+    },
+    icon: workspaceIcons.board,
+  },
+  {
+    key: 'github',
+    get label() {
+      return i18nText('GitHub');
+    },
+    icon: workspaceIcons.github,
+  },
+  {
+    key: 'activity',
+    get label() {
+      return i18nText('Activity');
+    },
+    icon: workspaceIcons.activity,
+  },
+  {
+    key: 'team',
+    get label() {
+      return i18nText('Team');
+    },
+    icon: workspaceIcons.team,
+  },
+  {
+    key: 'chat',
+    get label() {
+      return i18nText('Chat');
+    },
+    icon: workspaceIcons.chat,
+  },
+  {
+    key: 'files',
+    get label() {
+      return i18nText('Files');
+    },
+    icon: workspaceIcons.files,
+  },
+  {
+    key: 'notes',
+    get label() {
+      return i18nText('Notes');
+    },
+    icon: workspaceIcons.notes,
+  },
+  {
+    key: 'analytics',
+    get label() {
+      return i18nText('Analytics');
+    },
+    icon: workspaceIcons.analytics,
+  },
+  {
+    key: 'settings',
+    get label() {
+      return i18nText('Settings');
+    },
+    icon: workspaceIcons.settings,
+  },
 ];
 
 function getPageFromUrl(): PageKey {
@@ -540,13 +607,15 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             jsonRequest('PATCH', { position: targetPosition }),
           ).catch(() => {});
         }
-        setToast(`Moved “${task.title}” to ${column.label}.`);
+        setToast(
+          i18nText('Moved “{v0}” to {v1}.', { v0: task.title, v1: i18nLabel(column.label) }),
+        );
         recentActivity.retry();
       }
       return true;
     } catch (error) {
       setColumnError(
-        `Could not move “${task.title}” to ${column.label}. ${error instanceof Error ? error.message : 'Try again.'}`,
+        `Could not move “${task.title}” to ${i18nLabel(column.label)}. ${error instanceof Error ? error.message : 'Try again.'}`,
       );
       return false;
     } finally {
@@ -649,7 +718,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         onClick={() => openTaskForm()}
       >
         <Plus size={15} aria-hidden="true" />
-        {label}
+        {i18nLabel(label)}
       </Button>
     );
   }
@@ -746,16 +815,16 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
               }
               title={
                 /access|private|permission/i.test(workspaceError)
-                  ? 'This space is private'
+                  ? i18nText('This space is private')
                   : /offline|connection/i.test(workspaceError)
-                    ? 'You’re offline'
-                    : 'Could not load this workspace'
+                    ? i18nText('You’re offline')
+                    : i18nText('Could not load this workspace')
               }
               detail={workspaceError}
               action={
                 /access|private|permission/i.test(workspaceError)
-                  ? 'Back to workspaces'
-                  : 'Try again'
+                  ? i18nText('Back to workspaces')
+                  : i18nText('Try again')
               }
               onAction={() => {
                 if (/access|private|permission/i.test(workspaceError))
@@ -767,7 +836,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
               }}
             />
           ) : (
-            <LoadingPanel label="Checking workspace access" />
+            <LoadingPanel label={i18nText('Checking workspace access')} />
           )}
         </>
       );
@@ -777,7 +846,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
           {pageHeading()}
           {boardError ? (
             <p role="alert">
-              {boardError}{' '}
+              {i18nError(boardError)}{' '}
               <button
                 type="button"
                 className="wu-text-button"
@@ -786,11 +855,11 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                   setBoardAttempt((value) => value + 1);
                 }}
               >
-                Try again
+                {i18nText('Try again')}{' '}
               </button>
             </p>
           ) : (
-            <LoadingPanel label="Loading workspace tasks" />
+            <LoadingPanel label={i18nText('Loading workspace tasks')} />
           )}
         </>
       );
@@ -1077,7 +1146,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         <div className="wu-sidebar-header">
           <a className="wu-brand" href="/" aria-label={t('brandHome')}>
             <img src="/devup.svg" alt="" width="30" height="30" />
-            <strong>DevUP</strong>
+            <strong>{i18nText('DevUP')}</strong>
           </a>
           <IconButton
             className="wu-sidebar-toggle"
@@ -1120,7 +1189,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                 aria-label={
                   item.key === 'chat' && chat.unreadTotal > 0
                     ? t('chatUnread', { count: formatNumber(chat.unreadTotal) })
-                    : item.label
+                    : i18nLabel(item.label)
                 }
                 data-nav-tooltip={item.label}
                 className={`wu-nav-item${page === item.key ? ' is-active' : ''}`}
@@ -1128,7 +1197,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                 onClick={() => navigate(item.key)}
               >
                 <Icon size={17} />
-                <span>{item.label}</span>
+                <span>{i18nLabel(item.label)}</span>
                 {item.key === 'chat' && chat.unreadTotal > 0 && (
                   <b aria-hidden="true">{chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}</b>
                 )}
@@ -1229,9 +1298,9 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
           }
           id="main"
           dir="ltr"
-          lang="en"
+          lang={language}
           data-archived={archived || undefined}
-          aria-label={page === 'chat' ? 'Chat' : undefined}
+          aria-label={page === 'chat' ? i18nText('Chat') : undefined}
         >
           {archived && (
             <div className="wu-archive-banner" role="status">
@@ -1298,17 +1367,17 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             <div className="wu-modal-head">
               <div>
                 <h2 id="modal-title">
-                  {modal === 'task' ? 'Create a task' : 'Invite a team member'}
+                  {modal === 'task' ? i18nText('Create a task') : i18nText('Invite a team member')}
                 </h2>
                 <p>
                   {modal === 'task'
-                    ? 'Add a piece of work to the workspace backlog.'
-                    : 'Send an invitation to collaborate in this workspace.'}
+                    ? i18nText('Add a piece of work to the workspace backlog.')
+                    : i18nText('Send an invitation to collaborate in this workspace.')}
                 </p>
               </div>
               <IconButton
                 type="button"
-                aria-label="Close dialog"
+                aria-label={i18nText('Close dialog')}
                 disabled={taskSaving}
                 onClick={() => setModal(null)}
               >
@@ -1318,30 +1387,30 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             {modal === 'task' ? (
               <form onSubmit={submitTask}>
                 <label className="wu-field-label">
-                  Task title
+                  {i18nText('Task title')}{' '}
                   <Input
                     autoFocus
                     name="title"
-                    placeholder="What needs to get done?"
+                    placeholder={i18nText('What needs to get done?')}
                     required
                     maxLength={200}
                     readOnly={taskSaving}
                   />
                 </label>
                 <label className="wu-field-label">
-                  Description
+                  {i18nText('Description')}{' '}
                   <Textarea
                     name="description"
                     rows={3}
-                    placeholder="Add details for your team"
+                    placeholder={i18nText('Add details for your team')}
                     readOnly={taskSaving}
                   />
                 </label>
                 <div className="wu-task-create-fields">
                   <label className="wu-field-label">
-                    Assignee
+                    {i18nText('Assignee')}{' '}
                     <Select name="assigneeId" disabled={taskSaving}>
-                      <option value="">Unassigned</option>
+                      <option value="">{i18nText('Unassigned')}</option>
                       {(members.items ?? []).map((member) => (
                         <option key={member.userId} value={member.userId}>
                           {member.username}
@@ -1350,18 +1419,18 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                     </Select>
                   </label>
                   <label className="wu-field-label">
-                    Priority
+                    {i18nText('Priority')}{' '}
                     <Select name="priority" disabled={taskSaving}>
-                      <option value="">No priority</option>
+                      <option value="">{i18nText('No priority')}</option>
                       {Object.entries(taskPriorities).map(([value, label]) => (
                         <option key={value} value={value}>
-                          {label}
+                          {i18nLabel(label)}
                         </option>
                       ))}
                     </Select>
                   </label>
                   <label className="wu-field-label">
-                    Due date
+                    {i18nText('Due date')}{' '}
                     <Input
                       name="dueDate"
                       type="date"
@@ -1371,7 +1440,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                     />
                   </label>
                 </div>
-                {taskError && <p role="alert">{taskError}</p>}
+                {taskError && <p role="alert">{i18nError(taskError)}</p>}
                 <div className="wu-modal-actions">
                   <Button
                     variant="secondary"
@@ -1379,33 +1448,34 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                     disabled={taskSaving}
                     onClick={() => setModal(null)}
                   >
-                    Cancel
+                    {i18nText('Cancel')}{' '}
                   </Button>
                   <Button variant="primary" type="submit" disabled={taskSaving}>
                     <Plus size={15} />
-                    {taskSaving ? 'Creating…' : 'Create task'}
+                    {taskSaving ? i18nText('Creating…') : i18nText('Create task')}
                   </Button>
                 </div>
               </form>
             ) : (
               <form onSubmit={submitInvite}>
                 <label className="wu-field-label">
-                  Username or email address
+                  {i18nText('Username or email address')}{' '}
                   <Input
                     autoFocus
                     name="identifier"
                     type="text"
-                    placeholder="Enter username or email"
+                    placeholder={i18nText('Enter username or email')}
                     required
                     readOnly={taskSaving}
                     aria-describedby="invite-email-help"
                   />
                 </label>
                 <p id="invite-email-help" className="wu-muted">
-                  Enter the email of an existing DevUP user. They'll receive an in-app invitation
-                  and can accept or decline.
+                  {i18nText(
+                    "Enter the email of an existing DevUP user. They'll receive an in-app invitation and can accept or decline.",
+                  )}{' '}
                 </p>
-                {taskError && <p role="alert">{taskError}</p>}
+                {taskError && <p role="alert">{i18nError(taskError)}</p>}
                 <div className="wu-modal-actions">
                   <Button
                     variant="secondary"
@@ -1413,11 +1483,11 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                     disabled={taskSaving}
                     onClick={() => setModal(null)}
                   >
-                    Cancel
+                    {i18nText('Cancel')}{' '}
                   </Button>
                   <Button variant="primary" type="submit" disabled={taskSaving}>
                     <Plus size={15} />
-                    {taskSaving ? 'Sending…' : 'Invite member'}
+                    {taskSaving ? i18nText('Sending…') : i18nText('Invite member')}
                   </Button>
                 </div>
               </form>
@@ -1442,8 +1512,12 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       {toast && (
         <div className="wu-toast" role="status">
           <CheckCircle2 size={17} />
-          {toast}
-          <button type="button" aria-label="Dismiss notification" onClick={() => setToast('')}>
+          {i18nLabel(toast)}
+          <button
+            type="button"
+            aria-label={i18nText('Dismiss notification')}
+            onClick={() => setToast('')}
+          >
             <X size={15} />
           </button>
         </div>

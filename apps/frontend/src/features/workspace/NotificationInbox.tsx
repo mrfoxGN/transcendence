@@ -1,3 +1,7 @@
+import { i18nError, i18nLabel, i18nText } from '../../shared/i18n/ui';
+import { Button, Checkbox, Icon, IconButton } from '../../shared/ui';
+import { getLocale } from '../../shared/i18n/locale';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import {
   Bell,
   Check,
@@ -13,7 +17,6 @@ import { useEffect, useId, useState, type Ref, type MouseEvent } from 'react';
 import { Select } from '../../shared/controls/Select';
 import { useHoverPopover } from '../../shared/controls/useHoverPopover';
 import { IllustratedEmptyState } from '../../shared/illustrations/EmptyIllustration';
-import { Button, Checkbox, Icon, IconButton } from '../../shared/ui';
 import { jsonRequest, workspaceRequest } from './workspace-api';
 
 const preferenceLabels = {
@@ -49,21 +52,69 @@ const categoryLabels: Record<string, string> = {
   messages: 'Messages',
 };
 const notificationVisuals: Record<string, { icon: typeof Bell; tone: string; label: string }> = {
-  TASK_ASSIGNED: { icon: ClipboardCheck, tone: 'blue', label: 'Assignment' },
-  WATCHED_TASK_COMMENT: { icon: MessageSquare, tone: 'pink', label: 'Comment' },
-  WATCHED_TASK_STATUS: { icon: CheckCircle2, tone: 'violet', label: 'Status update' },
-  WORKSPACE_INVITATION: { icon: Users, tone: 'violet', label: 'Workspace invitation' },
-  WORKSPACE_INVITATION_ACCEPTED: { icon: Users, tone: 'violet', label: 'Invitation update' },
-  FRIEND_REQUEST: { icon: UserRoundPlus, tone: 'pink', label: 'Friend request' },
-  FRIEND_REQUEST_ACCEPTED: { icon: UserRoundPlus, tone: 'pink', label: 'Friend request' },
-  DIRECT_MESSAGE: { icon: MessageCircle, tone: 'blue', label: 'Message' },
+  TASK_ASSIGNED: {
+    icon: ClipboardCheck,
+    tone: 'blue',
+    get label() {
+      return i18nText('Assignment');
+    },
+  },
+  WATCHED_TASK_COMMENT: {
+    icon: MessageSquare,
+    tone: 'pink',
+    get label() {
+      return i18nText('Comment');
+    },
+  },
+  WATCHED_TASK_STATUS: {
+    icon: CheckCircle2,
+    tone: 'violet',
+    get label() {
+      return i18nText('Status update');
+    },
+  },
+  WORKSPACE_INVITATION: {
+    icon: Users,
+    tone: 'violet',
+    get label() {
+      return i18nText('Workspace invitation');
+    },
+  },
+  WORKSPACE_INVITATION_ACCEPTED: {
+    icon: Users,
+    tone: 'violet',
+    get label() {
+      return i18nText('Invitation update');
+    },
+  },
+  FRIEND_REQUEST: {
+    icon: UserRoundPlus,
+    tone: 'pink',
+    get label() {
+      return i18nText('Friend request');
+    },
+  },
+  FRIEND_REQUEST_ACCEPTED: {
+    icon: UserRoundPlus,
+    tone: 'pink',
+    get label() {
+      return i18nText('Friend request');
+    },
+  },
+  DIRECT_MESSAGE: {
+    icon: MessageCircle,
+    tone: 'blue',
+    get label() {
+      return i18nText('Message');
+    },
+  },
 };
 
 function relativeTime(value: string) {
   const seconds = Math.max(0, Math.floor((Date.now() - Date.parse(value)) / 1000));
-  if (!Number.isFinite(seconds)) return 'Unknown time';
-  if (seconds < 60) return 'Just now';
-  const formatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto', style: 'short' });
+  if (!Number.isFinite(seconds)) return i18nText('Unknown time');
+  if (seconds < 60) return i18nText('Just now');
+  const formatter = new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto', style: 'short' });
   for (const [unit, duration] of [
     ['year', 31536000],
     ['month', 2592000],
@@ -73,7 +124,7 @@ function relativeTime(value: string) {
   ] as const) {
     if (seconds >= duration) return formatter.format(-Math.floor(seconds / duration), unit);
   }
-  return 'Just now';
+  return i18nText('Just now');
 }
 
 export function NotificationInbox({
@@ -87,6 +138,7 @@ export function NotificationInbox({
   triggerRef?: Ref<HTMLButtonElement>;
   showBadge?: boolean;
 }) {
+  const { language } = useLanguage();
   const id = useId();
   const [panelPosition, setPanelPosition] = useState({
     left: 12,
@@ -361,7 +413,9 @@ export function NotificationInbox({
         }}
         type="button"
         className="wu-inbox-trigger"
-        aria-label={showBadge && count ? `Notifications, ${count} unread` : 'Notifications'}
+        aria-label={
+          showBadge && count ? `Notifications, ${count} unread` : i18nText('Notifications')
+        }
         popoverTarget={id}
       >
         <Bell size={18} />
@@ -372,7 +426,7 @@ export function NotificationInbox({
         id={id}
         popover="auto"
         className="wu-inbox wu-inbox--compact"
-        aria-label="Notifications"
+        aria-label={i18nText('Notifications')}
         style={{
           left: panelPosition.left,
           top: panelPosition.top,
@@ -382,25 +436,25 @@ export function NotificationInbox({
         }}
       >
         <header className="wu-inbox-header">
-          <h2>Notifications</h2>
+          <h2>{i18nText('Notifications')}</h2>
           <button
             className="wu-text-button"
             type="button"
             disabled={busy || !count}
             onClick={() => void refresh('all')}
           >
-            Mark all as read
+            {i18nText('Mark all as read')}{' '}
           </button>
         </header>
         <div className="wu-inbox-navigation">
-          <div className="wu-inbox-tabs" role="group" aria-label="Notification view">
+          <div className="wu-inbox-tabs" role="group" aria-label={i18nText('Notification view')}>
             <button
               type="button"
               aria-pressed={!unreadOnly}
               disabled={busy}
               onClick={() => chooseView(false)}
             >
-              All
+              {i18nText('All')}{' '}
             </button>
             <button
               type="button"
@@ -408,14 +462,14 @@ export function NotificationInbox({
               disabled={busy}
               onClick={() => chooseView(true)}
             >
-              Unread
+              {i18nText('Unread')}{' '}
               {!category && count > 0 && (
                 <span className="wu-inbox-tab-count">{count > 99 ? '99+' : count}</span>
               )}
             </button>
           </div>
           <IconButton
-            aria-label="Notification preferences"
+            aria-label={i18nText('Notification preferences')}
             aria-expanded={showPreferences}
             aria-controls={id + '-preferences'}
             onClick={() => {
@@ -431,21 +485,23 @@ export function NotificationInbox({
             <section
               id={id + '-preferences'}
               className="wu-inbox-options"
-              aria-label="Notification preferences and filters"
+              aria-label={i18nText('Notification preferences and filters')}
             >
               <fieldset className="wu-inbox-preferences" disabled={preferenceBusy}>
-                <legend>Notify me about</legend>
-                {preferenceBusy && !preferences && <p role="status">Loading preferences…</p>}
+                <legend>{i18nText('Notify me about')}</legend>
+                {preferenceBusy && !preferences && (
+                  <p role="status">{i18nText('Loading preferences…')}</p>
+                )}
                 {preferenceError && (
                   <p role="alert">
-                    {preferenceError}{' '}
+                    {i18nError(preferenceError)}{' '}
                     {!preferences && (
                       <button
                         className="wu-text-button"
                         type="button"
                         onClick={() => void loadPreferences()}
                       >
-                        Retry
+                        {i18nText('Retry')}{' '}
                       </button>
                     )}
                   </p>
@@ -457,14 +513,14 @@ export function NotificationInbox({
                         checked={preferences[key]}
                         onChange={(event) => void savePreference(key, event.currentTarget.checked)}
                       />
-                      {preferenceLabels[key]}
+                      {i18nLabel(preferenceLabels[key])}
                     </label>
                   ))}
               </fieldset>
               <label className="wu-inbox-category">
-                Category
+                {i18nText('Category')}{' '}
                 <Select
-                  aria-label="Notification category"
+                  aria-label={i18nText('Notification category')}
                   value={category}
                   disabled={busy}
                   onChange={(event) => {
@@ -473,7 +529,7 @@ export function NotificationInbox({
                     void refresh(undefined, 1, unreadOnly, value);
                   }}
                 >
-                  <option value="">All categories</option>
+                  <option value="">{i18nText('All categories')}</option>
                   {Object.entries(categoryLabels).map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
@@ -485,7 +541,7 @@ export function NotificationInbox({
           )}
           {!showPreferences && category && (
             <div className="wu-inbox-filter-summary">
-              <span>{categoryLabels[category]}</span>
+              <span>{i18nLabel(categoryLabels[category])}</span>
               <button
                 className="wu-text-button"
                 type="button"
@@ -495,21 +551,21 @@ export function NotificationInbox({
                   void refresh(undefined, 1, unreadOnly, '');
                 }}
               >
-                Clear filter
+                {i18nText('Clear filter')}{' '}
               </button>
             </div>
           )}
           {error && (
             <div className="wu-inbox-feedback" role="alert">
-              {error}{' '}
+              {i18nError(error)}{' '}
               <button className="wu-text-button" type="button" onClick={() => void refresh()}>
-                Try again
+                {i18nText('Try again')}{' '}
               </button>
             </div>
           )}
           {busy && !updates.length && (
             <p className="wu-inbox-feedback" role="status">
-              Loading notifications…
+              {i18nText('Loading notifications…')}{' '}
             </p>
           )}
           {!busy && !error && !visible.length && (
@@ -518,22 +574,24 @@ export function NotificationInbox({
               kind="notifications"
               title={
                 unreadOnly
-                  ? 'You’re all caught up'
+                  ? i18nText('You’re all caught up')
                   : category
-                    ? 'No matching notifications'
-                    : 'No notifications yet'
+                    ? i18nText('No matching notifications')
+                    : i18nText('No notifications yet')
               }
               detail={
                 unreadOnly
-                  ? 'New unread notifications will appear here.'
-                  : 'Workspace updates and invitations will appear here.'
+                  ? i18nText('New unread notifications will appear here.')
+                  : i18nText('Workspace updates and invitations will appear here.')
               }
             />
           )}
           {visible.length > 0 && (
             <ul
               className="wu-inbox-list"
-              aria-label={unreadOnly ? 'Unread notifications' : 'All notifications'}
+              aria-label={
+                unreadOnly ? i18nText('Unread notifications') : i18nText('All notifications')
+              }
             >
               {visible.map((update) => {
                 const isInvitation = update.type === 'WORKSPACE_INVITATION';
@@ -542,15 +600,18 @@ export function NotificationInbox({
                 const visual = notificationVisuals[update.type] ?? {
                   icon: Bell,
                   tone: 'violet',
-                  label: 'Notification',
+                  get label() {
+                    return i18nText('Notification');
+                  },
                 };
+                const displayMessage = language === 'en' ? update.message : visual.label;
                 const content = (
                   <>
-                    <p title={update.message}>{update.message}</p>
+                    <p title={displayMessage}>{displayMessage}</p>
                     <span className="wu-inbox-row-meta">
                       <time
                         dateTime={update.createdAt}
-                        title={new Date(update.createdAt).toLocaleString()}
+                        title={new Date(update.createdAt).toLocaleString(getLocale())}
                       >
                         {relativeTime(update.createdAt)}
                       </time>
@@ -583,8 +644,9 @@ export function NotificationInbox({
                         )}
                         {isInvitation && !isPending && (
                           <p className="wu-inbox-invitation-status">
-                            {invitationLabels[update.invitationStatus ?? 'UNAVAILABLE'] ??
-                              invitationLabels.UNAVAILABLE}
+                            {i18nLabel(
+                              invitationLabels[update.invitationStatus ?? 'UNAVAILABLE'],
+                            ) ?? invitationLabels.UNAVAILABLE}
                           </p>
                         )}
                       </div>
@@ -592,15 +654,15 @@ export function NotificationInbox({
                         <div className="wu-inbox-row-trailing">
                           <IconButton
                             className="wu-inbox-mark-read"
-                            aria-label={'Mark as read: ' + update.message}
-                            title="Mark as read"
+                            aria-label={i18nText('Mark as read:') + ' ' + update.message}
+                            title={i18nText('Mark as read')}
                             disabled={busy}
                             onClick={() => void refresh(update.id)}
                           >
                             <Icon icon={Check} size={15} />
                           </IconButton>
                           <span className="wu-inbox-unread-dot">
-                            <span className="wu-visually-hidden">Unread</span>
+                            <span className="wu-visually-hidden">{i18nText('Unread')}</span>
                           </span>
                         </div>
                       )}
@@ -612,14 +674,14 @@ export function NotificationInbox({
                           disabled={busy}
                           onClick={() => void respond(update, 'accept')}
                         >
-                          Accept
+                          {i18nText('Accept')}{' '}
                         </Button>
                         <Button
                           variant="secondary"
                           disabled={busy}
                           onClick={() => void respond(update, 'reject')}
                         >
-                          Decline
+                          {i18nText('Decline')}{' '}
                         </Button>
                       </div>
                     )}
@@ -637,7 +699,7 @@ export function NotificationInbox({
               disabled={busy}
               onClick={() => void refresh(undefined, page + 1)}
             >
-              {busy ? 'Loading…' : 'Load more notifications'}
+              {busy ? i18nText('Loading…') : i18nText('Load more notifications')}
             </button>
           </footer>
         )}

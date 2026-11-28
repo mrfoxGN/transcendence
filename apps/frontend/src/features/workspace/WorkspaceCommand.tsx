@@ -1,7 +1,8 @@
+import { i18nLabel, i18nText } from '../../shared/i18n/ui';
+import { IconButton } from '../../shared/ui';
 import { Command } from 'cmdk';
 import { ArrowRight, ListTodo, Search, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { IconButton } from '../../shared/ui';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import type { PageKey, Task } from './types';
 import './workspace-command.css';
@@ -68,7 +69,7 @@ export function WorkspaceCommand({
       >
         <Search size={16} aria-hidden="true" />
         <span>{t('searchWorkspace')}</span>
-        <kbd aria-hidden="true">{isApple ? '⌘ K' : 'Ctrl K'}</kbd>
+        <kbd aria-hidden="true">{isApple ? i18nText('⌘ K') : i18nText('Ctrl K')}</kbd>
       </button>
       <dialog
         ref={dialog}
@@ -107,7 +108,7 @@ export function WorkspaceCommand({
                   onSelect={() => select(() => onNavigate(key))}
                 >
                   <Icon size={17} aria-hidden="true" />
-                  <span>{label}</span>
+                  <span>{i18nLabel(label)}</span>
                   <ArrowRight size={14} aria-hidden="true" />
                 </Command.Item>
               ))}
@@ -132,10 +133,10 @@ export function WorkspaceCommand({
               <kbd>↑</kbd> <kbd>↓</kbd> {t('navigate')}
             </span>
             <span>
-              <kbd>Enter</kbd> {t('open')}
+              <kbd>{i18nText('Enter')}</kbd> {t('open')}
             </span>
             <span>
-              <kbd>Esc</kbd> {t('close')}
+              <kbd>{i18nText('Esc')}</kbd> {t('close')}
             </span>
           </div>
         </Command>

@@ -1,3 +1,5 @@
+import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import type { CSSProperties } from 'react';
 import { ChartTooltipSurface } from '../../../shared/charts/ChartTooltipSurface';
 import { IllustratedEmptyState } from '../../../shared/illustrations/EmptyIllustration';
@@ -26,17 +28,19 @@ const detail = (slice: Slice, total: number) =>
   `${slice.tasks.length} ${slice.tasks.length === 1 ? 'task' : 'tasks'} · ${total ? Math.round((slice.tasks.length / total) * 100) : 0}%`;
 
 function EmptyChart() {
+  useLanguage();
   return (
     <IllustratedEmptyState
       compact
       kind="analytics"
-      title="No tasks to show"
-      detail="Tasks will appear here as your workspace grows."
+      title={i18nText('No tasks to show')}
+      detail={i18nText('Tasks will appear here as your workspace grows.')}
     />
   );
 }
 
 function Legend({ slices, onOpen }: { slices: Slice[]; onOpen: Open }) {
+  useLanguage();
   const total = slices.reduce((sum, slice) => sum + slice.tasks.length, 0);
   return (
     <ChartTooltipSurface>
@@ -47,13 +51,13 @@ function Legend({ slices, onOpen }: { slices: Slice[]; onOpen: Open }) {
               type="button"
               style={paint(slice.color)}
               disabled={!slice.tasks.length}
-              data-chart-label={slice.label}
+              data-chart-label={i18nLabel(slice.label)}
               data-chart-detail={detail(slice, total)}
-              aria-label={`${slice.label}: ${detail(slice, total)}`}
+              aria-label={`${i18nLabel(slice.label)}: ${detail(slice, total)}`}
               onClick={() => onOpen(slice.label, slice.tasks)}
             >
               <i aria-hidden="true" />
-              <span>{slice.label}</span>
+              <span>{i18nLabel(slice.label)}</span>
               <strong>{slice.tasks.length}</strong>
             </button>
           </li>
@@ -78,13 +82,14 @@ function Donut({
   caption: string;
   onOpen: Open;
 }) {
+  useLanguage();
   const total = slices.reduce((sum, slice) => sum + slice.tasks.length, 0);
   let offset = 0;
   return (
     <Panel className="wu-content-panel wu-snapshot-card">
       <div className="wu-snapshot-heading">
-        <h3>{title}</h3>
-        <p>{description}</p>
+        <h3>{i18nLabel(title)}</h3>
+        <p>{i18nLabel(description)}</p>
       </div>
       {!total ? (
         <EmptyChart />
@@ -118,7 +123,7 @@ function Donut({
             </svg>
             <div className="wu-snapshot-center">
               <strong>{value}</strong>
-              <span>{caption}</span>
+              <span>{i18nLabel(caption)}</span>
             </div>
           </div>
           <Legend slices={slices} onOpen={onOpen} />
@@ -139,12 +144,13 @@ function GroupedBars({
   groups: Group[];
   onOpen: Open;
 }) {
+  useLanguage();
   const max = Math.max(1, ...groups.map((group) => group.tasks.length));
   return (
     <Panel className="wu-content-panel wu-snapshot-card">
       <div className="wu-snapshot-heading">
-        <h3>{title}</h3>
-        <p>{description}</p>
+        <h3>{i18nLabel(title)}</h3>
+        <p>{i18nLabel(description)}</p>
       </div>
       {!groups.length ? (
         <EmptyChart />
@@ -158,9 +164,12 @@ function GroupedBars({
                     className="wu-snapshot-group-label"
                     type="button"
                     onClick={() => onOpen(group.label, group.tasks)}
-                    aria-label={`${group.label}: ${group.tasks.length} tasks`}
+                    aria-label={i18nText('{v0}: {v1} tasks', {
+                      v0: i18nLabel(group.label),
+                      v1: group.tasks.length,
+                    })}
                   >
-                    <span>{group.label}</span>
+                    <span>{i18nLabel(group.label)}</span>
                     <strong>{group.tasks.length}</strong>
                   </button>
                   <div className="wu-snapshot-bar-track">
@@ -179,10 +188,16 @@ function GroupedBars({
                               ...paint(stageColors[index]),
                               width: `${(matching.length / group.tasks.length) * 100}%`,
                             }}
-                            data-chart-label={`${group.label} · ${stage}`}
-                            data-chart-detail={`${matching.length} tasks`}
-                            aria-label={`${group.label}, ${stage}: ${matching.length} tasks`}
-                            onClick={() => onOpen(`${group.label} · ${stage}`, matching)}
+                            data-chart-label={`${i18nLabel(group.label)} · ${i18nLabel(stage)}`}
+                            data-chart-detail={i18nText('{v0} tasks', { v0: matching.length })}
+                            aria-label={i18nText('{v0}, {v1}: {v2} tasks', {
+                              v0: i18nLabel(group.label),
+                              v1: i18nLabel(stage),
+                              v2: matching.length,
+                            })}
+                            onClick={() =>
+                              onOpen(`${i18nLabel(group.label)} · ${i18nLabel(stage)}`, matching)
+                            }
                           />
                         );
                       })}
@@ -200,7 +215,7 @@ function GroupedBars({
               .map((stage) => (
                 <li key={stage} style={paint(stageColors[stages.indexOf(stage)])}>
                   <i aria-hidden="true" />
-                  {stage}
+                  {i18nLabel(stage)}
                 </li>
               ))}
           </ul>
@@ -227,6 +242,7 @@ export function AnalyticsSnapshotCharts({
   projectError: boolean;
   retryProjects: () => void;
 }) {
+  useLanguage();
   const eligible = tasks.filter((task) => task.status !== 'Cancelled');
   const done = eligible.filter((task) => task.status === 'Done');
   const open = tasks.filter(isOpenTask);
@@ -242,26 +258,40 @@ export function AnalyticsSnapshotCharts({
   }));
   const other = open.filter((task) => !['Urgent', 'High', 'Medium', 'Low'].includes(task.priority));
   if (other.length)
-    priorities.push({ label: 'Unspecified', color: 'var(--chart-todo)', tasks: other });
+    priorities.push({
+      get label() {
+        return i18nText('Unspecified');
+      },
+      color: 'var(--chart-todo)',
+      tasks: other,
+    });
   const end = addCalendarDays(today, 7);
   const due: Slice[] = [
     {
-      label: 'Overdue',
+      get label() {
+        return i18nText('Overdue');
+      },
       color: 'var(--wu-red)',
       tasks: open.filter((task) => task.dueDate && task.dueDate < today),
     },
     {
-      label: 'Next 7 days',
+      get label() {
+        return i18nText('Next 7 days');
+      },
       color: 'var(--chart-category-violet)',
       tasks: open.filter((task) => task.dueDate && task.dueDate >= today && task.dueDate < end),
     },
     {
-      label: 'Later',
+      get label() {
+        return i18nText('Later');
+      },
       color: 'var(--chart-category-blue)',
       tasks: open.filter((task) => task.dueDate && task.dueDate >= end),
     },
     {
-      label: 'No due date',
+      get label() {
+        return i18nText('No due date');
+      },
       color: 'var(--chart-todo)',
       tasks: open.filter((task) => !task.dueDate),
     },
@@ -281,7 +311,13 @@ export function AnalyticsSnapshotCharts({
     .filter((group) => group.tasks.length);
   const ungrouped = tasks.filter((task) => !linked.has(task.id));
   if (ungrouped.length)
-    projectGroups.push({ id: 'ungrouped', label: 'No project', tasks: ungrouped });
+    projectGroups.push({
+      id: 'ungrouped',
+      get label() {
+        return i18nText('No project');
+      },
+      tasks: ungrouped,
+    });
   const assignments = new Map<string, Group>();
   for (const task of open) {
     const id = task.assigneeId || 'unassigned';
@@ -302,32 +338,40 @@ export function AnalyticsSnapshotCharts({
   return (
     <div className="wu-analytics-current-charts">
       <Donut
-        title="Task completion"
-        description="Current tasks · cancelled work excluded"
+        title={i18nText('Task completion')}
+        description={i18nText('Current tasks · cancelled work excluded')}
         slices={[
-          { label: 'Completed', color: 'var(--chart-category-violet)', tasks: done },
           {
-            label: 'Remaining',
+            get label() {
+              return i18nText('Completed');
+            },
+            color: 'var(--chart-category-violet)',
+            tasks: done,
+          },
+          {
+            get label() {
+              return i18nText('Remaining');
+            },
             color: 'var(--chart-category-blue)',
             tasks: eligible.filter(isOpenTask),
           },
         ]}
         value={`${eligible.length ? Math.round((done.length / eligible.length) * 100) : 0}%`}
-        caption="completed"
+        caption={i18nText('completed')}
         onOpen={onOpen}
       />
       <Donut
-        title="Priority breakdown"
-        description="Priority of unfinished tasks"
+        title={i18nText('Priority breakdown')}
+        description={i18nText('Priority of unfinished tasks')}
         slices={priorities}
         value={String(open.length)}
-        caption="open tasks"
+        caption={i18nText('open tasks')}
         onOpen={onOpen}
       />
       <Panel className="wu-content-panel wu-snapshot-card wu-snapshot-wide">
         <div className="wu-snapshot-heading">
-          <h3>Due-date health</h3>
-          <p>Unfinished tasks · dates use the workspace time zone</p>
+          <h3>{i18nText('Due-date health')}</h3>
+          <p>{i18nText('Unfinished tasks · dates use the workspace time zone')}</p>
         </div>
         {!open.length ? (
           <EmptyChart />
@@ -342,9 +386,9 @@ export function AnalyticsSnapshotCharts({
                       key={slice.label}
                       type="button"
                       style={{ ...paint(slice.color), flex: slice.tasks.length }}
-                      data-chart-label={slice.label}
+                      data-chart-label={i18nLabel(slice.label)}
                       data-chart-detail={detail(slice, open.length)}
-                      aria-label={`${slice.label}: ${detail(slice, open.length)}`}
+                      aria-label={`${i18nLabel(slice.label)}: ${detail(slice, open.length)}`}
                       onClick={() => onOpen(slice.label, slice.tasks)}
                     />
                   ))}
@@ -357,30 +401,30 @@ export function AnalyticsSnapshotCharts({
       {projectError || !projects ? (
         <Panel className="wu-content-panel wu-snapshot-card">
           <div className="wu-snapshot-heading">
-            <h3>Tasks by project</h3>
+            <h3>{i18nText('Tasks by project')}</h3>
           </div>
           {projectError ? (
             <p role="alert">
-              Could not load project assignments.{' '}
+              {i18nText('Could not load project assignments.')}{' '}
               <button type="button" className="wu-text-button" onClick={retryProjects}>
-                Try again
+                {i18nText('Try again')}{' '}
               </button>
             </p>
           ) : (
-            <p role="status">Loading project assignments…</p>
+            <p role="status">{i18nText('Loading project assignments…')}</p>
           )}
         </Panel>
       ) : (
         <GroupedBars
-          title="Tasks by project"
-          description="Current tasks by stage · includes work without a project"
+          title={i18nText('Tasks by project')}
+          description={i18nText('Current tasks by stage · includes work without a project')}
           groups={projectGroups.sort(order)}
           onOpen={onOpen}
         />
       )}
       <GroupedBars
-        title="Workload by member"
-        description="Open task counts, not effort estimates"
+        title={i18nText('Workload by member')}
+        description={i18nText('Open task counts, not effort estimates')}
         groups={[...assignments.values()].sort(order)}
         onOpen={onOpen}
       />

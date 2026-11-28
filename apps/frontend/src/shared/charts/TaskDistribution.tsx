@@ -1,3 +1,5 @@
+import { i18nText, i18nLabel } from '../i18n/ui';
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useId } from 'react';
 import type { Task } from '../../features/workspace/types';
 import { IllustratedEmptyState } from '../illustrations/EmptyIllustration';
@@ -9,6 +11,7 @@ export function TaskDistribution({
   tasks: Task[];
   onOpenBoard: () => void;
 }) {
+  useLanguage();
   const id = useId();
   const labels = ['To do', 'Ready', 'In progress', 'Review', 'Done'];
   const counts = labels.map((s) => tasks.filter((t) => t.status === s).length);
@@ -17,24 +20,24 @@ export function TaskDistribution({
     <section className="wu-panel devup-distribution">
       <div className="wu-panel-heading">
         <div>
-          <h2>Work by stage</h2>
-          <p>Where your team’s tasks stand today</p>
+          <h2>{i18nText('Work by stage')}</h2>
+          <p>{i18nText('Where your team’s tasks stand today')}</p>
         </div>
         <button className="wu-text-button" onClick={onOpenBoard}>
-          View board
+          {i18nText('View board')}{' '}
         </button>
       </div>
       {!tasks.length ? (
         <IllustratedEmptyState
           compact
           kind="analytics"
-          title="Your progress will appear here"
-          detail="Create a task to start seeing the shape of your work."
+          title={i18nText('Your progress will appear here')}
+          detail={i18nText('Create a task to start seeing the shape of your work.')}
         />
       ) : (
         <ChartTooltipSurface>
           <svg viewBox="0 0 620 230" role="img" aria-labelledby={id}>
-            <desc id={id}>{labels.map((s, i) => s + ': ' + counts[i]).join(', ')}</desc>
+            <desc id={id}>{labels.map((s, i) => i18nLabel(s) + ': ' + counts[i]).join(', ')}</desc>
             {[0, 1, 2].map((n) => (
               <line
                 key={n}
@@ -51,8 +54,8 @@ export function TaskDistribution({
                 key={name}
                 tabIndex={0}
                 role="img"
-                aria-label={name + ': ' + counts[i] + ' tasks'}
-                data-chart-label={name}
+                aria-label={i18nLabel(name) + ': ' + counts[i] + ' ' + i18nText('tasks')}
+                data-chart-label={i18nLabel(name)}
                 data-chart-detail={counts[i] + ' ' + (counts[i] === 1 ? 'task' : 'tasks')}
               >
                 <rect
@@ -72,16 +75,7 @@ export function TaskDistribution({
                   {counts[i]}
                 </text>
                 <text x={72 + i * 114} y="207" textAnchor="middle">
-                  {name === 'In progress' ? (
-                    <>
-                      <tspan x={72 + i * 114}>In</tspan>
-                      <tspan x={72 + i * 114} dy="20">
-                        progress
-                      </tspan>
-                    </>
-                  ) : (
-                    name
-                  )}
+                  {i18nLabel(name)}
                 </text>
               </g>
             ))}

@@ -1,3 +1,5 @@
+import { i18nLabel, i18nText } from '../../shared/i18n/ui';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { useInView, useReducedMotion } from 'framer-motion';
 import { FileCode, GitBranch, GitCommitHorizontal, Github, Minus, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -8,58 +10,102 @@ import { sampleProject, sampleRepository } from './sampleData';
 
 const questions = [
   {
-    question: 'Can I connect a private repository?',
-    answer:
-      'DevUP currently supports eligible public GitHub repositories. A workspace owner can connect one repository per workspace. The browser handoff for first-time setup is still in development.',
+    get question() {
+      return i18nText('Can I connect a private repository?');
+    },
+    get answer() {
+      return i18nText(
+        'DevUP currently supports eligible public GitHub repositories. A workspace owner can connect one repository per workspace. The browser handoff for first-time setup is still in development.',
+      );
+    },
   },
   {
-    question: 'How do commits refresh?',
-    answer:
-      'Workspace members can refresh recent commits manually. DevUP stores those commits so members can browse them from the workspace.',
+    get question() {
+      return i18nText('How do commits refresh?');
+    },
+    get answer() {
+      return i18nText(
+        'Workspace members can refresh recent commits manually. DevUP stores those commits so members can browse them from the workspace.',
+      );
+    },
   },
   {
-    question: 'Can I see file diffs in DevUP?',
-    answer:
-      'DevUP shows commit details. Open the commit on GitHub to view its changed files and line-by-line diff.',
+    get question() {
+      return i18nText('Can I see file diffs in DevUP?');
+    },
+    get answer() {
+      return i18nText(
+        'DevUP shows commit details. Open the commit on GitHub to view its changed files and line-by-line diff.',
+      );
+    },
   },
   {
-    question: 'How does the work-in-progress limit work?',
-    answer:
-      'The board counts tasks in In Progress and Review. When the workspace reaches its limit, the team needs to finish active work before starting another ready task.',
+    get question() {
+      return i18nText('How does the work-in-progress limit work?');
+    },
+    get answer() {
+      return i18nText(
+        'The board counts tasks in In Progress and Review. When the workspace reaches its limit, the team needs to finish active work before starting another ready task.',
+      );
+    },
   },
   {
-    question: 'Are direct messages separate from team chat?',
-    answer:
-      'Yes. Direct messages are separate from workspace chat, so you can continue a private conversation while switching between workspaces.',
+    get question() {
+      return i18nText('Are direct messages separate from team chat?');
+    },
+    get answer() {
+      return i18nText(
+        'Yes. Direct messages are separate from workspace chat, so you can continue a private conversation while switching between workspaces.',
+      );
+    },
   },
 ];
 
 const steps = [
   {
-    label: 'Repository',
+    get label() {
+      return i18nText('Repository');
+    },
     title: 'Bring your code into DevUP.',
-    description:
-      'Connect a public GitHub repository to see its default branch and when it last synced.',
+    get description() {
+      return i18nText(
+        'Connect a public GitHub repository to see its default branch and when it last synced.',
+      );
+    },
   },
   {
-    label: 'Branches',
+    get label() {
+      return i18nText('Branches');
+    },
     title: 'See where work is happening.',
-    description: 'Browse branch names and head commits, with a badge for protected branches.',
+    get description() {
+      return i18nText('Browse branch names and head commits, with a badge for protected branches.');
+    },
   },
   {
-    label: 'Commits',
+    get label() {
+      return i18nText('Commits');
+    },
     title: 'Follow the work into code.',
-    description: 'Open a commit to see who authored it, who committed it, and when.',
+    get description() {
+      return i18nText('Open a commit to see who authored it, who committed it, and when.');
+    },
   },
   {
-    label: 'Code changes',
+    get label() {
+      return i18nText('Code changes');
+    },
     title: 'See what changed in each file.',
-    description:
-      'This concept preview shows how a file diff could display added and removed lines.',
+    get description() {
+      return i18nText(
+        'This concept preview shows how a file diff could display added and removed lines.',
+      );
+    },
   },
 ];
 
 export function LandingDetails() {
+  useLanguage();
   const [step, setStep] = useState(0);
   const [run, setRun] = useState(0);
   const [pageVisible, setPageVisible] = useState(!document.hidden);
@@ -86,34 +132,36 @@ export function LandingDetails() {
       </h4>
       <dl>
         <div data-demo-motion="repository">
-          <dt>Visibility</dt>
-          <dd>Public</dd>
+          <dt>{i18nText('Visibility')}</dt>
+          <dd>{i18nText('Public')}</dd>
         </div>
         <div data-demo-motion="repository">
-          <dt>Default branch</dt>
+          <dt>{i18nText('Default branch')}</dt>
           <dd>
             <code>{sampleRepository.branches[0]}</code>
           </dd>
         </div>
         <div data-demo-target>
-          <dt>Last sync</dt>
+          <dt>{i18nText('Last sync')}</dt>
           <dd>
             <small className="github-sync" data-demo-motion="sync">
-              <span aria-hidden="true" /> Synced
+              <span aria-hidden="true" /> {i18nText('Synced')}{' '}
             </small>{' '}
-            2 minutes ago
+            {i18nText('2 minutes ago')}{' '}
           </dd>
         </div>
       </dl>
     </div>,
     <div className="github-panel">
       <h4>
-        <GitBranch size={19} aria-hidden="true" /> Branches{' '}
-        <small>{sampleRepository.branches.length} branches</small>
+        <GitBranch size={19} aria-hidden="true" /> {i18nText('Branches')}{' '}
+        <small>
+          {sampleRepository.branches.length} {i18nText('branches')}
+        </small>
       </h4>
       <div className="github-panel-labels">
-        <span>Branch</span>
-        <span>Head commit</span>
+        <span>{i18nText('Branch')}</span>
+        <span>{i18nText('Head commit')}</span>
       </div>
       <dl>
         {sampleRepository.branches.map((branch, index) => (
@@ -124,7 +172,7 @@ export function LandingDetails() {
           >
             <dt>
               <code>{branch}</code>
-              {index === 0 && <small data-demo-motion="protected">Protected</small>}
+              {index === 0 && <small data-demo-motion="protected">{i18nText('Protected')}</small>}
             </dt>
             <dd>
               <code>{sampleRepository.commits[index].sha}</code>
@@ -139,7 +187,7 @@ export function LandingDetails() {
         <small>{sampleProject.taskId}</small>
       </h4>
       <div className="github-commit-layout">
-        <ul className="github-commit-list" aria-label="Sample recent commits">
+        <ul className="github-commit-list" aria-label={i18nText('Sample recent commits')}>
           {[...sampleRepository.commits].reverse().map((commit, index) => (
             <li
               key={commit.sha}
@@ -154,19 +202,19 @@ export function LandingDetails() {
         </ul>
         <dl className="github-demo-result">
           <div data-demo-motion="metadata">
-            <dt>Author</dt>
-            <dd>Alex Morgan</dd>
+            <dt>{i18nText('Author')}</dt>
+            <dd>{i18nText('Alex Morgan')}</dd>
           </div>
           <div data-demo-motion="metadata">
-            <dt>Committer</dt>
-            <dd>Jamie Chen</dd>
+            <dt>{i18nText('Committer')}</dt>
+            <dd>{i18nText('Jamie Chen')}</dd>
           </div>
           <div data-demo-motion="metadata">
-            <dt>Committed</dt>
-            <dd>Apr 12, 10:24</dd>
+            <dt>{i18nText('Committed')}</dt>
+            <dd>{i18nText('Apr 12, 10:24')}</dd>
           </div>
           <div data-demo-motion="metadata">
-            <dt>SHA</dt>
+            <dt>{i18nText('SHA')}</dt>
             <dd>
               <code>{sampleRepository.commits[2].sha}</code>
             </dd>
@@ -176,25 +224,30 @@ export function LandingDetails() {
     </div>,
     <div className="github-panel">
       <h4>
-        <FileCode size={19} aria-hidden="true" /> Changed files <small>Concept preview</small>
+        <FileCode size={19} aria-hidden="true" /> {i18nText('Changed files')}{' '}
+        <small>{i18nText('Concept preview')}</small>
       </h4>
       <div className="github-code-layout">
         <ul className="github-files">
           <li className="github-selected" data-demo-motion="file" data-demo-target>
-            <code>src/pages/Login.tsx</code>
+            <code>{i18nText('src/pages/Login.tsx')}</code>
           </li>
           <li>
-            <code>src/styles/auth.css</code>
+            <code>{i18nText('src/styles/auth.css')}</code>
           </li>
         </ul>
         <div className="github-code-preview github-demo-result">
           <div className="github-code-header">
-            <code>Login.tsx</code>
+            <code>{i18nText('Login.tsx')}</code>
             <span>
               <b>+2</b> <b>−1</b>
             </span>
           </div>
-          <pre className="github-diff" tabIndex={0} aria-label="Example diff for Login.tsx">
+          <pre
+            className="github-diff"
+            tabIndex={0}
+            aria-label={i18nText('Example diff for Login.tsx')}
+          >
             <code>
               <span className="github-diff-removed" data-demo-motion="line">
                 19 - {'<input type="email" />'}
@@ -215,15 +268,15 @@ export function LandingDetails() {
     <>
       <section className="github-showcase section-wrap" id="github" aria-labelledby="github-title">
         <header className="github-showcase-heading">
-          <h2 id="github-title">Keep your code in view.</h2>
-          <p>Browse branches and commits alongside the work that led to them.</p>
+          <h2 id="github-title">{i18nText('Keep your code in view.')}</h2>
+          <p>{i18nText('Browse branches and commits alongside the work that led to them.')}</p>
         </header>
         <div className="github-demo-controls">
           <div
             className="github-stepper"
             data-playing={playing}
             role="group"
-            aria-label="GitHub walkthrough steps"
+            aria-label={i18nText('GitHub walkthrough steps')}
           >
             {steps.map(({ label }, index) => (
               <button
@@ -249,7 +302,7 @@ export function LandingDetails() {
                     }
                   />
                 </svg>
-                {label}
+                {i18nLabel(label)}
               </button>
             ))}
           </div>
@@ -270,10 +323,10 @@ export function LandingDetails() {
                 inert={index !== step}
               >
                 <span className="github-feature-label">
-                  <Github size={18} aria-hidden="true" /> {label}
+                  <Github size={18} aria-hidden="true" /> {i18nLabel(label)}
                 </span>
                 <AnimatedHeading key={index === step ? run : label} as="h3" lines={[title]} />
-                <p>{description}</p>
+                <p>{i18nLabel(description)}</p>
               </div>
             ))}
           </div>
@@ -283,7 +336,7 @@ export function LandingDetails() {
               return (
                 <div
                   className="github-feature-demo"
-                  key={active ? `${label}-${run}` : label}
+                  key={active ? `${i18nLabel(label)}-${run}` : label}
                   data-active={active}
                   inert={!active}
                 >
@@ -293,8 +346,8 @@ export function LandingDetails() {
                       <i />
                       <i />
                     </span>
-                    <span>DevUP / GitHub</span>
-                    <small>Sample data</small>
+                    <span>{i18nText('DevUP / GitHub')}</span>
+                    <small>{i18nText('Sample data')}</small>
                   </div>
                   {panels[index]}
                 </div>
@@ -306,18 +359,18 @@ export function LandingDetails() {
       <LandingReviews />
       <section className="faq section-wrap" aria-labelledby="faq-title">
         <div className="section-intro">
-          <h2 id="faq-title">Questions about DevUP</h2>
-          <p>A few details about your workspace and GitHub setup.</p>
+          <h2 id="faq-title">{i18nText('Questions about DevUP')}</h2>
+          <p>{i18nText('A few details about your workspace and GitHub setup.')}</p>
         </div>
         <div className="faq-list">
           {questions.map(({ question, answer }, index) => (
             <details key={question} name="devup-faq" open={index === 0}>
               <summary>
-                {question}
+                {i18nLabel(question)}
                 <Plus className="faq-plus" size={20} aria-hidden="true" />
                 <Minus className="faq-minus" size={20} aria-hidden="true" />
               </summary>
-              <p>{answer}</p>
+              <p>{i18nLabel(answer)}</p>
             </details>
           ))}
         </div>
