@@ -10,10 +10,10 @@ import {
 import { dictionaries, type TranslationKey } from './messages';
 export type Language = keyof typeof dictionaries;
 const storageKey = 'devup.language';
-const locales = { en: 'en-GB', fr: 'fr-FR' };
-export const languageNames = { en: 'English', fr: 'Français' };
+const locales = { en: 'en-GB', fr: 'fr-FR', es: 'es-ES' };
+export const languageNames = { en: 'English', fr: 'Français', es: 'Español' };
 export function isLanguage(value: unknown): value is Language {
-  return value === 'en' || value === 'fr';
+  return value === 'en' || value === 'fr' || value === 'es';
 }
 function initialLanguage(): Language {
   try {

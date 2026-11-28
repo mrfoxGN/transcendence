@@ -55,15 +55,47 @@ await page.route('**/api/**', async (route) => {
 });
 await fs.mkdir('/tmp/devup-entry-artifacts', { recursive: true });
 try {
-  if (process.env.ENTRY_FR_ONLY === '1') {
-    await page.addInitScript(() => localStorage.setItem('devup.language', 'fr'));
+  if (process.env.ENTRY_FR_ONLY === '1' || process.env.ENTRY_LANGUAGE === 'es') {
+    const entryLanguage = process.env.ENTRY_LANGUAGE === 'es' ? 'es' : 'fr';
+    const spanish = {
+      'Bon retour': 'Te damos la bienvenida',
+      'Rejoignez DevUP': 'Únete a DevUP',
+      'Réinitialisez votre mot de passe': 'Restablece tu contraseña',
+      'Vérifiez votre adresse e-mail': 'Verifica tu correo electrónico',
+      'Choisissez votre avatar': 'Elige tu avatar',
+      'Se connecter': 'Iniciar sesión',
+      'Saisissez une adresse e-mail valide.': 'Introduce una dirección de correo válida.',
+      'Vérifiez votre connexion': 'Verifica tu inicio de sesión',
+      'Chiffre 1 sur 6': 'Dígito 1 de 6',
+      'Code de vérification incorrect ou expiré':
+        'El código de verificación es incorrecto o ha caducado',
+      'Créer un compte': 'Crear cuenta',
+      'Compte créé !': '¡Cuenta creada!',
+      'Utiliser votre propre image': 'Usar tu propia imagen',
+      'URL de l’image': 'URL de la imagen',
+      'Enregistrer et continuer': 'Guardar y continuar',
+      'Saisissez une URL d’image en HTTPS.': 'Introduce una URL de imagen HTTPS.',
+      'Portrait 2': 'Retrato 2',
+      'Vérifier l’adresse e-mail': 'Verificar correo electrónico',
+      'Code de vérification incorrect ou expiré. Réessayez.':
+        'El código de verificación es incorrecto o ha caducado. Inténtalo de nuevo.',
+      Langue: 'Idioma',
+      'Adresse e-mail du compte': 'Correo electrónico de la cuenta',
+      'Envoyer le code de récupération': 'Enviar código de recuperación',
+      'Créez un nouveau mot de passe': 'Crea una nueva contraseña',
+      'Les mots de passe ne correspondent pas': 'Las contraseñas no coinciden',
+      'Mettre à jour le mot de passe': 'Actualizar contraseña',
+      'Réinitialisation terminée': 'Contraseña restablecida',
+    };
+    const copy = (value) => (entryLanguage === 'es' ? (spanish[value] ?? value) : value);
+    await page.addInitScript((code) => localStorage.setItem('devup.language', code), entryLanguage);
     const headings = {
-      '/login': 'Bon retour',
-      '/register': 'Rejoignez DevUP',
-      '/forgot-password': 'Réinitialisez votre mot de passe',
-      '/verify-email': 'Vérifiez votre adresse e-mail',
-      '/onboarding': 'Choisissez votre avatar',
-      '/onboarding/email': 'Vérifiez votre adresse e-mail',
+      '/login': copy('Bon retour'),
+      '/register': copy('Rejoignez DevUP'),
+      '/forgot-password': copy('Réinitialisez votre mot de passe'),
+      '/verify-email': copy('Vérifiez votre adresse e-mail'),
+      '/onboarding': copy('Choisissez votre avatar'),
+      '/onboarding/email': copy('Vérifiez votre adresse e-mail'),
     };
     for (const width of [1440, 390, 320])
       for (const mode of ['light', 'dark']) {
@@ -73,8 +105,8 @@ try {
           await page.goto(appUrl + route);
           await page.getByRole('heading', { name: heading, exact: true }).waitFor();
           await page.locator('.entry-experience[data-theme=' + mode + ']').waitFor();
-          assert.equal(await page.evaluate(() => document.documentElement.lang), 'fr');
-          assert.equal(await page.locator('.entry-experience').getAttribute('lang'), 'fr');
+          assert.equal(await page.evaluate(() => document.documentElement.lang), entryLanguage);
+          assert.equal(await page.locator('.entry-experience').getAttribute('lang'), entryLanguage);
           assert.ok(
             await page.evaluate(
               () =>
@@ -84,7 +116,7 @@ try {
             route + ' French fits viewport',
           );
           await page.screenshot({
-            path: `/tmp/devup-entry-artifacts/fr-${route.slice(1).replaceAll('/', '-')}-${mode}-${width}.png`,
+            path: `/tmp/devup-entry-artifacts/${entryLanguage}-${route.slice(1).replaceAll('/', '-')}-${mode}-${width}.png`,
             fullPage: true,
           });
         }
@@ -92,18 +124,20 @@ try {
     await page.goto(appUrl + '/login');
     await page.locator('#auth-email').fill('not-an-email');
     await page.locator('#auth-password').fill('correct-password');
-    await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
+    await page.getByRole('button', { name: copy('Se connecter'), exact: true }).click();
     assert.equal(
       await page.locator('#auth-email').evaluate((el) => el.validationMessage),
-      'Saisissez une adresse e-mail valide.',
+      copy('Saisissez une adresse e-mail valide.'),
     );
     await page.locator('#auth-email').fill('alex@example.test');
-    await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
-    await page.getByRole('heading', { name: 'Vérifiez votre connexion', exact: true }).waitFor();
-    await page.getByRole('textbox', { name: 'Chiffre 1 sur 6', exact: true }).fill('123456');
+    await page.getByRole('button', { name: copy('Se connecter'), exact: true }).click();
+    await page
+      .getByRole('heading', { name: copy('Vérifiez votre connexion'), exact: true })
+      .waitFor();
+    await page.getByRole('textbox', { name: copy('Chiffre 1 sur 6'), exact: true }).fill('123456');
     await page
       .getByRole('alert')
-      .filter({ hasText: 'Code de vérification incorrect ou expiré' })
+      .filter({ hasText: copy('Code de vérification incorrect ou expiré') })
       .waitFor();
     assert.deepEqual(writes.find((x) => x.path === 'auth/login/2fa').body, {
       twoFactorToken: 'challenge-token',
@@ -113,32 +147,39 @@ try {
     await page.locator('#auth-username').fill('alexdev');
     await page.locator('#auth-email').fill('alex@example.test');
     await page.locator('#auth-password').fill('correct-password');
-    await page.getByRole('button', { name: 'Créer un compte', exact: true }).click();
-    await page.getByRole('heading', { name: 'Compte créé !', exact: true }).first().waitFor();
-    await page.goto(appUrl + '/onboarding');
-    await page.getByRole('button', { name: 'Utiliser votre propre image', exact: true }).click();
+    await page.getByRole('button', { name: copy('Créer un compte'), exact: true }).click();
     await page
-      .getByRole('textbox', { name: 'URL de l’image', exact: true })
+      .getByRole('heading', { name: copy('Compte créé !'), exact: true })
+      .first()
+      .waitFor();
+    await page.goto(appUrl + '/onboarding');
+    await page
+      .getByRole('button', { name: copy('Utiliser votre propre image'), exact: true })
+      .click();
+    await page
+      .getByRole('textbox', { name: copy('URL de l’image'), exact: true })
       .fill('http://example.test/avatar.png');
-    await page.getByRole('button', { name: 'Enregistrer et continuer', exact: true }).click();
+    await page.getByRole('button', { name: copy('Enregistrer et continuer'), exact: true }).click();
     await page
       .getByRole('alert')
-      .filter({ hasText: 'Saisissez une URL d’image en HTTPS.' })
+      .filter({ hasText: copy('Saisissez une URL d’image en HTTPS.') })
       .waitFor();
-    await page.getByRole('button', { name: 'Portrait 2', exact: true }).click();
-    await page.getByRole('button', { name: 'Enregistrer et continuer', exact: true }).click();
+    await page.getByRole('button', { name: copy('Portrait 2'), exact: true }).click();
+    await page.getByRole('button', { name: copy('Enregistrer et continuer'), exact: true }).click();
     await page.waitForURL('**/onboarding/email**');
     assert.ok(
       writes.some((x) => x.path === 'users/' + uid && x.body.avatarUrl === '/team/chat.jpg'),
     );
     await page.goto(appUrl + '/verify-email');
-    await page.getByRole('textbox', { name: 'Chiffre 1 sur 6', exact: true }).fill('123456');
-    await page.getByRole('button', { name: 'Vérifier l’adresse e-mail', exact: true }).click();
+    await page.getByRole('textbox', { name: copy('Chiffre 1 sur 6'), exact: true }).fill('123456');
+    await page
+      .getByRole('button', { name: copy('Vérifier l’adresse e-mail'), exact: true })
+      .click();
     await page
       .getByRole('alert')
-      .filter({ hasText: 'Code de vérification incorrect ou expiré. Réessayez.' })
+      .filter({ hasText: copy('Code de vérification incorrect ou expiré. Réessayez.') })
       .waitFor();
-    await pickOption(page, page.getByRole('combobox', { name: 'Langue', exact: true }), 'en');
+    await pickOption(page, page.getByRole('combobox', { name: copy('Langue'), exact: true }), 'en');
     await page
       .getByRole('alert')
       .filter({ hasText: 'Invalid or expired verification code. Try again.' })
@@ -150,23 +191,29 @@ try {
     );
     await page.goto(appUrl + '/forgot-password');
     await page
-      .getByRole('textbox', { name: 'Adresse e-mail du compte', exact: true })
+      .getByRole('textbox', { name: copy('Adresse e-mail du compte'), exact: true })
       .fill('alex@example.test');
     await page
-      .getByRole('button', { name: 'Envoyer le code de récupération', exact: true })
+      .getByRole('button', { name: copy('Envoyer le code de récupération'), exact: true })
       .click();
     await page
-      .getByRole('heading', { name: 'Créez un nouveau mot de passe', exact: true })
+      .getByRole('heading', { name: copy('Créez un nouveau mot de passe'), exact: true })
       .waitFor();
     await page.locator('#new-password').fill('new-password');
     await page.locator('#confirm-password').fill('different-password');
     assert.ok(
-      await page.getByText('Les mots de passe ne correspondent pas', { exact: true }).isVisible(),
+      await page
+        .getByText(copy('Les mots de passe ne correspondent pas'), { exact: true })
+        .isVisible(),
     );
     await page.locator('#confirm-password').fill('new-password');
-    await page.getByRole('textbox', { name: 'Chiffre 1 sur 6', exact: true }).fill('123456');
-    await page.getByRole('button', { name: 'Mettre à jour le mot de passe', exact: true }).click();
-    await page.getByRole('heading', { name: 'Réinitialisation terminée', exact: true }).waitFor();
+    await page.getByRole('textbox', { name: copy('Chiffre 1 sur 6'), exact: true }).fill('123456');
+    await page
+      .getByRole('button', { name: copy('Mettre à jour le mot de passe'), exact: true })
+      .click();
+    await page
+      .getByRole('heading', { name: copy('Réinitialisation terminée'), exact: true })
+      .waitFor();
     assert.ok(
       writes.some(
         (x) => x.path === 'auth/password-reset/confirm' && x.body.newPassword === 'new-password',
@@ -178,7 +225,7 @@ try {
     );
     assert.deepEqual(errors, []);
     console.log(
-      'French auth passed: 36 theme/viewport views, login/2FA, registration, native validation, avatar saving, verification errors, language switch, recovery, unchanged API payloads.',
+      'Localized auth passed: 36 theme/viewport views, login/2FA, registration, native validation, avatar saving, verification errors, language switch, recovery, unchanged API payloads.',
     );
     await browser.close();
     process.exit(0);

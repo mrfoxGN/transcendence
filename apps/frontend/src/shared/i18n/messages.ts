@@ -1,4 +1,5 @@
 import { authEn, authFr } from './auth-messages';
+import { es } from './es-messages';
 // Stable UI keys only. API enums and user-written content are never translated.
 export const en = {
   ...authEn,
@@ -135,4 +136,4 @@ export const fr: Record<TranslationKey, string> = {
   archived: 'Espace archivé',
   restoreOptions: 'Options de restauration',
 };
-export const dictionaries = { en, fr };
+export const dictionaries = { en, fr, es };

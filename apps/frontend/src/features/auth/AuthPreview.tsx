@@ -114,7 +114,7 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
       if (!response.ok || !result?.accessToken) {
         const detail = result?.message;
         setErrorMessage(
-          language === 'fr'
+          language !== 'en'
             ? 'authBad2fa'
             : Array.isArray(detail)
               ? detail.join(' ')
@@ -170,7 +170,7 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
             ? 'authTooMany'
             : response.status >= 500
               ? 'authAuthUnavailable'
-              : language === 'fr'
+              : language !== 'en'
                 ? signingUp
                   ? 'authCreateFailed'
                   : 'authBadCredentials'

@@ -1078,6 +1078,12 @@ try {
         search: 'Search tasks and pages',
         close: 'Close search',
       },
+      es: {
+        files: 'Archivos',
+        language: 'Idioma',
+        search: 'Buscar tareas y páginas',
+        close: 'Cerrar búsqueda',
+      },
       fr: {
         files: 'Fichiers',
         language: 'Langue',
@@ -1091,7 +1097,7 @@ try {
         await page.setViewportSize({ width, height: 950 });
         await page.goto(root + 'files');
         await page.locator('.wu-files-table tbody tr').first().waitFor();
-        for (const language of ['fr', 'en']) {
+        for (const language of ['fr', 'es', 'en']) {
           const before = writes.length;
           await page.locator('.wu-profile-trigger').click();
           await pickOption(page, page.locator('.wu-profile-menu').getByRole('combobox'), language);
@@ -1153,7 +1159,7 @@ try {
     assert.deepEqual(errors, []);
     assert.deepEqual(unknown, []);
     console.log(
-      'Languages passed: English/French shell, selection, reload persistence, search, desktop/mobile navigation, no overflow or backend writes, both themes.',
+      'Languages passed: English/French/Spanish shell, selection, reload persistence, search, desktop/mobile navigation, no overflow or backend writes, both themes.',
     );
     process.exit(0);
   }
