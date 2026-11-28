@@ -44,8 +44,7 @@
 .wu-file-filters label { width: min(100%, 180px); }
 .wu-file-upload-status { margin-bottom: 12px; align-items: center; font-size: 14px; }
 .wu-file-upload-status progress { width: min(220px, 100%); accent-color: var(--wu-blue); }
-.wu-file-inspector, .wu-file-rename { display: grid; gap: 12px; overflow-wrap: anywhere; }
-.wu-file-rename > button { justify-self: start; }
+.wu-file-inspector { display: grid; gap: 12px; overflow-wrap: anywhere; }
 .wu-file-inspector h3 { margin: 0 0 4px; font-size: 18px; }
 .wu-file-inspector p { margin: 0; font-size: 14px; }
 .wu-file-preview {

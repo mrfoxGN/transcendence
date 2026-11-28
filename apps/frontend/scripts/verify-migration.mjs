@@ -666,9 +666,15 @@ const apiFixture = async (route) => {
       files.push(uploaded);
       return json(uploaded);
     }
-    if (method === 'PATCH') {
-      files = files.map((f) => (f.id === id ? { ...f, ...body } : f));
-      return json(files.find((f) => f.id === id));
+    if (method === 'PATCH')
+      return route.fulfill({
+        status: 404,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'File renaming is not exposed by the current API' }),
+      });
+    if (method === 'DELETE') {
+      files = files.filter((file) => file.id !== id);
+      return route.fulfill({ status: 204 });
     }
     if (id) return json(files.find((f) => f.id === id));
     const unsupported = [...url.searchParams.keys()].filter(
@@ -1642,7 +1648,7 @@ try {
         await menu.waitFor();
         assert.equal(
           await menu
-            .getByRole('button', { name: 'Rename file', exact: true })
+            .getByRole('button', { name: 'Delete file', exact: true })
             .evaluate((e) => e === document.activeElement),
           true,
         );
@@ -1662,8 +1668,12 @@ try {
         await page.keyboard.press('Escape');
         assert.equal(await action.evaluate((e) => e === document.activeElement), true);
         await action.click();
-        await menu.getByRole('button', { name: 'Rename file', exact: true }).click();
-        await page.getByRole('textbox', { name: 'Filename', exact: true }).waitFor();
+        assert.equal(
+          await menu.getByRole('button', { name: 'Rename file', exact: true }).count(),
+          0,
+        );
+        await menu.getByRole('button', { name: 'Delete file', exact: true }).click();
+        await page.getByRole('alertdialog').waitFor();
         await page.keyboard.press('Escape');
         assert.equal(
           await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
@@ -2385,6 +2395,95 @@ try {
     );
     process.exit(0);
   }
+  if (process.env.FILE_ACTIONS_ONLY === '1') {
+    const originalFiles = files.map((file) => ({ ...file }));
+    const copy = {
+      en: {
+        actions: 'Actions for Upload check.txt',
+        download: 'Download Design.pdf',
+        remove: 'Delete file',
+        rename: 'Rename',
+      },
+      fr: {
+        actions: 'Actions pour Upload check.txt',
+        download: 'Télécharger Design.pdf',
+        remove: 'Supprimer le fichier',
+        rename: 'Renommer',
+      },
+      es: {
+        actions: 'Acciones para Upload check.txt',
+        download: 'Descargar Design.pdf',
+        remove: 'Eliminar archivo',
+        rename: 'Cambiar nombre|Renombrar',
+      },
+    };
+    await page.goto(root + 'files');
+    for (const language of ['en', 'fr', 'es'])
+      for (const theme of ['light', 'dark'])
+        for (const width of [1440, 390]) {
+          files = originalFiles.map((file) => ({ ...file }));
+          profile.theme = theme;
+          await page.setViewportSize({ width, height: 950 });
+          await page.evaluate((code) => {
+            localStorage.setItem('devup.language', code);
+            localStorage.setItem('devup:files:view', 'list');
+          }, language);
+          await page.goto(root + 'files');
+          await page.locator('.wu-files-table tbody tr').first().waitFor();
+          const downloaded = page.waitForEvent('download');
+          await page.getByRole('button', { name: copy[language].download, exact: true }).click();
+          assert.equal((await downloaded).suggestedFilename(), 'Design.pdf');
+          await page.locator('input[type=file]').setInputFiles({
+            name: 'Upload check.txt',
+            mimeType: 'text/plain',
+            buffer: Buffer.from('Upload regression'),
+          });
+          const action = page.getByRole('button', { name: copy[language].actions, exact: true });
+          await action.waitFor();
+          await page.locator('.wu-list-item-name').filter({ hasText: 'Upload check.txt' }).click();
+          await page.getByRole('dialog').waitFor();
+          assert.equal(
+            await page
+              .getByRole('dialog')
+              .getByRole('button', { name: new RegExp(copy[language].rename, 'i') })
+              .count(),
+            0,
+          );
+          await page.keyboard.press('Escape');
+          await page.getByRole('dialog').waitFor({ state: 'hidden' });
+          await action.focus();
+          await action.press('ArrowDown');
+          const menu = page.locator('.wu-action-menu:popover-open');
+          assert.equal(await menu.getByRole('button').count(), 1);
+          await menu
+            .getByRole('button', { name: copy[language].remove, exact: true })
+            .press('Enter');
+          await page
+            .getByRole('alertdialog')
+            .getByRole('button', { name: copy[language].remove, exact: true })
+            .click();
+          await page.getByRole('alertdialog').waitFor({ state: 'hidden' });
+          await action.waitFor({ state: 'hidden' });
+          assert.equal(
+            files.some((file) => file.id === 'f3'),
+            false,
+          );
+          assert.equal(
+            await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+            false,
+          );
+        }
+    assert.equal(
+      writes.some((write) => write.path.includes('/files') && write.method === 'PATCH'),
+      false,
+    );
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Supported file actions passed: upload, download, delete, no rename UI or PATCH, three languages, two themes, desktop/mobile.',
+    );
+    process.exit(0);
+  }
   if (process.env.FILES_ONLY === '1') {
     files.push(
       ...Array.from({ length: 103 }, (_, i) => ({
@@ -2418,12 +2517,12 @@ try {
       'Recent files remain independent of filters',
     );
     await page.getByRole('button', { name: 'All files', exact: true }).click();
-    await pickOption(page, page.getByLabel('Sort by'), 'size');
+    await pickOption(page, page.getByRole('combobox', { name: 'Sort by', exact: true }), 'size');
     assert.match(
       await page.locator('.wu-files-table tbody tr').first().innerText(),
       /Beyond first hundred/,
     );
-    await pickOption(page, page.getByLabel('Uploaded by'), 'u2');
+    await pickOption(page, page.getByRole('combobox', { name: 'Uploaded by', exact: true }), 'u2');
     assert.equal(await page.locator('.wu-files-table tbody tr').count(), 1);
     await page.getByRole('button', { name: 'Grid view', exact: true }).click();
     assert.equal(await page.locator('.wu-file-card').count(), 1);

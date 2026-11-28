@@ -2,7 +2,7 @@ import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, IconButton, Input } from '../../../shared/ui';
 import { getLocale } from '../../../shared/i18n/locale';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
-import { Download, LayoutGrid, Link2, List, Pencil, Search, Upload } from 'lucide-react';
+import { Download, LayoutGrid, Link2, List, Search, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Select } from '../../../shared/controls/Select';
 import { IllustratedEmptyState } from '../../../shared/illustrations/EmptyIllustration';
@@ -10,13 +10,7 @@ import { Panel } from '../components';
 import { FilePreview, FileThumbnail, FileTypeIcon, fileTypeAppearance } from '../FilePreview';
 import type { PageHeading } from '../types';
 import { uploadLimit, uploadWorkspaceFile } from '../upload-workspace-file';
-import {
-  documentPageSize,
-  fileSize,
-  jsonRequest,
-  workspaceRequest,
-  type WorkspaceFile,
-} from '../workspace-api';
+import { documentPageSize, fileSize, workspaceRequest, type WorkspaceFile } from '../workspace-api';
 import { useWorkspaceFiles } from '../workspace-files';
 import type { Member } from '../workspace-tasks';
 import { ActionMenu, DocumentPagination, Drawer, LoadingPanel } from '../WorkspaceControls';
@@ -30,7 +24,6 @@ type FilesPageProps = {
   members: Member[];
   onUpload: (file: WorkspaceFile) => void;
   onDelete: (id: string) => void;
-  onRename: (file: WorkspaceFile) => void;
   onOpenTask: (id: string) => void;
   owner: boolean;
   readOnly?: boolean;
@@ -46,7 +39,6 @@ export function FilesPage({
   members,
   onUpload,
   onDelete,
-  onRename,
   onOpenTask,
   owner,
   profileId,
@@ -82,7 +74,6 @@ export function FilesPage({
   const filtered = !!(kind || uploader || search.trim());
   const {
     items: allFiles,
-    setItems,
     error: loadError,
     errorMessage: loadErrorMessage,
     retry,
@@ -127,8 +118,6 @@ export function FilesPage({
   const [error, setError] = useState('');
   const [removing, setRemoving] = useState<WorkspaceFile>();
   const [deleting, setDeleting] = useState(false);
-  const [renaming, setRenaming] = useState<WorkspaceFile>();
-  const [renameBusy, setRenameBusy] = useState(false);
   const file =
     allFiles?.find((item) => item.id === selectedId) ??
     files?.find((item) => item.id === selectedId) ??
@@ -202,15 +191,6 @@ export function FilesPage({
             actions={[
               {
                 get label() {
-                  return i18nText('Rename file');
-                },
-                run: () => {
-                  setError('');
-                  setRenaming(item);
-                },
-              },
-              {
-                get label() {
                   return i18nText('Delete file');
                 },
                 run: () => {
@@ -253,34 +233,6 @@ export function FilesPage({
     } finally {
       uploadRequest.current = null;
       setUploading(false);
-    }
-  }
-
-  async function renameFile(name: string) {
-    if (!renaming || renameBusy || readOnly) return;
-    const displayName = name.trim();
-    if (!displayName) {
-      setError('Enter a filename.');
-      return;
-    }
-    setRenameBusy(true);
-    setError('');
-    try {
-      const response = await workspaceRequest(
-        path + '/' + renaming.id,
-        token,
-        jsonRequest('PATCH', { displayName }),
-      );
-      const updated = (await response.json()) as WorkspaceFile;
-      setItems((items) => items?.map((item) => (item.id === updated.id ? updated : item)));
-      setLinkedFile((current) => (current?.id === updated.id ? updated : current));
-      onRename(updated);
-      retry();
-      setRenaming(undefined);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not rename the file.');
-    } finally {
-      setRenameBusy(false);
     }
   }
 
@@ -377,19 +329,6 @@ export function FilesPage({
               {i18nText('Open linked task')}{' '}
             </Button>
           )}
-          {!readOnly && (owner || item.uploaderId === profileId) && (
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={() => {
-                setError('');
-                setRenaming(item);
-              }}
-            >
-              <Pencil size={16} />
-              {i18nText('Rename')}{' '}
-            </Button>
-          )}
         </div>
       </>
     );
@@ -451,9 +390,7 @@ export function FilesPage({
           }
         </div>
       )}
-      {error && !(drawerOpen && file) && !removing && !renaming && (
-        <p role="alert">{i18nError(error)}</p>
-      )}
+      {error && !(drawerOpen && file) && !removing && <p role="alert">{i18nError(error)}</p>}
       {recent.length > 0 && (
         <section className="wu-recent-files" aria-labelledby="wu-recent-files-heading">
           <h2 id="wu-recent-files-heading">{i18nText('Recent files')}</h2>
@@ -739,41 +676,8 @@ export function FilesPage({
             ) : (
               <LoadingPanel label={i18nText('Loading file details')} />
             )}
-            {error && !renaming && <p role="alert">{i18nError(error)}</p>}
-          </div>
-        </Drawer>
-      )}
-      {renaming && (
-        <Drawer
-          title={i18nText('Rename file')}
-          closeDisabled={renameBusy}
-          onClose={() => {
-            setRenaming(undefined);
-            setError('');
-          }}
-        >
-          <form
-            className="wu-file-rename"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void renameFile(String(new FormData(event.currentTarget).get('name') ?? ''));
-            }}
-          >
-            <label className="wu-field-label">
-              {i18nText('Filename')}{' '}
-              <Input
-                name="name"
-                required
-                maxLength={255}
-                defaultValue={renaming.displayName}
-                autoFocus
-              />
-            </label>
             {error && <p role="alert">{i18nError(error)}</p>}
-            <button className="wu-button wu-button--primary" disabled={renameBusy}>
-              {renameBusy ? i18nText('Renaming…') : i18nText('Rename file')}
-            </button>
-          </form>
+          </div>
         </Drawer>
       )}
       {removing && (

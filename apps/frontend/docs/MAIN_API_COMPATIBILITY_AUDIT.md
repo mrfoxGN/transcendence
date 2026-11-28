@@ -3,17 +3,17 @@
 Baseline: frontend merge `e3431f4`, incorporating remote main `6a877a7`.
 Scope: source-level comparison of frontend requests and the current backend controllers, DTOs, and services. No application behavior or backend files were changed. This is not a live end-to-end API certification.
 
-## Confirmed mismatch
+## File renaming: resolved in frontend
 
 ### File renaming
 
-The frontend still shows Rename file, opens a rename form, and sends `PATCH /api/workspaces/:workspaceId/files/:fileId` from `src/features/workspace/pages/FilesPage.tsx`.
+Before this update, the frontend showed Rename file, opened a rename form, and sent `PATCH /api/workspaces/:workspaceId/files/:fileId` from `src/features/workspace/pages/FilesPage.tsx`.
 
-The backend FilesController no longer declares this route. A rename service method remains, but a service method is not an accessible HTTP endpoint. The UI action would receive an HTTP error with this backend.
+The backend FilesController no longer declares this route. A rename service method remains, but a service method is not an accessible HTTP endpoint. That UI action would receive an HTTP error with this backend. The frontend now removes the action, form, request handler, callback, and unused styling.
 
-The mocked route in `scripts/verify-migration.mjs` still accepts PATCH requests for files, so passing that test does not establish compatibility with the current backend.
+The mock route in `scripts/verify-migration.mjs` now returns 404 for file PATCH requests, and models DELETE by removing the file and returning 204. File-action checks cover upload/download/delete and the absence of rename UI/PATCH requests across three languages, two themes, and desktop/mobile.
 
-First implementation step: remove the unsupported Rename action/form/request and its unused callbacks, keep upload/download/delete, and make the test fixture reject file PATCH requests. Restore rename only when an endpoint is available again. Do not simulate persistence in browser storage.
+Completed first implementation step: remove the unsupported Rename action/form/request and its unused callbacks, keep upload/download/delete, and make the test fixture reject file PATCH requests. Restore rename only when an endpoint is available again. Do not simulate persistence in browser storage.
 
 ## Compatible contracts reviewed
 

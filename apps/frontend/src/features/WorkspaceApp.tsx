@@ -1042,11 +1042,6 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
               workspaceFiles.setItems((current) => current?.filter((file) => file.id !== id));
               recentActivity.retry();
             }}
-            onRename={(updated) =>
-              workspaceFiles.setItems((current) =>
-                current?.map((file) => (file.id === updated.id ? updated : file)),
-              )
-            }
             onOpenTask={openTaskById}
           />
         );
