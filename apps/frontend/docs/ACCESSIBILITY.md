@@ -1,0 +1,44 @@
+# Accessibility evaluation: WCAG 2.1 AA
+
+## Scope and claim
+
+This is an evaluation record, not a declaration of full conformance. The target is the complete DevUP frontend: landing/legal pages, authentication and recovery, onboarding, workspace selection, the shell, twelve workspace pages, dialogs, menus, editor controls, charts, and People. Cover English, French, Spanish, light/dark, desktop/mobile, and loading/empty/error/confirmation states.
+
+All applicable Level A and AA criteria must have evidence. A clean automated scan is necessary but insufficient. Pending manual or assistive-technology checks remain pending. Backend files, environment settings, and user data are outside the implementation changes; a backend-dependent accessibility issue must still be recorded, not excluded from a workflow claim.
+
+## Six delivery groups
+
+1. Criteria inventory and evidence plan.
+2. Shared controls: semantics, labels, focus, keyboard, errors, announcements.
+3. Complete workflows and alternate ways to operate visual controls.
+4. Visual access: contrast, resize/reflow, spacing, hover/focus, reduced motion and forced colors.
+5. Assistive technology evaluation and documented manual test results.
+6. Repeatable regression checks and final evidence report.
+
+Each group has its own commit. Completion of a delivery group does not mean every WCAG criterion passes.
+
+## Criterion inventory
+
+The machine-readable checklist is `scripts/a11y/wcag21-aa.json`. It retains the historical 4.1.1 identifier explicitly; its obsolete status must not be confused with a newly tested requirement. Every row starts pending and must link to a test, observation, or reasoned applicability decision before its status changes.
+
+Sources: [WCAG 2.1 recommendation](https://www.w3.org/TR/WCAG21/), [W3C evaluation guidance](https://www.w3.org/WAI/test-evaluate/), [Playwright accessibility testing](https://playwright.dev/docs/accessibility-testing).
+
+## Verification plan
+
+- Automated axe scans with WCAG 2 A/AA and WCAG 2.1 A/AA tags, full pages and open overlays. Save violations and incomplete results; never silently exclude failing elements or disable a rule just to make a scan pass.
+- Keyboard: skip navigation, logical order, visible focus, tabs and custom selects, dialogs/drawers and return focus, no traps, board movement, rich editor, charts and data alternatives, search, notifications, and destructive confirmations.
+- Workflows: login/2FA/recovery, avatar/email onboarding, workspace selection, task/project/note CRUD, file actions, Chat/replies/search, friendships, settings, analytics filters/drill-down, activity/audit.
+- Visual: 320 CSS-pixel reflow, landscape, 200% text resize, 400% browser zoom where available, WCAG text-spacing overrides, controls and statuses without color, gradients in both themes, reduced motion, hover content, forced colors.
+- Assistive technology: real NVDA with Firefox/Chrome and VoiceOver with Safari where available. Windows Narrator is an additional supported test option, not a substitute for falsely reporting those combinations. Record browser, reader, version, route, action, expected/observed speech, and date. Accessibility-tree inspection is recorded separately from actual speech testing.
+
+## Initial evidence and limitations
+
+Existing browser suites cover several keyboard controls, focus return, chart tooltips/data tables, reduced motion, and sampled contrast. They do not establish full conformance. No axe integration was installed at the start of this pass. Windows Narrator is available; NVDA was not found in its standard installation paths. macOS/VoiceOver is not available in this environment.
+
+Use mock API fixtures for write workflows so evaluation does not alter a user's real workspace. Production UI reads can supplement fixture tests. Human review must also consider user-authored content and third-party previews.
+
+## Manual test record template
+
+| Date / platform / reader | Workflow and actions                                         | Expected announcements / operation                                 | Observation       | Result / evidence |
+| ------------------------ | ------------------------------------------------------------ | ------------------------------------------------------------------ | ----------------- | ----------------- |
+| Pending                  | Complete each critical journey using the reader and keyboard | Names, roles, state changes, errors and updates are understandable | Not yet performed | Pending           |
