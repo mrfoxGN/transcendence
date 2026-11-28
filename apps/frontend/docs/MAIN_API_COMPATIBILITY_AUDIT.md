@@ -31,7 +31,7 @@ Completed first implementation step: remove the unsupported Rename action/form/r
 
 The internal frontend state name `delivery` now represents the created invitation; it does not imply email delivery or a returned invitation link. Renaming this state can be a later cleanup.
 
-## New friendships feature: not integrated yet
+## Friendships: frontend integration added
 
 All endpoints require bearer authentication:
 
@@ -47,14 +47,14 @@ All endpoints require bearer authentication:
 
 Responses contain id, otherUser (id, username, avatarUrl), requestedById, status, requestedAt, and respondedAt. Use requestedById to distinguish incoming/outgoing requests; only the recipient can accept/reject and only the requester can cancel a pending request.
 
-The frontend currently has friendship notification category labels, but no client calls to these friendship APIs. The new service does not create notifications or emit realtime events. Labels alone do not mean friendship notifications are implemented. A frontend implementation can load/refetch the lists; realtime notification delivery would require additional backend support.
+Chat now includes a People drawer backed by these APIs: account-wide friends and incoming/outgoing requests, workspace-member discovery, supported actions, and direct-message creation. There is no global user search because the backend exposes no directory/search endpoint. The new service does not create notifications or emit realtime events. Labels alone do not mean friendship notifications are implemented. The frontend refreshes after actions and polls every 30 seconds while People is open and the document is visible, with focus/online recovery; realtime notification delivery would require additional backend support.
 
 ## Suggested implementation order
 
 1. Remove unsupported file rename and correct the mock API contract. Commit and verify file upload/download/delete in all languages.
 2. Verify invitation creation for an existing account, unknown-account feedback, pending invitations, recipient accept/reject, owner revoke, and refresh behavior. Keep the removed email-link flow absent. Commit any necessary frontend fixes.
-3. Add a typed friendships client and request/friend list state with incoming/outgoing distinctions.
-4. Build the friendship UI using the existing design system, three languages, loading/empty/error states, and permission-aware actions. Commit each coherent step.
+3. Completed: add a typed friendships client and request/friend list state with incoming/outgoing distinctions.
+4. Completed: build the friendship UI using the existing design system, three languages, loading/empty/error states, and permission-aware actions. Commit each coherent step.
 5. Verify against a running backend with dedicated test accounts. Document any remaining backend requirements rather than inventing local persistence or notification delivery.
 
 Language preference persistence across devices and structured localized notification/error payloads were not added by this main update; the existing backend handoff documents still apply.

@@ -1008,6 +1008,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         return (
           token && (
             <ChatPage
+              token={token}
               key={profileId + ':' + workspaceId}
               workspaceId={workspaceId}
               workspaceName={workspace.name}

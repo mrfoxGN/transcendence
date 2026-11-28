@@ -1,3 +1,4 @@
+import { FriendshipsDrawer } from './FriendshipsDrawer';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, IconButton, Input, Textarea } from '../../../shared/ui';
 import { getLocale } from '../../../shared/i18n/locale';
@@ -15,6 +16,7 @@ import {
   Reply,
   Search,
   SquarePen,
+  UsersRound,
   X,
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
@@ -29,6 +31,7 @@ import './chat.css';
 type Draft = { text: string; requestId?: string; reply?: { id: string; preview: string } };
 
 type ChatPageProps = {
+  token: string;
   workspaceId: string;
   workspaceName: string;
   chat: ReturnType<typeof useWorkspaceChat>;
@@ -85,6 +88,7 @@ function Portrait({ name, small, url }: { name: string; small?: boolean; url?: s
 }
 
 export function ChatPage({
+  token,
   workspaceId,
   workspaceName,
   chat,
@@ -131,7 +135,7 @@ export function ChatPage({
       /* Drafts remain available while this view is open. */
     }
   }, [draftKey, drafts]);
-  const [drawer, setDrawer] = useState<'details' | 'new'>();
+  const [drawer, setDrawer] = useState<'details' | 'new' | 'people'>();
   const [showList, setShowList] = useState(false);
   const [detailsCollapsed, setDetailsCollapsed] = useState(true);
   const messageList = useRef<HTMLDivElement>(null);
@@ -451,6 +455,21 @@ export function ChatPage({
 
   return (
     <>
+      {drawer === 'people' && (
+        <FriendshipsDrawer
+          token={token}
+          profileId={profileId}
+          roster={roster}
+          onClose={() => setDrawer(undefined)}
+          onMessage={async (person) => {
+            const id = await chat.openConversation(person.id, person.username);
+            setFilter('All');
+            setQuery('');
+            selectThread(id);
+            setDrawer(undefined);
+          }}
+        />
+      )}
       <div
         className={`wu-chat-layout${showList ? ' is-list-open' : ''}${detailsCollapsed ? ' is-details-collapsed' : ''}`}
       >
@@ -532,7 +551,7 @@ export function ChatPage({
                       </IconTile>
                     )}
                     <span className="wu-conversation-copy">
-                      <strong>{i18nLabel(item.title)}</strong>
+                      <strong>{item.title}</strong>
                       <small>
                         {latest
                           ? (latest.own
@@ -576,6 +595,10 @@ export function ChatPage({
             )}
           </div>
           <footer className="wu-chat-list-footer">
+            <Button type="button" onClick={() => setDrawer('people')}>
+              <UsersRound size={17} />
+              {i18nText('People')}
+            </Button>
             <Button variant="primary" type="button" onClick={() => setDrawer('new')}>
               <SquarePen size={17} />
               {i18nText('New message')}{' '}
@@ -975,7 +998,7 @@ export function ChatPage({
           {details}
         </section>
       </div>
-      {drawer && (
+      {(drawer === 'details' || drawer === 'new') && (
         <Drawer
           title={drawer === 'details' ? i18nText('Conversation details') : i18nText('New message')}
           onClose={() => setDrawer(undefined)}

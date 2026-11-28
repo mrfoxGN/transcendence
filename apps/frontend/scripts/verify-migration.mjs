@@ -38,6 +38,46 @@ const members = [
   { userId: uid, username: 'Alex Morgan', isOwner: true, avatarUrl: null, joinedAt: stamp },
   { userId: 'u2', username: 'Sarah Kim', isOwner: false, avatarUrl: null, joinedAt: stamp },
 ];
+const friendPeople = {
+  add: { id: '44444444-4444-4444-8444-444444444444', username: 'Maya Chen', avatarUrl: null },
+  incoming: { id: '33333333-3333-4333-8333-333333333333', username: 'Noah Reed', avatarUrl: null },
+  decline: { id: '77777777-7777-4777-8777-777777777777', username: 'Iris Lee', avatarUrl: null },
+  sent: { id: '66666666-6666-4666-8666-666666666666', username: 'Sam Patel', avatarUrl: null },
+  outside: { id: '55555555-5555-4555-8555-555555555555', username: 'Settings', avatarUrl: null },
+  remove: { id: '88888888-8888-4888-8888-888888888888', username: 'Riley Jones', avatarUrl: null },
+};
+let friendRows = [],
+  friendConversations = [],
+  friendshipFailure = '';
+function resetFriendships() {
+  friendRows = [
+    ['outside', 'ACCEPTED', uid],
+    ['remove', 'ACCEPTED', uid],
+    ['incoming', 'PENDING', friendPeople.incoming.id],
+    ['decline', 'PENDING', friendPeople.decline.id],
+    ['sent', 'PENDING', uid],
+  ].map(([key, status, requestedById], index) => ({
+    id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(index).padStart(12, '0')}`,
+    otherUser: friendPeople[key],
+    status,
+    requestedById,
+    requestedAt: stamp,
+    respondedAt: status === 'ACCEPTED' ? stamp : null,
+  }));
+  friendConversations = [];
+}
+if (process.env.FRIENDSHIPS_ONLY) {
+  members.push(
+    ...['add', 'incoming', 'decline'].map((key) => ({
+      userId: friendPeople[key].id,
+      username: friendPeople[key].username,
+      isOwner: false,
+      avatarUrl: null,
+      joinedAt: stamp,
+    })),
+  );
+  resetFriendships();
+}
 const statuses = ['BACKLOG', 'TODO', 'READY', 'IN_PROGRESS', 'REVIEW', 'DONE', 'CANCELLED'];
 const tasks = statuses.slice(0, 6).map((status, i) => ({
   id: 't' + i,
@@ -276,6 +316,92 @@ const apiFixture = async (route) => {
   const json = (value) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(value) });
   if (method !== 'GET') writes.push({ path, method, body });
+  if (process.env.FRIENDSHIPS_ONLY && path.startsWith('friendships')) {
+    assert.equal(request.headers().authorization, 'Bearer test-contract-token');
+    const fail = (status) =>
+      route.fulfill({
+        status,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Relationship changed' }),
+      });
+    if (method === 'GET') {
+      if (friendshipFailure === 'load') return fail(503);
+      assert.ok(path === 'friendships' || path === 'friendships/requests');
+      return json(
+        friendRows.filter(
+          (row) => row.status === (path === 'friendships' ? 'ACCEPTED' : 'PENDING'),
+        ),
+      );
+    }
+    assert.deepEqual(body, {});
+    if (friendshipFailure === 'conflict') {
+      friendshipFailure = '';
+      return fail(409);
+    }
+    const parts = path.split('/');
+    if (method === 'POST' && parts[1] === 'requests' && parts.length === 3) {
+      const user = Object.values(friendPeople).find((person) => person.id === parts[2]);
+      assert.ok(user, 'Friend requests use an existing user UUID');
+      if (
+        friendRows.some(
+          (row) => row.otherUser.id === user.id && ['ACCEPTED', 'PENDING'].includes(row.status),
+        )
+      )
+        return fail(409);
+      const row = {
+        id: 'bbbbbbbb-bbbb-4bbb-8bbb-000000000000',
+        otherUser: user,
+        requestedById: uid,
+        status: 'PENDING',
+        requestedAt: stamp,
+        respondedAt: null,
+      };
+      friendRows.push(row);
+      return json(row);
+    }
+    if (parts[1] === 'requests') {
+      const row = friendRows.find((row) => row.id === parts[2]);
+      assert.ok(row);
+      if (row.status !== 'PENDING') return fail(409);
+      if (method === 'DELETE') {
+        assert.equal(row.requestedById, uid);
+        row.status = 'CANCELLED';
+        return route.fulfill({ status: 204 });
+      }
+      assert.equal(method, 'POST');
+      assert.notEqual(row.requestedById, uid);
+      assert.ok(['accept', 'reject'].includes(parts[3]));
+      row.status = parts[3] === 'accept' ? 'ACCEPTED' : 'REJECTED';
+      row.respondedAt = stamp;
+      return json(row);
+    }
+    assert.equal(method, 'DELETE');
+    assert.equal(parts.length, 2);
+    const before = friendRows.length;
+    friendRows = friendRows.filter(
+      (row) => !(row.otherUser.id === parts[1] && row.status === 'ACCEPTED'),
+    );
+    assert.equal(friendRows.length, before - 1);
+    return route.fulfill({ status: 204 });
+  }
+  if (process.env.FRIENDSHIPS_ONLY && path.startsWith('direct-conversations')) {
+    if (path === 'direct-conversations') return json(friendConversations);
+    if (path.endsWith('/unread-count')) return json({ count: 0 });
+    if (method === 'POST') {
+      assert.equal(path, 'direct-conversations/' + friendPeople.outside.id);
+      const item = {
+        id: 'cccccccc-cccc-4ccc-8ccc-000000000000',
+        otherUserId: friendPeople.outside.id,
+        otherUsername: friendPeople.outside.username,
+        lastMessageAt: null,
+        unreadCount: 0,
+      };
+      friendConversations = [item];
+      return json(item);
+    }
+    if (path.endsWith('/read')) return json({});
+    if (path.includes('/messages')) return json([]);
+  }
   if (path === 'auth/profile') return json(profile);
   if (path === 'workspaces') return json([workspace]);
   if (path === `workspaces/${wid}`) {
@@ -2392,6 +2518,149 @@ try {
     assert.deepEqual(unknown, []);
     console.log(
       'Target features passed: strict Notes pagination, search beyond 100 notes, JPEG avatar compression/upload, persistent theme API, and enable/disable 2FA DTOs.',
+    );
+    process.exit(0);
+  }
+  if (process.env.FRIENDSHIPS_ONLY === '1') {
+    const labels = {
+      en: {
+        people: 'People',
+        friends: 'Friends',
+        received: 'Received',
+        sent: 'Sent',
+        find: 'Find teammates',
+        add: 'Add friend',
+        accept: 'Accept',
+        decline: 'Decline',
+        cancel: 'Cancel request',
+        remove: 'Remove friend',
+        message: 'Message',
+        close: 'Close people',
+        refresh: 'Refresh people',
+        retry: 'Try again',
+      },
+      fr: {
+        people: 'Contacts',
+        friends: 'Amis',
+        received: 'Reçues',
+        sent: 'Envoyées',
+        find: 'Trouver des collègues',
+        add: 'Ajouter un ami',
+        accept: 'Accepter',
+        decline: 'Refuser',
+        cancel: 'Annuler la demande',
+        remove: 'Retirer cet ami',
+        message: 'Message',
+        close: 'Fermer les contacts',
+        refresh: 'Actualiser les contacts',
+        retry: 'Réessayer',
+      },
+      es: {
+        people: 'Personas',
+        friends: 'Amigos',
+        received: 'Recibidas',
+        sent: 'Enviadas',
+        find: 'Buscar compañeros',
+        add: 'Añadir amigo',
+        accept: 'Aceptar',
+        decline: 'Rechazar',
+        cancel: 'Cancelar solicitud',
+        remove: 'Eliminar amigo',
+        message: 'Mensaje',
+        close: 'Cerrar personas',
+        refresh: 'Actualizar personas',
+        retry: 'Intentar de nuevo',
+      },
+    };
+    await page.goto(root + 'chat');
+    for (const [language, theme, width] of [
+      ['en', 'light', 1440],
+      ['en', 'dark', 390],
+      ['fr', 'light', 1440],
+      ['fr', 'dark', 390],
+      ['es', 'light', 320],
+      ['es', 'dark', 1440],
+    ]) {
+      resetFriendships();
+      profile.theme = theme;
+      const l = labels[language];
+      await page.setViewportSize({ width, height: 950 });
+      await page.evaluate((code) => localStorage.setItem('devup.language', code), language);
+      await page.goto(root + 'chat');
+      const openPeople = async () => {
+        await page.locator('.wu-chat-layout').waitFor();
+        const button = page.getByRole('button', { name: l.people, exact: true });
+        if (!(await button.isVisible())) await page.locator('.wu-chat-back').click();
+        await button.click();
+        await page.locator('.wu-people-row').first().waitFor();
+        await page.waitForFunction(() => {
+          const box = document.querySelector('.wu-people-drawer').getBoundingClientRect();
+          return box.x >= -0.5 && box.right <= innerWidth + 0.5;
+        });
+      };
+      await openPeople();
+      const drawer = page.locator('.wu-people-drawer');
+      const tab = (key) => drawer.getByRole('tab', { name: new RegExp('^' + l[key]) });
+      const row = (key) => drawer.locator(`[data-person-id="${friendPeople[key].id}"]`);
+      assert.equal(await drawer.locator('.wu-people-row').count(), 2);
+      assert.equal(
+        await row('outside').locator('strong').innerText(),
+        'Settings',
+        'User names are not translated',
+      );
+      await page.screenshot({
+        path: `/tmp/devup-migration-artifacts/friends-${language}-${theme}-${width}.png`,
+      });
+      assert.equal(await drawer.evaluate((el) => el.scrollWidth > el.clientWidth), false);
+      await tab('received').click();
+      assert.equal(
+        await row('incoming').getByRole('button', { name: l.cancel, exact: true }).count(),
+        0,
+      );
+      await row('incoming').getByRole('button', { name: l.accept, exact: true }).click();
+      await row('incoming').waitFor({ state: 'hidden' });
+      await row('decline').getByRole('button', { name: l.decline, exact: true }).click();
+      await row('decline').waitFor({ state: 'hidden' });
+      await tab('sent').click();
+      await row('sent').getByRole('button', { name: l.cancel, exact: true }).click();
+      await row('sent').waitFor({ state: 'hidden' });
+      await tab('find').click();
+      assert.equal(await drawer.locator(`[data-person-id="${uid}"]`).count(), 0);
+      friendshipFailure = 'conflict';
+      await row('add').getByRole('button', { name: l.add, exact: true }).click();
+      await drawer.getByRole('alert').waitFor();
+      await row('add').getByRole('button', { name: l.add, exact: true }).click();
+      await row('add').getByRole('button', { name: l.cancel, exact: true }).waitFor();
+      await tab('friends').click();
+      await row('remove')
+        .getByRole('button', { name: new RegExp('^' + l.remove) })
+        .click();
+      await row('remove').getByRole('button', { name: l.remove, exact: true }).click();
+      await row('remove').waitFor({ state: 'hidden' });
+      await drawer.getByRole('button', { name: l.close, exact: true }).click();
+      await page.reload();
+      await openPeople();
+      assert.equal(
+        await drawer.locator('.wu-people-row').count(),
+        2,
+        'Accepted/removal state comes from the API after reload',
+      );
+      await row('outside').getByRole('button', { name: l.message, exact: true }).click();
+      await drawer.waitFor({ state: 'hidden' });
+      assert.match(page.url(), /dm-cccccccc/);
+      await openPeople();
+      friendshipFailure = 'load';
+      await drawer.getByRole('button', { name: l.refresh, exact: true }).click();
+      await drawer.getByRole('alert').waitFor();
+      friendshipFailure = '';
+      await drawer.getByRole('button', { name: l.retry, exact: true }).click();
+      await drawer.getByRole('alert').waitFor({ state: 'hidden' });
+      await drawer.getByRole('button', { name: l.close, exact: true }).click();
+    }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Friendships passed: backend methods/IDs and permissions, send/accept/decline/cancel/remove, conflict/retry, reload persistence, user names preserved, direct messaging outside workspace, three languages, both themes, desktop/mobile.',
     );
     process.exit(0);
   }
