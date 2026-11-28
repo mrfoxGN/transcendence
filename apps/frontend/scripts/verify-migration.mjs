@@ -1,3 +1,4 @@
+import { scanAccessibility, finishAccessibility } from './a11y/scan.mjs';
 import { pickOption } from './select-control.mjs';
 import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
@@ -9,10 +10,11 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || chromium.executablePath(),
   args: ['--no-sandbox'],
 });
-const page = await browser.newPage({
+const auditContext = await browser.newContext({
   viewport: { width: 1440, height: 950 },
   ignoreHTTPSErrors: process.env.DEVUP_ALLOW_SELF_SIGNED === '1',
 });
+const page = await auditContext.newPage();
 const wid = '11111111-1111-4111-8111-111111111111',
   uid = '22222222-2222-4222-8222-222222222222';
 const stamp = '2026-11-22T12:00:00Z';
@@ -66,7 +68,7 @@ function resetFriendships() {
   }));
   friendConversations = [];
 }
-if (process.env.FRIENDSHIPS_ONLY) {
+if (process.env.FRIENDSHIPS_ONLY || process.env.A11Y_ONLY) {
   members.push(
     ...['add', 'incoming', 'decline'].map((key) => ({
       userId: friendPeople[key].id,
@@ -316,7 +318,7 @@ const apiFixture = async (route) => {
   const json = (value) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(value) });
   if (method !== 'GET') writes.push({ path, method, body });
-  if (process.env.FRIENDSHIPS_ONLY && path.startsWith('friendships')) {
+  if ((process.env.FRIENDSHIPS_ONLY || process.env.A11Y_ONLY) && path.startsWith('friendships')) {
     assert.equal(request.headers().authorization, 'Bearer test-contract-token');
     const fail = (status) =>
       route.fulfill({
@@ -384,7 +386,10 @@ const apiFixture = async (route) => {
     assert.equal(friendRows.length, before - 1);
     return route.fulfill({ status: 204 });
   }
-  if (process.env.FRIENDSHIPS_ONLY && path.startsWith('direct-conversations')) {
+  if (
+    (process.env.FRIENDSHIPS_ONLY || process.env.A11Y_ONLY) &&
+    path.startsWith('direct-conversations')
+  ) {
     if (path === 'direct-conversations') return json(friendConversations);
     if (path.endsWith('/unread-count')) return json({ count: 0 });
     if (method === 'POST') {
@@ -2519,6 +2524,77 @@ try {
     console.log(
       'Target features passed: strict Notes pagination, search beyond 100 notes, JPEG avatar compression/upload, persistent theme API, and enable/disable 2FA DTOs.',
     );
+    process.exit(0);
+  }
+  if (process.env.A11Y_ONLY === '1') {
+    const shared = process.env.A11Y_SCOPE === 'shared';
+    const quick = process.env.A11Y_SCOPE === 'quick' || shared;
+    const languages = (process.env.A11Y_LANGUAGES || 'en').split(',');
+    const views = [
+      'home',
+      'projects',
+      'backlog',
+      'board',
+      'chat',
+      'files',
+      'notes',
+      'team',
+      'analytics',
+      'activity',
+      'github',
+      'settings',
+    ];
+    await page.goto(root + 'home');
+    for (const language of languages)
+      for (const theme of quick ? ['light'] : ['light', 'dark'])
+        for (const width of quick ? [1440] : [1440, 320]) {
+          profile.theme = theme;
+          await page.setViewportSize({ width, height: 950 });
+          await page.evaluate((code) => localStorage.setItem('devup.language', code), language);
+          for (const view of shared ? ['files'] : views) {
+            await page.goto(root + view);
+            await page.locator('#main').waitFor();
+            await scanAccessibility(page, `workspace-${language}-${theme}-${width}-${view}`);
+          }
+        }
+    if (shared) {
+      await page.goto(root + 'files');
+      await page.locator('.wu-files-table tbody tr').first().waitFor();
+      await page.keyboard.press('Tab');
+      assert.equal(
+        await page.locator('.wu-skip-link').evaluate((el) => el === document.activeElement),
+        true,
+      );
+      await page.keyboard.press('Enter');
+      assert.equal(
+        await page.locator('#main').evaluate((el) => el === document.activeElement),
+        true,
+      );
+      for (const selector of [
+        '.wu-profile-trigger',
+        '.wu-workspace-switcher',
+        '.wu-command-trigger',
+      ]) {
+        await page.locator(selector).click();
+        await scanAccessibility(page, 'shared-' + selector.slice(1));
+        await page.keyboard.press('Escape');
+        await page.mouse.move(700, 600);
+      }
+      await page.getByRole('combobox', { name: 'Sort by', exact: true }).click();
+      await scanAccessibility(page, 'shared-select');
+      await page.keyboard.press('Escape');
+      const opener = page.locator('.wu-list-item-name').first();
+      await opener.click();
+      await page.getByRole('dialog').waitFor();
+      await scanAccessibility(page, 'shared-file-dialog');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() =>
+        document.activeElement?.classList.contains('wu-list-item-name'),
+      );
+    }
+    await finishAccessibility();
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
     process.exit(0);
   }
   if (process.env.FRIENDSHIPS_ONLY === '1') {

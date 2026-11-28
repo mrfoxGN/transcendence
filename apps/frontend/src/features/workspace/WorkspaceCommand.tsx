@@ -60,7 +60,6 @@ export function WorkspaceCommand({
         className="wu-command-trigger"
         type="button"
         disabled={disabled}
-        aria-label={t('searchTasks')}
         aria-haspopup="dialog"
         aria-keyshortcuts="Control+K Meta+K"
         onClick={() => {
@@ -68,7 +67,7 @@ export function WorkspaceCommand({
         }}
       >
         <Search size={16} aria-hidden="true" />
-        <span>{t('searchWorkspace')}</span>
+        <span>{t('searchTasks')}</span>
         <kbd aria-hidden="true">{isApple ? i18nText('⌘ K') : i18nText('Ctrl K')}</kbd>
       </button>
       <dialog

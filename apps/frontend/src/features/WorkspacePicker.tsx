@@ -422,7 +422,7 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
   const activeWorkspaces = matches.filter((item) => !item.archivedAt);
   const archivedWorkspaces = matches.filter((item) => item.archivedAt);
   return (
-    <main className="auth-page workspace-picker workspace-dashboard">
+    <main id="main" tabIndex={-1} className="auth-page workspace-picker workspace-dashboard">
       <header className="auth-header">
         <a href="/" className="brand" aria-label={ui('DevUP home')}>
           <img src="/devup.svg" alt="" width="34" height="34" />

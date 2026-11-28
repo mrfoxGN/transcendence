@@ -1293,6 +1293,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                 : 'wu-page'
           }
           id="main"
+          tabIndex={-1}
           dir="ltr"
           lang={language}
           data-archived={archived || undefined}

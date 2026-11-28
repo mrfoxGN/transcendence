@@ -234,7 +234,7 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
     }
   }
   return (
-    <main className="auth-page" lang={language} {...validation}>
+    <main id="main" tabIndex={-1} className="auth-page" lang={language} {...validation}>
       <header className="auth-header">
         <Brand />
         <div className="entry-header-actions">

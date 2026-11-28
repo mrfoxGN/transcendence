@@ -48,7 +48,9 @@ export function ProfileMenu({
         {...accountMenu.triggerProps}
         className="wu-user-button wu-profile-trigger"
         type="button"
-        aria-label={t('accountMenu', { name: profileName })}
+        aria-label={t('accountMenu', {
+          name: profileAvatar ? profileName : `${profileInitials}, ${profileName}`,
+        })}
         popoverTarget="wu-profile-menu"
       >
         {profileAvatar ? (

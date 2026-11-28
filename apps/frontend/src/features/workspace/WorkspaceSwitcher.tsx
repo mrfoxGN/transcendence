@@ -102,7 +102,6 @@ export function WorkspaceSwitcher({
         {...menu.triggerProps}
         className="wu-workspace-switcher"
         type="button"
-        aria-label={t('currentWorkspace', { name: workspaceName })}
         title={t('switchWorkspace')}
         popoverTarget={popoverId}
       >
@@ -112,7 +111,7 @@ export function WorkspaceSwitcher({
         <span>
           <strong>
             <bdi>{workspaceName}</bdi>
-          </strong>
+          </strong>{' '}
           <small>{t('developerWorkspace')}</small>
         </span>
         <ChevronDown size={14} aria-hidden="true" />

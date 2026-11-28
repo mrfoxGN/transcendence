@@ -1,3 +1,4 @@
+import { SkipLink } from './shared/ui/SkipLink';
 import '@fontsource-variable/inter';
 import { StrictMode } from 'react';
 import { LanguageProvider } from './shared/i18n/LanguageProvider';
@@ -29,6 +30,7 @@ const workspacePath = /^\/workspaces(?:\/([^/]+))?$/.exec(path);
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <LanguageProvider>
+      <SkipLink />
       {authMode ||
       recoveryMode ||
       path === '/onboarding' ||

@@ -19,3 +19,5 @@
 @import './shared/styles/row-separators.css';
 
 @import './shared/i18n/i18n.css';
+
+@import './shared/styles/accessibility.css';

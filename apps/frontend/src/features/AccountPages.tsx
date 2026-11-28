@@ -40,6 +40,8 @@ export function AccountShell({
   const validation = useLocalizedValidation();
   return (
     <main
+      id="main"
+      tabIndex={-1}
       {...validation}
       lang={language}
       className={onboarding ? 'auth-page account-onboarding' : 'auth-page'}

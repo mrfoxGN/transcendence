@@ -2872,5 +2872,6 @@ export const uiMessages = {
   'Friend request cancelled.': ['Demande d’amitié annulée.', 'Solicitud de amistad cancelada.'],
   'Friend removed.': ['Ami retiré.', 'Amigo eliminado.'],
   'Opening…': ['Ouverture…', 'Abriendo…'],
+  'Skip to main content': ['Aller au contenu principal', 'Saltar al contenido principal'],
 } as const;
 export type UiMessageKey = keyof typeof uiMessages;

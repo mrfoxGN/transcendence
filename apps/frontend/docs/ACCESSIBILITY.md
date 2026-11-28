@@ -42,3 +42,9 @@ Use mock API fixtures for write workflows so evaluation does not alter a user's 
 | Date / platform / reader | Workflow and actions                                         | Expected announcements / operation                                 | Observation       | Result / evidence |
 | ------------------------ | ------------------------------------------------------------ | ------------------------------------------------------------------ | ----------------- | ----------------- |
 | Pending                  | Complete each critical journey using the reader and keyboard | Names, roles, state changes, errors and updates are understandable | Not yet performed | Pending           |
+
+## Group 2 evidence
+
+Shared-control verification in Chromium with mocked APIs: Files base page, profile popover, workspace popover, command dialog, custom Select popover, and native file-details dialog have zero axe A/AA violations in the targeted run. Keyboard assertions verify the first-focus skip link reaches main and file-dialog Escape restores the originating item. Shared native dialogs now exclude hidden/non-tabbable controls from their boundary trap, restore eligible focus, and localize their close names. This is targeted evidence, not a pass for all pages or real spoken output.
+
+The user agreed to perform the Narrator/NVDA read-only walkthrough (skip link, controls and states, menu dismissal, task/file dialog, People tabs/search). Results remain pending until reported.

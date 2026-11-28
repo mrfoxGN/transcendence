@@ -119,7 +119,7 @@ export function LandingPage() {
           </div>
         </div>
       </header>
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         <section
           className="landing-hero"
           aria-labelledby="hero-heading"

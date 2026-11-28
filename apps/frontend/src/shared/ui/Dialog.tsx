@@ -1,3 +1,5 @@
+import { i18nText } from '../i18n/ui';
+import { useLanguage } from '../i18n/LanguageProvider';
 import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Icon } from './Icon';
@@ -18,11 +20,20 @@ export function Dialog({
   className?: string;
   closeLabel?: string;
 }) {
+  useLanguage();
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
     const dialog = ref.current;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (dialog && !dialog.open) dialog.showModal();
+    return () => {
+      requestAnimationFrame(() => {
+        const activeModal = document.querySelector('dialog[open]');
+        if (opener?.isConnected && (!activeModal || activeModal.contains(opener)))
+          opener.focus({ preventScroll: true });
+      });
+    };
   }, []);
   return (
     <dialog
@@ -41,9 +52,15 @@ export function Dialog({
         if (event.key !== 'Tab') return;
         const controls = Array.from(
           event.currentTarget.querySelectorAll<HTMLElement>(
-            'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])',
+            'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[contenteditable=true],[tabindex]',
           ),
-        ).filter((element) => element.getClientRects().length > 0);
+        ).filter(
+          (element) =>
+            element.tabIndex >= 0 &&
+            element.getClientRects().length > 0 &&
+            getComputedStyle(element).visibility !== 'hidden' &&
+            !element.closest('[inert]'),
+        );
         const first = controls[0],
           last = controls.at(-1);
         if (event.shiftKey && document.activeElement === first) {
@@ -64,7 +81,9 @@ export function Dialog({
           <button
             type="button"
             className="wu-icon-button"
-            aria-label={closeLabel ?? (confirmation ? 'Close dialog' : 'Close details')}
+            aria-label={
+              closeLabel ?? (confirmation ? i18nText('Close dialog') : i18nText('Close details'))
+            }
             disabled={closeDisabled}
             onClick={() => ref.current?.close()}
           >
