@@ -58,7 +58,6 @@ services:
       DB_DUMP_TARGET: /backups
       DB_DUMP_RETENTION: 7d
       DB_DUMP_SAFECHARS: "true"
-      DB_DUMP_TRIGGERS: "true"
     volumes:
       - ../backups:/backups
     networks:
@@ -106,8 +105,8 @@ services:
         - CMD
         - node
         - -e
-        - >-
-          fetch('http://127.0.0.1:3000/health', { signal: AbortSignal.timeout(3000) })
+        - |
+          fetch('http://127.0.0.1:3000/health')
             .then(r => process.exit(r.status === 200 ? 0 : 1))
             .catch(() => process.exit(1));
       interval: 10s
@@ -115,7 +114,7 @@ services:
       retries: 5
       start_period: 30s
 
-  status-page:
+  gatus:
     image: twinproduction/gatus:latest
     restart: unless-stopped
     volumes:
@@ -154,7 +153,7 @@ services:
     volumes:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
-      - /:/host/root:ro,rslave
+      - /:/host/root:ro
     networks:
       - monitoring
 
@@ -244,7 +243,7 @@ services:
         condition: service_healthy
       grafana:
         condition: service_healthy
-      status-page:
+      gatus:
         condition: service_started
 
 networks:

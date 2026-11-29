@@ -37,7 +37,7 @@ make build
 make up
 make restart
 make status
-make health
+curl --cacert devops/nginx/certs/fullchain.pem https://localhost/health
 make backup
 make restore BACKUP=backups/db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz
 make down

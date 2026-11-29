@@ -15,7 +15,8 @@ immediate backup and resets the interval. Check execution and failures with:
 docker compose --env-file .env -f devops/docker-compose.prod.yml logs --tail=50 backup
 ```
 
-Only the application MySQL database is included, with routines and triggers.
+Only the application MySQL database is included, with routines. Trigger backup
+is not enabled; the current database has no triggers.
 Uploaded files are excluded. New snapshots are compressed `.tgz` archives under
 `backups/`, mounted at `/backups` in the container. Retention is seven days,
 using the tool's timestamped archive names. Old directory-format snapshots are
@@ -44,12 +45,12 @@ Start the stack with healthy MySQL, then select an existing new-format archive:
 make restore BACKUP=backups/db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz
 ```
 
-Use the actual filename from `backups/`. The target checks tar/gzip readability
-and asks you to type `RESTORE`. It then stops Backend and scheduled backups,
-imports the archive using the image's native restore command, and starts those
-services again only after success. A failed import leaves them stopped for
-investigation. If validation or confirmation fails, they are not stopped.
-Readability alone does not prove a dump can be restored; test recovery too.
+Use the actual filename from `backups/`. The target requires `BACKUP`, then
+immediately stops Backend and scheduled backups and runs the image's native
+restore command. There is no confirmation prompt or separate archive precheck.
+It starts those services again only after a successful import and waits for
+them to be ready. An invalid archive or failed import leaves them stopped for
+investigation. Verify your selected filename before running the command.
 
 Restore replaces backed-up tables; this is an in-place import, not a clean-volume
 rebuild. Tables created after the snapshot may remain. Changes to backed-up data
@@ -58,7 +59,7 @@ Uploaded files, MySQL system users, `.env`, certificates, images and monitoring
 history are not restored. Verify login and a real database operation afterward:
 
 ```sh
-make health
+curl --cacert devops/nginx/certs/fullchain.pem https://localhost/health
 ```
 
 The old `backups/TIMESTAMP/mysql.sql.gz` snapshots remain available for a manual

@@ -37,16 +37,19 @@ image includes the compiled Frontend files; there is no separate Production
 Frontend container. MySQL
 must become healthy before `migrate` runs. The one-shot `migrate` service runs
 compiled TypeORM migrations and exits with code 0. Backend starts after that;
-Nginx waits for Backend health and certificate preparation. On an existing
-installation, `make up` removes the obsolete Frontend container with
-`--remove-orphans`, preserving named volumes. The `backup` service also
+Nginx waits for Backend health and certificate preparation. `make up` waits for running services to be ready and preserves named volumes.
+Orphan containers from renamed or removed services need manual removal.
+`make fclean` removes the currently defined services, their data volumes and service images. The `backup` service also
 starts after migration and makes its first snapshot at startup.
 
-The `cert-init` service creates a self-signed certificate for `localhost`, or
-keeps a matching certificate with at least 30 days remaining. The certificate
-and key live in the ignored `devops/nginx/certs/` directory. A self-signed certificate
-requires explicit trust in browsers and HTTPS clients. For a publicly trusted
-certificate, supply one through the deployment's certificate procedure.
+The `cert-init` service generates a new self-signed certificate and private key
+for `localhost` and `127.0.0.1` every time the job runs, overwriting the old files
+without checking them. They live in the ignored `devops/nginx/certs/` directory.
+`make up` starts the completed initialization job again and reloads Nginx after
+startup so it uses the new files, including when Nginx was already running.
+Each newly generated certificate needs fresh trust in browsers/clients; any
+clients using the old certificate as a CA need the new certificate instead.
+The certificate is valid for 365 days. This is a local self-signed setup.
 
 With the default localhost host and ports:
 
@@ -79,7 +82,7 @@ Backend, MySQL, Prometheus, and the exporters have no direct host ports.
 | `grafana` | Displays the provisioned dashboard and stores its local state in `grafana_data`. |
 | `node-exporter` | Exposes Linux host CPU, RAM, and filesystem metrics. |
 | `cadvisor` | Exposes Docker container resource metrics. |
-| `status-page` | Runs Gatus checks for Backend, Frontend, and MySQL. |
+| `gatus` | Runs eight checks for application and monitoring endpoints. |
 
 The Compose project is named `transcendence-prod`. Its four named volumes are
 `mysql_data`, `backend_storage`, `prometheus_data`, and `grafana_data` (prefixed
@@ -112,8 +115,10 @@ specified by `devops/monitoring/prometheus.yml`. It retains samples for seven da
 time; no separate size limit is configured. Grafana queries Prometheus over the
 internal monitoring network. The dashboard's `up` panel reports scrape-target
 reachability; it does not prove Backend, Frontend, or MySQL application health.
-Gatus separately checks `http://backend:3000/health`, `https://nginx:443/`,
-and the MySQL TCP port every 30 seconds. The internal Frontend check skips
+Gatus checks eight endpoints every 30 seconds: Backend `/health`, Frontend
+through Nginx HTTPS, the MySQL TCP port, Prometheus `/-/ready`, Grafana
+`/grafana/api/health`, Node Exporter `/metrics`, cAdvisor `/healthz`, and its own
+`/health` endpoint. The internal Frontend check skips
 certificate verification because its Docker hostname is `nginx` while the
 self-signed certificate identifies `localhost`. External clients should
 still verify the certificate as shown above. A successful TCP connection does not
@@ -139,15 +144,20 @@ docker compose --env-file .env -f devops/docker-compose.prod.yml exec -T prometh
 ```
 
 Gatus gives a separate status page on `https://localhost:8443/` by default.
-It reports the three configured endpoint checks; its configuration is
+It reports the eight configured endpoint checks; its configuration is
 `devops/monitoring/status/config.yaml`. It does not replace application-level tests.
+The `backup` worker has no HTTP/TCP health endpoint and is not covered by these
+checks; inspect its logs and verify archive freshness/recovery separately.
+The one-shot `migrate` and `cert-init` jobs are checked through their exit codes
+in `make status`, not continuous HTTP probes. A Gatus self-check cannot report
+its own outage while Gatus is stopped; that requires a separate observer.
 
 ## 5. Routine operations
 
 ```bash
 make status
 make logs
-make health
+curl --cacert devops/nginx/certs/fullchain.pem https://localhost/health
 make backup
 ```
 
@@ -160,14 +170,13 @@ Backend logging remains owned by the Backend team.
 
 Run Make commands from the repository root. `make restart` stops and starts the
 whole stack without rebuilding. `make up` builds Backend and Nginx once, then
-starts services without another build; migrations reuse the Backend image.
-Replacing containers briefly interrupts affected connections. Run `make health`
-after deployment to check HTTPS liveness. Production uses `devops/docker/frontend.Dockerfile` and
+starts services with `up --wait`; migrations reuse the Backend image.
+Replacing containers briefly interrupts affected connections. Check `https://localhost/health` after deployment for HTTPS liveness. Production uses `devops/docker/frontend.Dockerfile` and
 `devops/nginx/nginx.conf`, with one Nginx container. There are no separate Frontend-specific Nginx configurations or
 TLS entrypoint scripts. Follow
 [Release and rollback](RELEASE_AND_ROLLBACK.md) before versioned releases or
 database schema changes. `make restore BACKUP=backups/db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz` restores the
-selected local snapshot after confirmation; see the backup guide before using
+selected local snapshot immediately without a confirmation prompt; see the backup guide before using
 it. `make down` and `make clean` remove this Compose project's containers and
 networks while preserving volumes and images. **`make fclean` also deletes
 volumes and service images, including database and uploaded-file data. `make re`

@@ -23,11 +23,11 @@ an automatic startup backup; keep using your selected earlier archive.
 
 ```sh
 make restore BACKUP=backups/db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz
-make health
+curl --cacert devops/nginx/certs/fullchain.pem https://localhost/health
 ```
 
-Replace the placeholder with the actual filename. Restore validates archive
-readability and asks for `RESTORE`, then stops Backend and scheduled backups.
+Replace the placeholder with the actual filename. Restore starts immediately without confirmation or an archive precheck; it
+stops Backend and scheduled backups before importing.
 It imports MySQL in place and starts those services only after success. On
 failure, inspect the error before restarting them. An import may partially
 modify data; stopping on error does not undo changes already applied.

@@ -1,7 +1,7 @@
 COMPOSE := docker compose --env-file .env -f devops/docker-compose.prod.yml
 
 .PHONY: help all up build restart stop down clean fclean \
-        status logs health backup restore clean-images re
+        status logs backup restore clean-images re
 
 help:
 	@printf '%s\n' \
@@ -10,7 +10,6 @@ help:
 		'make restart          Stop and start production without rebuilding' \
 		'make status           Show production services' \
 		'make logs             Follow Backend and Nginx logs' \
-		'make health           Check HTTPS health' \
 		'make backup           Backup MySQL database' \
 		'make restore BACKUP=backups/<file>.tgz   Restore a selected backup' \
 		'make stop             Stop production containers' \
@@ -26,32 +25,27 @@ build:
 	$(COMPOSE) build backend nginx
 
 up: build
-	$(COMPOSE) up -d --no-build --remove-orphans --wait --wait-timeout 120
+	$(COMPOSE) up --wait
+	$(COMPOSE) exec -T nginx nginx -s reload
 
 restart:
 	$(COMPOSE) stop
-	$(COMPOSE) up -d --no-build --wait --wait-timeout 120
-
-health:
-	curl -fsS --cacert devops/nginx/certs/fullchain.pem https://localhost/health
-	@printf '\n'
+	$(COMPOSE) up --wait
 
 status:
 	$(COMPOSE) ps -a
 
 logs:
-	$(COMPOSE) logs --tail=100 -f backend nginx
+	$(COMPOSE) logs -f backend nginx
 
 backup:
 	$(COMPOSE) run --rm --no-deps -T backup dump --once
 
 restore:
-	@test -n "$(BACKUP)" && test "$(suffix $(BACKUP))" = ".tgz" || { echo "Usage: make restore BACKUP=backups/<file>.tgz" >&2; exit 2; }
-	$(COMPOSE) run --rm --no-deps -T --entrypoint tar backup -tzf "/backups/$(notdir $(BACKUP))" < /dev/null > /dev/null
-	@printf 'This replaces current MySQL data. Type RESTORE: '; read -r answer; test "$$answer" = RESTORE
+	@test -n "$(BACKUP)" || { echo "Usage: make restore BACKUP=backups/<file>.tgz"; exit 1; }
 	$(COMPOSE) stop backend backup
 	$(COMPOSE) run --rm --no-deps -T backup restore --target=/backups "$(notdir $(BACKUP))"
-	$(COMPOSE) up -d --no-deps --no-build --wait --wait-timeout 120 backend backup
+	$(COMPOSE) up --wait --no-deps backend backup
 
 stop:
 	$(COMPOSE) stop
@@ -62,7 +56,7 @@ down:
 clean: down
 
 fclean:
-	$(COMPOSE) down --volumes --rmi all --remove-orphans
+	$(COMPOSE) down --volumes --rmi all
 
 re:
 	$(MAKE) fclean
