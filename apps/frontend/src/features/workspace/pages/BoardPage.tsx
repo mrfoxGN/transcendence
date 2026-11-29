@@ -1,4 +1,3 @@
-import { useMediaQuery } from '../../../shared/useMediaQuery';
 import { formatTaskDue } from '../workspace-calendar';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, IconButton } from '../../../shared/ui';
@@ -299,10 +298,6 @@ export function BoardPage({
   readOnly = false,
 }: BoardPageProps) {
   useLanguage();
-  const compact = useMediaQuery('(max-width:680px)');
-  const [layout, setLayout] = useState<'board' | 'list' | null>(null);
-  const listView = layout ? layout === 'list' : compact;
-  const [selectedStage, setSelectedStage] = useState('all');
   const [draggedTask, setDraggedTask] = useState<Task>();
   const [moveTask, setMoveTask] = useState<Task>();
   const [moveDestination, setMoveDestination] = useState('');
@@ -341,7 +336,7 @@ export function BoardPage({
       observer.disconnect();
       element.removeEventListener('scroll', sync);
     };
-  }, [listView]);
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -384,34 +379,6 @@ export function BoardPage({
           </span>
         </div>
       </div>
-      <div className="wu-board-layout-controls">
-        <label className="wu-field-label">
-          {i18nText('Board layout')}
-          <Select
-            value={listView ? 'list' : 'board'}
-            onChange={(event) => setLayout(event.target.value as 'board' | 'list')}
-          >
-            <option value="list">{i18nText('Grouped list')}</option>
-            <option value="board">{i18nText('Board view')}</option>
-          </Select>
-        </label>
-        {listView && (
-          <label className="wu-field-label">
-            {i18nText('Status')}
-            <Select
-              value={selectedStage}
-              onChange={(event) => setSelectedStage(event.target.value)}
-            >
-              <option value="all">{i18nText('All tasks')}</option>
-              {columns.map((column) => (
-                <option key={column.id} value={column.id}>
-                  {i18nLabel(column.label)}
-                </option>
-              ))}
-            </Select>
-          </label>
-        )}
-      </div>
       {showShortcuts && (
         <p className="wu-board-help">
           {i18nText('Use')} <strong>{i18nText('Move to')}</strong>{' '}
@@ -429,126 +396,79 @@ export function BoardPage({
           {i18nError(error)}
         </p>
       )}
-      {listView ? (
-        <div className="wu-board-grouped-list">
-          {columns
-            .filter((column) => selectedStage === 'all' || column.id === selectedStage)
-            .map((column) => {
-              const tasks = tasksInColumn(column).filter((task) => visibleIds.has(task.id));
+      <DndContext
+        sensors={sensors}
+        collisionDetection={findDropTarget}
+        measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+        accessibility={{
+          screenReaderInstructions: {
+            draggable:
+              'Press Space to pick up a task, Left or Right to choose a column, Space to drop, or Escape to cancel.',
+          },
+        }}
+        onDragStart={({ active }) =>
+          setDraggedTask(filteredTasks.find((task) => task.id === active.id))
+        }
+        onDragCancel={() => setDraggedTask(undefined)}
+        onDragEnd={({ active, over, activatorEvent }) => {
+          setDraggedTask(undefined);
+          if (readOnly) return;
+          const target = over?.data.current;
+          const column = columns.find((item) => item.id === target?.columnId);
+          if (
+            activatorEvent instanceof KeyboardEvent &&
+            column?.id === active.data.current?.columnId
+          )
+            return;
+          if (column && target)
+            void onMoveTask(
+              String(active.id),
+              column,
+              target.placement ?? 'end',
+              target.anchorTaskId,
+            );
+        }}
+      >
+        <section
+          ref={viewport}
+          className="wu-board-section"
+          aria-label={i18nText('Kanban board')}
+          tabIndex={0}
+        >
+          <div ref={grid} className="wu-board-grid">
+            {columns.map((column) => {
+              const columnTasks = tasksInColumn(column);
               return (
-                <section key={column.id} className="wu-panel wu-board-list-group">
-                  <h2>
-                    {i18nLabel(column.label)} <span>{tasks.length}</span>
-                  </h2>
-                  {tasks.length ? (
-                    <ul>
-                      {tasks.map((task) => (
-                        <li key={task.id}>
-                          <button
-                            type="button"
-                            className="wu-board-list-open"
-                            onClick={() => setSelectedTask(task)}
-                          >
-                            <TaskCardContent task={task} />
-                          </button>
-                          {!readOnly && (
-                            <IconButton
-                              type="button"
-                              aria-label={i18nText('Move ') + task.title}
-                              onClick={() => {
-                                setMoveTask(task);
-                                setMoveDestination(column.id);
-                                setMovePosition('end');
-                              }}
-                            >
-                              <ArrowRightLeft size={17} aria-hidden="true" />
-                            </IconButton>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="wu-muted">{i18nText('No tasks')}</p>
-                  )}
-                </section>
+                <BoardColumn
+                  key={column.id}
+                  column={column}
+                  tasks={columnTasks.filter((task) => visibleIds.has(task.id))}
+                  count={columnTasks.length}
+                  readOnly={readOnly}
+                  onOpenTask={setSelectedTask}
+                  onSelectFromBacklog={() => {
+                    setSelectedBacklogTaskId(backlogTasks[0]?.id ?? '');
+                    setPickingFromBacklog(true);
+                  }}
+                  onMoveTask={() => {
+                    setMoveTask(allTasks.find((task) => task.id === columnTasks[0]?.id));
+                    setMoveDestination(column.id);
+                    setMovePosition('end');
+                  }}
+                />
               );
             })}
-        </div>
-      ) : (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={findDropTarget}
-          measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-          accessibility={{
-            screenReaderInstructions: {
-              draggable:
-                'Press Space to pick up a task, Left or Right to choose a column, Space to drop, or Escape to cancel.',
-            },
-          }}
-          onDragStart={({ active }) =>
-            setDraggedTask(filteredTasks.find((task) => task.id === active.id))
-          }
-          onDragCancel={() => setDraggedTask(undefined)}
-          onDragEnd={({ active, over, activatorEvent }) => {
-            setDraggedTask(undefined);
-            if (readOnly) return;
-            const target = over?.data.current;
-            const column = columns.find((item) => item.id === target?.columnId);
-            if (
-              activatorEvent instanceof KeyboardEvent &&
-              column?.id === active.data.current?.columnId
-            )
-              return;
-            if (column && target)
-              void onMoveTask(
-                String(active.id),
-                column,
-                target.placement ?? 'end',
-                target.anchorTaskId,
-              );
-          }}
-        >
-          <section
-            ref={viewport}
-            className="wu-board-section"
-            aria-label={i18nText('Kanban board')}
-            tabIndex={0}
-          >
-            <div ref={grid} className="wu-board-grid">
-              {columns.map((column) => {
-                const columnTasks = tasksInColumn(column);
-                return (
-                  <BoardColumn
-                    key={column.id}
-                    column={column}
-                    tasks={columnTasks.filter((task) => visibleIds.has(task.id))}
-                    count={columnTasks.length}
-                    readOnly={readOnly}
-                    onOpenTask={setSelectedTask}
-                    onSelectFromBacklog={() => {
-                      setSelectedBacklogTaskId(backlogTasks[0]?.id ?? '');
-                      setPickingFromBacklog(true);
-                    }}
-                    onMoveTask={() => {
-                      setMoveTask(allTasks.find((task) => task.id === columnTasks[0]?.id));
-                      setMoveDestination(column.id);
-                      setMovePosition('end');
-                    }}
-                  />
-                );
-              })}
+          </div>
+        </section>
+        <DragOverlay dropAnimation={null}>
+          {draggedTask && (
+            <div className="wu-task-card wu-board-drag-preview" aria-hidden="true">
+              <TaskCardContent task={draggedTask} />
             </div>
-          </section>
-          <DragOverlay dropAnimation={null}>
-            {draggedTask && (
-              <div className="wu-task-card wu-board-drag-preview" aria-hidden="true">
-                <TaskCardContent task={draggedTask} />
-              </div>
-            )}
-          </DragOverlay>
-        </DndContext>
-      )}
-      {!listView && scroll.max > 0 && (
+          )}
+        </DragOverlay>
+      </DndContext>
+      {scroll.max > 0 && (
         <input
           className="wu-board-slider"
           type="range"

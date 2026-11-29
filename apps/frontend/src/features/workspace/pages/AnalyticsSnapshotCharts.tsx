@@ -1,8 +1,6 @@
-import { useMediaQuery } from '../../../shared/useMediaQuery';
-import { Select } from '../../../shared/controls/Select';
 import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
-import { useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { ChartTooltipSurface } from '../../../shared/charts/ChartTooltipSurface';
 import { IllustratedEmptyState } from '../../../shared/illustrations/EmptyIllustration';
 import { Panel } from '../components';
@@ -243,8 +241,6 @@ export function AnalyticsSnapshotCharts({
   retryProjects: () => void;
 }) {
   useLanguage();
-  const compact = useMediaQuery('(max-width:680px)');
-  const [chartSection, setChartSection] = useState('completion');
   const eligible = tasks.filter((task) => task.status !== 'Cancelled');
   const done = eligible.filter((task) => task.status === 'Done');
   const open = tasks.filter(isOpenTask);
@@ -338,118 +334,98 @@ export function AnalyticsSnapshotCharts({
   const order = (a: Group, b: Group) =>
     b.tasks.length - a.tasks.length || a.label.localeCompare(b.label);
   return (
-    <>
-      {compact && (
-        <label className="wu-field-label wu-mobile-chart-selector">
-          {i18nText('Chart section')}
-          <Select value={chartSection} onChange={(event) => setChartSection(event.target.value)}>
-            <option value="completion">{i18nText('Completion and priority')}</option>
-            <option value="workload">{i18nText('Due dates and workload')}</option>
-            <option value="all">{i18nText('All charts')}</option>
-          </Select>
-        </label>
-      )}
-      <div className="wu-analytics-current-charts">
-        {(!compact || chartSection !== 'workload') && (
+    <div className="wu-analytics-current-charts">
+      <Donut
+        title={i18nText('Task completion')}
+        description={i18nText('Current tasks · cancelled work excluded')}
+        slices={[
+          {
+            get label() {
+              return i18nText('Completed');
+            },
+            color: 'var(--chart-category-violet)',
+            tasks: done,
+          },
+          {
+            get label() {
+              return i18nText('Remaining');
+            },
+            color: 'var(--chart-category-blue)',
+            tasks: eligible.filter(isOpenTask),
+          },
+        ]}
+        value={`${eligible.length ? Math.round((done.length / eligible.length) * 100) : 0}%`}
+        caption={i18nText('completed')}
+        onOpen={onOpen}
+      />
+      <Donut
+        title={i18nText('Priority breakdown')}
+        description={i18nText('Priority of unfinished tasks')}
+        slices={priorities}
+        value={String(open.length)}
+        caption={i18nText('open tasks')}
+        onOpen={onOpen}
+      />
+      <Panel className="wu-content-panel wu-snapshot-card wu-snapshot-wide">
+        <div className="wu-snapshot-heading">
+          <h3>{i18nText('Due-date health')}</h3>
+          <p>{i18nText('Unfinished tasks · dates use the workspace time zone')}</p>
+        </div>
+        {!open.length ? (
+          <EmptyChart />
+        ) : (
           <>
-            <Donut
-              title={i18nText('Task completion')}
-              description={i18nText('Current tasks · cancelled work excluded')}
-              slices={[
-                {
-                  get label() {
-                    return i18nText('Completed');
-                  },
-                  color: 'var(--chart-category-violet)',
-                  tasks: done,
-                },
-                {
-                  get label() {
-                    return i18nText('Remaining');
-                  },
-                  color: 'var(--chart-category-blue)',
-                  tasks: eligible.filter(isOpenTask),
-                },
-              ]}
-              value={`${eligible.length ? Math.round((done.length / eligible.length) * 100) : 0}%`}
-              caption={i18nText('completed')}
-              onOpen={onOpen}
-            />
-            <Donut
-              title={i18nText('Priority breakdown')}
-              description={i18nText('Priority of unfinished tasks')}
-              slices={priorities}
-              value={String(open.length)}
-              caption={i18nText('open tasks')}
-              onOpen={onOpen}
-            />
-          </>
-        )}
-        {(!compact || chartSection !== 'completion') && (
-          <>
-            <Panel className="wu-content-panel wu-snapshot-card wu-snapshot-wide">
-              <div className="wu-snapshot-heading">
-                <h3>{i18nText('Due-date health')}</h3>
-                <p>{i18nText('Unfinished tasks · dates use the workspace time zone')}</p>
+            <ChartTooltipSurface>
+              <div className="wu-snapshot-due-bar">
+                {due
+                  .filter((slice) => slice.tasks.length)
+                  .map((slice) => (
+                    <button
+                      key={slice.label}
+                      type="button"
+                      style={{ ...paint(slice.color), flex: slice.tasks.length }}
+                      data-chart-label={i18nLabel(slice.label)}
+                      data-chart-detail={detail(slice, open.length)}
+                      aria-label={`${i18nLabel(slice.label)}: ${detail(slice, open.length)}`}
+                      onClick={() => onOpen(slice.label, slice.tasks)}
+                    />
+                  ))}
               </div>
-              {!open.length ? (
-                <EmptyChart />
-              ) : (
-                <>
-                  <ChartTooltipSurface>
-                    <div className="wu-snapshot-due-bar">
-                      {due
-                        .filter((slice) => slice.tasks.length)
-                        .map((slice) => (
-                          <button
-                            key={slice.label}
-                            type="button"
-                            style={{ ...paint(slice.color), flex: slice.tasks.length }}
-                            data-chart-label={i18nLabel(slice.label)}
-                            data-chart-detail={detail(slice, open.length)}
-                            aria-label={`${i18nLabel(slice.label)}: ${detail(slice, open.length)}`}
-                            onClick={() => onOpen(slice.label, slice.tasks)}
-                          />
-                        ))}
-                    </div>
-                  </ChartTooltipSurface>
-                  <Legend slices={due} onOpen={onOpen} />
-                </>
-              )}
-            </Panel>
-            {projectError || !projects ? (
-              <Panel className="wu-content-panel wu-snapshot-card">
-                <div className="wu-snapshot-heading">
-                  <h3>{i18nText('Tasks by project')}</h3>
-                </div>
-                {projectError ? (
-                  <p role="alert">
-                    {i18nText('Could not load project assignments.')}{' '}
-                    <button type="button" className="wu-text-button" onClick={retryProjects}>
-                      {i18nText('Try again')}{' '}
-                    </button>
-                  </p>
-                ) : (
-                  <p role="status">{i18nText('Loading project assignments…')}</p>
-                )}
-              </Panel>
-            ) : (
-              <GroupedBars
-                title={i18nText('Tasks by project')}
-                description={i18nText('Current tasks by stage · includes work without a project')}
-                groups={projectGroups.sort(order)}
-                onOpen={onOpen}
-              />
-            )}
-            <GroupedBars
-              title={i18nText('Workload by member')}
-              description={i18nText('Open task counts, not effort estimates')}
-              groups={[...assignments.values()].sort(order)}
-              onOpen={onOpen}
-            />
+            </ChartTooltipSurface>
+            <Legend slices={due} onOpen={onOpen} />
           </>
         )}
-      </div>
-    </>
+      </Panel>
+      {projectError || !projects ? (
+        <Panel className="wu-content-panel wu-snapshot-card">
+          <div className="wu-snapshot-heading">
+            <h3>{i18nText('Tasks by project')}</h3>
+          </div>
+          {projectError ? (
+            <p role="alert">
+              {i18nText('Could not load project assignments.')}{' '}
+              <button type="button" className="wu-text-button" onClick={retryProjects}>
+                {i18nText('Try again')}{' '}
+              </button>
+            </p>
+          ) : (
+            <p role="status">{i18nText('Loading project assignments…')}</p>
+          )}
+        </Panel>
+      ) : (
+        <GroupedBars
+          title={i18nText('Tasks by project')}
+          description={i18nText('Current tasks by stage · includes work without a project')}
+          groups={projectGroups.sort(order)}
+          onOpen={onOpen}
+        />
+      )}
+      <GroupedBars
+        title={i18nText('Workload by member')}
+        description={i18nText('Open task counts, not effort estimates')}
+        groups={[...assignments.values()].sort(order)}
+        onOpen={onOpen}
+      />
+    </div>
   );
 }

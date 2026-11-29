@@ -1,4 +1,3 @@
-import { ResponsiveFilters } from '../../../shared/ui/ResponsiveFilters';
 import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, Input } from '../../../shared/ui';
 import { getLocale } from '../../../shared/i18n/locale';
@@ -699,83 +698,74 @@ export function ActivityPage({
               />
             </div>
           )}
-          <ResponsiveFilters
-            activeCount={
-              Number(filter !== 'All activity') +
-              Number(!!actor) +
-              Number(!!fromDate) +
-              Number(!!throughDate)
-            }
-          >
-            {!audit && (
-              <FilterChips
-                items={['All activity', ...Object.keys(categories)]}
-                active={filter}
-                onChange={(value) => {
-                  setFilter(value);
-                  setPage(1);
-                }}
-              />
-            )}
-            <div className="wu-activity-fields">
-              <label className="wu-field-label">
-                {i18nText('Actor')}{' '}
-                <Select
-                  value={actor}
-                  onChange={(event) => {
-                    setActor(event.currentTarget.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="">{i18nText('Anyone')}</option>
-                  {members.map((member) => (
-                    <option key={member.userId} value={member.userId}>
-                      {member.username}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-              <label className="wu-field-label">
-                {i18nText('From')}{' '}
-                <Input
-                  type="date"
-                  value={fromDate}
-                  aria-invalid={!!invalidRange}
-                  onChange={(event) => {
-                    setFromDate(event.currentTarget.value);
-                    setPage(1);
-                  }}
-                />
-              </label>
-              <label className="wu-field-label">
-                {i18nText('Through')}{' '}
-                <Input
-                  type="date"
-                  value={throughDate}
-                  aria-invalid={!!invalidRange}
-                  onChange={(event) => {
-                    setThroughDate(event.currentTarget.value);
-                    setPage(1);
-                  }}
-                />
-              </label>
-            </div>
-            {(filter !== 'All activity' || actor || fromDate || throughDate) && (
-              <button
-                type="button"
-                className="wu-text-button wu-activity-clear"
-                onClick={() => {
-                  setFilter('All activity');
-                  setActor('');
-                  setFromDate('');
-                  setThroughDate('');
+          {!audit && (
+            <FilterChips
+              items={['All activity', ...Object.keys(categories)]}
+              active={filter}
+              onChange={(value) => {
+                setFilter(value);
+                setPage(1);
+              }}
+            />
+          )}
+          <div className="wu-activity-fields">
+            <label className="wu-field-label">
+              {i18nText('Actor')}{' '}
+              <Select
+                value={actor}
+                onChange={(event) => {
+                  setActor(event.currentTarget.value);
                   setPage(1);
                 }}
               >
-                {i18nText('Clear filters')}{' '}
-              </button>
-            )}
-          </ResponsiveFilters>
+                <option value="">{i18nText('Anyone')}</option>
+                {members.map((member) => (
+                  <option key={member.userId} value={member.userId}>
+                    {member.username}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label className="wu-field-label">
+              {i18nText('From')}{' '}
+              <Input
+                type="date"
+                value={fromDate}
+                aria-invalid={!!invalidRange}
+                onChange={(event) => {
+                  setFromDate(event.currentTarget.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <label className="wu-field-label">
+              {i18nText('Through')}{' '}
+              <Input
+                type="date"
+                value={throughDate}
+                aria-invalid={!!invalidRange}
+                onChange={(event) => {
+                  setThroughDate(event.currentTarget.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+          </div>
+          {(filter !== 'All activity' || actor || fromDate || throughDate) && (
+            <button
+              type="button"
+              className="wu-text-button wu-activity-clear"
+              onClick={() => {
+                setFilter('All activity');
+                setActor('');
+                setFromDate('');
+                setThroughDate('');
+                setPage(1);
+              }}
+            >
+              {i18nText('Clear filters')}{' '}
+            </button>
+          )}
         </div>
         <p className="wu-activity-context">
           {audit
