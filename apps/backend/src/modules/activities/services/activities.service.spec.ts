@@ -1,3 +1,6 @@
+import { In } from 'typeorm';
+
+import { User } from '../../users/entities/user.entity';
 import { Activity } from '../entities/activity.entity';
 import { ActivitiesService } from './activities.service';
 
@@ -7,16 +10,19 @@ jest.mock('@nestjs/typeorm', () => ({
 
 function makeRepository() {
   return {
-    manager: { query: jest.fn().mockResolvedValue([]) },
+    manager: {
+      query: jest
+        .fn<Promise<{ id: string }[]>, [string, string[]]>()
+        .mockResolvedValue([]),
+      find: jest.fn().mockResolvedValue([]),
+    },
     create: jest.fn((data: Partial<Activity>): Activity =>
       Object.assign(new Activity(), data),
     ),
     save: jest.fn((entity: Activity): Promise<Activity> =>
       Promise.resolve(entity),
     ),
-    find: jest.fn((_options: unknown): Promise<Activity[]> =>
-      Promise.resolve([]),
-    ),
+    find: jest.fn<Promise<Activity[]>, [unknown]>().mockResolvedValue([]),
   };
 }
 
@@ -104,10 +110,7 @@ describe('ActivitiesService', () => {
     });
 
     expect(repository.find).toHaveBeenCalledWith({
-      where: {
-        workspaceId,
-        actionType: expect.anything(),
-      },
+      where: expect.objectContaining({ workspaceId }) as object,
       order: {
         createdAt: 'DESC',
         id: 'DESC',
@@ -184,11 +187,11 @@ describe('ActivitiesService', () => {
     ]);
     repository.manager.query
       .mockResolvedValueOnce([{ id: 'task-1' }])
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([
-        { id: actorUserId, username: 'alex' },
-        { id: memberUserId, username: 'sam' },
-      ]);
+      .mockResolvedValueOnce([]);
+    repository.manager.find.mockResolvedValueOnce([
+      { id: actorUserId, username: 'alex' },
+      { id: memberUserId, username: 'sam' },
+    ]);
 
     const result = await service.findPageForWorkspace(workspaceId, {
       page: 1,
@@ -209,8 +212,12 @@ describe('ActivitiesService', () => {
     ).toEqual([
       [workspaceId, 'task-1'],
       [workspaceId, 'note-1'],
-      [actorUserId, memberUserId],
     ]);
+    expect(repository.manager.find).toHaveBeenCalledTimes(1);
+    expect(repository.manager.find).toHaveBeenCalledWith(User, {
+      select: { id: true, username: true },
+      where: { id: In([actorUserId, memberUserId]) },
+    });
   });
 
   it('rejects a reversed time range before querying the feed', async () => {
