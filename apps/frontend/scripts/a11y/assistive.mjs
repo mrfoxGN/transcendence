@@ -39,6 +39,7 @@ export async function verifyAssistiveTechnology(page, root, userId) {
   );
   await page.setViewportSize({ width: 1440, height: 950 });
   await page.goto(root + 'settings#profile');
+  await page.getByRole('textbox', { name: 'Username', exact: true }).waitFor();
   const descriptions = await page.locator('[aria-describedby]').evaluateAll((elements) =>
     elements.map((el) => ({
       id: el.id,
@@ -52,6 +53,7 @@ export async function verifyAssistiveTechnology(page, root, userId) {
         })),
     })),
   );
+  assert.ok(descriptions.length > 0, 'Settings exposes help-text associations');
   for (const el of descriptions)
     for (const ref of el.refs)
       assert.ok(ref.exists && ref.text, 'Description target exists for ' + el.id);

@@ -46,7 +46,7 @@ export async function verifyVisualAccess(page, name) {
         clipped,
         outside: [...document.body.querySelectorAll('*')]
           .filter((el) => {
-            if (el.closest('.logo-carousel-track, [aria-hidden=true]')) return false;
+            if (el.closest('.logo-carousel-track')) return false;
             let parent = el.parentElement;
             while (parent && parent !== document.body) {
               if (['hidden', 'clip', 'auto', 'scroll'].includes(getComputedStyle(parent).overflowX))
@@ -89,6 +89,12 @@ export async function verifyVisualAccess(page, name) {
       item.el.style.setProperty('font-size', item.size * 2 + 'px', 'important');
   });
   const enlarged = await measure();
+  if (enlarged.documentWidth > enlarged.width + 1) {
+    await fs.mkdir('/tmp/devup-a11y/screenshots', { recursive: true });
+    await page.screenshot({
+      path: '/tmp/devup-a11y/screenshots/' + name + '-enlarged-failure.png',
+    });
+  }
   await page.evaluate(() => {
     for (const item of window.__a11yFonts) {
       if (item.value) item.el.style.setProperty('font-size', item.value, item.priority);

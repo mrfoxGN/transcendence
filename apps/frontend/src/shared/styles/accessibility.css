@@ -60,3 +60,5 @@ body.devup-design [data-theme] :is(input,textarea)::placeholder { color:var(--wu
 
 .landing .footer-bottom { flex-wrap:wrap; }
 .landing .footer-bottom > * { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+
+.landing .landing-scroll-text, .landing .landing-scroll-text span { overflow-wrap:anywhere; max-width:100%; white-space:normal; }

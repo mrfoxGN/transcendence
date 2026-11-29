@@ -11,9 +11,12 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"src/shared/design-system/**/*.css\" \"docs/**/*.md\" \"scripts/**/*.mjs\" \"README.md\" \"src/app.css\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"src/shared/design-system/**/*.css\" \"docs/**/*.md\" \"scripts/**/*.mjs\" \"README.md\" \"src/app.css\"",
-    "check": "npm run typecheck && npm run format:check && npm run check:styles && npm run check:i18n",
+    "check": "npm run typecheck && npm run format:check && npm run check:styles && npm run check:i18n && npm run check:a11y",
     "check:styles": "node scripts/check-style-entry.mjs",
-    "check:i18n": "node scripts/check-i18n.mjs"
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "check:a11y": "node scripts/check-accessibility.mjs",
+    "verify:a11y": "node scripts/verify-accessibility.mjs",
+    "verify:a11y:full": "node scripts/verify-accessibility.mjs --full"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",

@@ -43,6 +43,6 @@ export async function finishAccessibility() {
   );
   if (violations.length && process.env.A11Y_STRICT === '1')
     throw new Error(
-      violations.length + ' accessibility rule failures; see /tmp/devup-a11y/summary.json',
+      violations.length + ' accessibility rule failures; see /tmp/devup-a11y/*-summary.json',
     );
 }

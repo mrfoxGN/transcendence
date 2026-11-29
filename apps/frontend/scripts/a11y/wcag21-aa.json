@@ -3,350 +3,500 @@
     "id": "1.1.1",
     "level": "A",
     "name": "Non-text Content",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Axe page/overlay scans plus labeled chart controls and decorative aria-hidden art. Human review of every illustration and user-uploaded content remains outside the sampled evidence."
+    ]
   },
   {
     "id": "1.2.1",
     "level": "A",
     "name": "Audio-only and Video-only (Prerecorded)",
-    "status": "pending",
-    "evidence": []
+    "status": "not-applicable",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "No app-provided audio/video/live media player found in src during this review. Reassess if media is added; user/third-party attachments need their own accessibility review."
+    ]
   },
   {
     "id": "1.2.2",
     "level": "A",
     "name": "Captions (Prerecorded)",
-    "status": "pending",
-    "evidence": []
+    "status": "not-applicable",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "No app-provided audio/video/live media player found in src during this review. Reassess if media is added; user/third-party attachments need their own accessibility review."
+    ]
   },
   {
     "id": "1.2.3",
     "level": "A",
     "name": "Audio Description or Media Alternative (Prerecorded)",
-    "status": "pending",
-    "evidence": []
+    "status": "not-applicable",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "No app-provided audio/video/live media player found in src during this review. Reassess if media is added; user/third-party attachments need their own accessibility review."
+    ]
   },
   {
     "id": "1.2.4",
     "level": "AA",
     "name": "Captions (Live)",
-    "status": "pending",
-    "evidence": []
+    "status": "not-applicable",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "No app-provided audio/video/live media player found in src during this review. Reassess if media is added; user/third-party attachments need their own accessibility review."
+    ]
   },
   {
     "id": "1.2.5",
     "level": "AA",
     "name": "Audio Description (Prerecorded)",
-    "status": "pending",
-    "evidence": []
+    "status": "not-applicable",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "No app-provided audio/video/live media player found in src during this review. Reassess if media is added; user/third-party attachments need their own accessibility review."
+    ]
   },
   {
     "id": "1.3.1",
     "level": "A",
     "name": "Info and Relationships",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Files table headers retained at desktop/mobile; linked labels, hints, named dialogs and chart alternatives inspected in assistive.mjs. Complete speech review of all page structures remains open."
+    ]
   },
   {
     "id": "1.3.2",
     "level": "A",
     "name": "Meaningful Sequence",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Native document order, named landmarks and keyboard workflows exercised. Manual reading-order review of all dynamic/editor states remains open."
+    ]
   },
   {
     "id": "1.3.3",
     "level": "A",
     "name": "Sensory Characteristics",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Controls use textual labels and status names; board has keyboard/move controls. Full instruction-copy review remains open."
+    ]
   },
   {
     "id": "1.3.4",
     "level": "AA",
     "name": "Orientation",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Responsive layouts and 844×390 landscape screenshot checked; no orientation-lock calls found. Every device/browser orientation is not tested."
+    ]
   },
   {
     "id": "1.3.5",
     "level": "AA",
     "name": "Identify Input Purpose",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Entry flows expose email/password autocomplete where implemented. Exhaustive identification of every personal-data field remains open."
+    ]
   },
   {
     "id": "1.4.1",
     "level": "A",
     "name": "Use of Color",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Task stages, priorities and chart labels expose text/counts alongside color; selected tabs/chips gain underline/boundaries. All visual states still require human review."
+    ]
   },
   {
     "id": "1.4.2",
     "level": "A",
     "name": "Audio Control",
-    "status": "pending",
-    "evidence": []
+    "status": "not-applicable",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "No app-provided audio/video/live media player found in src during this review. Reassess if media is added; user/third-party attachments need their own accessibility review."
+    ]
   },
   {
     "id": "1.4.3",
     "level": "AA",
     "name": "Contrast (Minimum)",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Strict axe contrast scans plus interpolated primary-button stop checks in both themes; incomplete gradient/transparency cases retained for human review."
+    ]
   },
   {
     "id": "1.4.4",
     "level": "AA",
     "name": "Resize Text",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Synthetic 2× text stress and user-reported successful 200%/400% zoom on Home, Settings, Login. Manual result is limited to those pages; browser/version not supplied."
+    ]
   },
   {
     "id": "1.4.5",
     "level": "AA",
     "name": "Images of Text",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Landing screenshots are supplemental visual previews and UI text uses HTML; all image-content equivalence still requires human review."
+    ]
   },
   {
     "id": "1.4.10",
     "level": "AA",
     "name": "Reflow",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "320 CSS-pixel outer reflow checked across page matrix; user-reported real 400% zoom pass on three pages. Internally scrolling tables/board retain two-dimensional task layouts; remaining clipping candidates need human assessment."
+    ]
   },
   {
     "id": "1.4.11",
     "level": "AA",
     "name": "Non-text Contrast",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Stronger control boundaries, forced-color focus, sampled screenshots and button contrast. Complete non-text contrast measurement for every chart/control state remains open."
+    ]
   },
   {
     "id": "1.4.12",
     "level": "AA",
     "name": "Text Spacing",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Line-height 1.5, letter-spacing .12em, word-spacing .16em, paragraph spacing 2em stress across matrix; detailed clipping candidates saved, not silently treated as passes."
+    ]
   },
   {
     "id": "1.4.13",
     "level": "AA",
     "name": "Content on Hover or Focus",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Shared hover popovers and chart tooltips support focus, pointer movement into content and Escape. Existing interaction suites supplement source review; all overlays need broader manual validation."
+    ]
   },
   {
     "id": "2.1.1",
     "level": "A",
     "name": "Keyboard",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Shared controls, workflow dialogs, editor controls, board alternatives and regression suites exercised with keyboard. Full manual editor/chart journey remains open."
+    ]
   },
   {
     "id": "2.1.2",
     "level": "A",
     "name": "No Keyboard Trap",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Native dialogs tested for Tab containment and Escape/return focus; user Narrator smoke test passed. Every third-party editor interaction is not independently certified."
+    ]
   },
   {
     "id": "2.1.4",
     "level": "A",
     "name": "Character Key Shortcuts",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Global search uses Ctrl/Command+K; editor shortcuts use modifiers and focused controls. Source review found no global unmodified character shortcut in reviewed handlers."
+    ]
   },
   {
     "id": "2.2.1",
     "level": "A",
     "name": "Timing Adjustable",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Essential global errors no longer expire; authentication codes/session validity depend on backend policy. Timing/expiry recovery needs complete end-to-end review."
+    ]
   },
   {
     "id": "2.2.2",
     "level": "A",
     "name": "Pause, Stop, Hide",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Landing has persistent pause/resume plus device reduced-motion support; CSS and board demo timers honor pause. Realtime updates and notice timing retain separate review scope."
+    ]
   },
   {
     "id": "2.3.1",
     "level": "A",
     "name": "Three Flashes or Below Threshold",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "No deliberate flashing effect found; animations respect pause/reduced motion. No quantitative photosensitivity analysis performed."
+    ]
   },
   {
     "id": "2.4.1",
     "level": "A",
     "name": "Bypass Blocks",
-    "status": "pending",
-    "evidence": []
+    "status": "verified",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Global first-focus skip link targets focusable main on all five frontend root layouts; keyboard assertion and user Narrator walkthrough passed."
+    ]
   },
   {
     "id": "2.4.2",
     "level": "A",
     "name": "Page Titled",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Document title localizes entry pages and follows workspace pages. All error/redirect title states not separately inspected."
+    ]
   },
   {
     "id": "2.4.3",
     "level": "A",
     "name": "Focus Order",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Page navigation focuses named main, dialogs restore eligible opener, positive tabindex prohibited by guard. All interaction permutations require broader manual testing."
+    ]
   },
   {
     "id": "2.4.4",
     "level": "A",
     "name": "Link Purpose (In Context)",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Axe link-name scans and visible matching labels in recovery paths. Full contextual link-purpose review remains open."
+    ]
   },
   {
     "id": "2.4.5",
     "level": "AA",
     "name": "Multiple Ways",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Shell navigation and command search provide alternate access; onboarding/auth are sequential processes. Full navigation audit remains open."
+    ]
   },
   {
     "id": "2.4.6",
     "level": "AA",
     "name": "Headings and Labels",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Page/overlay axe scans and tree snapshots cover headings/control names; human review of every heading hierarchy remains open."
+    ]
   },
   {
     "id": "2.4.7",
     "level": "AA",
     "name": "Focus Visible",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Visible outlines in normal and forced colors; user keyboard walkthrough passed. All scroll/overlay occlusion cases remain broader manual scope."
+    ]
   },
   {
     "id": "2.5.1",
     "level": "A",
     "name": "Pointer Gestures",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Board exposes native keyboard sensors and movement controls in addition to drag. No reviewed feature requires multipoint gestures; full touch-device validation remains open."
+    ]
   },
   {
     "id": "2.5.2",
     "level": "A",
     "name": "Pointer Cancellation",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Primary controls activate on click; board drag has alternate controls. Complete pointer-cancel testing across devices remains open."
+    ]
   },
   {
     "id": "2.5.3",
     "level": "A",
     "name": "Label in Name",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Strict label-content-name-mismatch scans across three languages and overlays; Activity/recovery/profile labels corrected. All voice-control workflows remain untested."
+    ]
   },
   {
     "id": "2.5.4",
     "level": "A",
     "name": "Motion Actuation",
-    "status": "pending",
-    "evidence": []
+    "status": "not-applicable",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "No device-motion actuation feature or DeviceMotion/DeviceOrientation interaction in the reviewed frontend."
+    ]
   },
   {
     "id": "3.1.1",
     "level": "A",
     "name": "Language of Page",
-    "status": "pending",
-    "evidence": []
+    "status": "verified",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "LanguageProvider sets document language for English/French/Spanish; axe valid-lang checks and three-language route matrix provide evidence."
+    ]
   },
   {
     "id": "3.1.2",
     "level": "AA",
     "name": "Language of Parts",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "UI dictionaries localize controlled text and animated headings. User-authored mixed-language content cannot be inferred; complete language-of-parts review remains open."
+    ]
   },
   {
     "id": "3.2.1",
     "level": "A",
     "name": "On Focus",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Focusing shared controls does not navigate; keyboard workflow/hover checks cover sampled controls. Complete focus-side-effect review remains open."
+    ]
   },
   {
     "id": "3.2.2",
     "level": "A",
     "name": "On Input",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Forms use explicit submit, theme/language controls intentionally update preferences; complete unexpected-context-change review remains open."
+    ]
   },
   {
     "id": "3.2.3",
     "level": "AA",
     "name": "Consistent Navigation",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Shell navigation stays shared across pages; responsive order and three-language matrix reviewed. Complete contextual navigation audit remains open."
+    ]
   },
   {
     "id": "3.2.4",
     "level": "AA",
     "name": "Consistent Identification",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Shared reusable controls use consistent labels/roles; source/axe tests cover sampled instances. Full inventory semantic review remains open."
+    ]
   },
   {
     "id": "3.3.1",
     "level": "A",
     "name": "Error Identification",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Shared FormField connects errors, entry forms expose alert feedback, functional tests exercise invalid authentication/recovery. Full speech error workflow remains open."
+    ]
   },
   {
     "id": "3.3.2",
     "level": "A",
     "name": "Labels or Instructions",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Named form controls, username help association and registration/native validation tested. All instructions and user-data forms need complete manual review."
+    ]
   },
   {
     "id": "3.3.3",
     "level": "AA",
     "name": "Error Suggestion",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Localized recovery/error suggestions exercised by entry tests; unstructured server failures retain a localized generic recovery fallback. All backend error variants remain untested."
+    ]
   },
   {
     "id": "3.3.4",
     "level": "AA",
     "name": "Error Prevention (Legal, Financial, Data)",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Delete confirmation inspected as alertdialog and mocked write workflows exercised. All irreversible actions and data recovery policies require full product review."
+    ]
   },
   {
     "id": "4.1.1",
     "level": "A",
     "name": "Parsing (historical criterion; obsolete in the current recommendation)",
-    "status": "pending",
-    "evidence": []
+    "status": "obsolete",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Historical identifier retained: obsolete in the current WCAG 2.1 recommendation. Modern parsing problems are evaluated through applicable semantics/relationships criteria."
+    ]
   },
   {
     "id": "4.1.2",
     "level": "A",
     "name": "Name, Role, Value",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Axe scans and explicit tree snapshots inspect names/roles/states; human Narrator smoke test passed. Full editor/assistive-platform combinations remain open."
+    ]
   },
   {
     "id": "4.1.3",
     "level": "AA",
     "name": "Status Messages",
-    "status": "pending",
-    "evidence": []
+    "status": "partial",
+    "evidence": [
+      "docs/ACCESSIBILITY_REPORT.md",
+      "Stable global polite atomic live region, Chat additions log, status/error semantics and persistent error test. Narrator smoke test did not cover all live feedback speech."
+    ]
   }
 ]

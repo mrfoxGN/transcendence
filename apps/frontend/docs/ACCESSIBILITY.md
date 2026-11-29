@@ -70,3 +70,13 @@ On 2026-11-29 the user replied “yes it is working” to the five-step Windows 
 `A11Y_ONLY=1 A11Y_AT=1 node scripts/verify-migration.mjs` checks Chromium accessibility-tree output separately: table headers on desktop/mobile, named file dialog and return focus, existing help-description references, labeled chart values, Chat log announcement attributes, and preference-save failure persistence/dismissal. It saves `.aria.yml` snapshots and a summary under `/tmp/devup-a11y/assistive/`. These inspect names/roles/state exposure, not actual spoken output.
 
 Global feedback now uses a stable polite atomic live region and remains available until dismissed, including errors that previously disappeared after 2.8 seconds. Authentication/recovery functional tests exercise inline error/status feedback with mock APIs. Broader real screen-reader error/editor/chart workflows, NVDA/Firefox and VoiceOver/Safari remain unverified in this environment.
+
+### User-reported browser zoom check
+
+On 2026-11-29 the user answered “Works at both zoom levels” for Home, Settings and Login at 200% and 400% real browser zoom, including readable content and reachable controls without overlap/cutoff. Browser/version was not supplied. This supplements the automated 320 CSS-pixel and synthetic text tests; it does not extend the manual result to every page or state.
+
+## Group 6: regression prevention and final record
+
+Run `npm run check:a11y` for the static criterion/keyboard-order guard, `npm run verify:a11y` for the quick browser suite, and `npm run verify:a11y:full` for the full three-language matrix. The runner builds before scanning and owns an isolated preview server, preventing stale-dist scans. Ordinary `npm run check` includes the static guard.
+
+The full run completed 285 scans with zero automated A/AA violations, plus keyboard, display-mode, pause and accessibility-tree assertions. Type/format/style/i18n checks and existing mocked workspace/French/Spanish entry regressions passed. See `ACCESSIBILITY_REPORT.md`, `accessibility-results.json`, and the criterion inventory for reproducible evidence and the remaining validation needed before an unqualified AA claim.
