@@ -17,9 +17,7 @@ Set `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET`,
 for secrets, for example with `openssl rand -hex 32`. Never commit `.env`.
 Ports are fixed at 80, 443 and 8443; `.env` does not override them.
 The bind address remains `127.0.0.1`; see `devops/docker-compose.prod.yml`.
-`BACKUP_TZ` selects the daily backup timezone and defaults to
-`Africa/Casablanca`. `BACKEND_IMAGE` selects the image shared by Backend and
-migrations.
+`BACKEND_IMAGE` selects the image shared by Backend and migrations.
 
 MySQL's initial database and account are created only when its data volume is
 first initialized. Changing their passwords in `.env` later does not change
@@ -92,8 +90,9 @@ data. Do not use `down -v` when retaining application data.
 
 For backup timing, verification, restore and its limitations, follow
 [Backup and restore](BACKUP_AND_RESTORE.md). The current service takes a
-snapshot at startup and then daily at 03:00 in `BACKUP_TZ` while running. The
-backup is local only; snapshots older than seven days are removed after successful backups. Notification delivery is not configured.
+snapshot at startup and then every 24 hours while running, using the native
+backup image. New `.tgz` snapshots have seven-day retention. Old snapshot
+directories are preserved. Backups are local only; notification delivery is not configured.
 
 ## 4. Monitoring and alerts
 
@@ -167,7 +166,7 @@ after deployment to check HTTPS liveness. Production uses `devops/docker/fronten
 `devops/nginx/nginx.conf`, with one Nginx container. There are no separate Frontend-specific Nginx configurations or
 TLS entrypoint scripts. Follow
 [Release and rollback](RELEASE_AND_ROLLBACK.md) before versioned releases or
-database schema changes. `make restore BACKUP=backups/TIMESTAMP` restores the
+database schema changes. `make restore BACKUP=backups/db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz` restores the
 selected local snapshot after confirmation; see the backup guide before using
 it. `make down` and `make clean` remove this Compose project's containers and
 networks while preserving volumes and images. **`make fclean` also deletes

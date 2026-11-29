@@ -37,7 +37,7 @@ Preserve old images; do not prune them while they are rollback candidates.
 2. Confirm the tag does not already exist, then build it once using the existing
    Dockerfile. Use the same image for migration and application execution.
 3. Record its image ID and validate the release against a separate test
-   environment before touching Production. The current `devops/scripts/restore.sh`
+   environment before touching Production. The current `make restore` target
    restores in place; it does not create an isolated validation stack.
 4. Ask the backend owner whether the previous application remains compatible
    with the database after the candidate migrations. Test that compatibility.
@@ -60,11 +60,10 @@ These are operator steps, not an automatic deployment script. Stop if any step
 fails. Do not copy a placeholder as an actual release value.
 
 1. Record the currently running Backend image ID and retain its release tag.
-2. Take a fresh database/files backup with the **current** image selected using
-   `make backup`. Save the printed backup path and verify both archives with
-   `bash devops/scripts/restore.sh --check backups/YOUR_TIMESTAMP`. Avoid overlapping
-   the backup with deployment; Backend remains online during the snapshot, so
-   file and database contents can change between archive steps.
+2. Take a fresh MySQL backup with `make backup`. Save the new `.tgz` filename
+   and validate recovery in an isolated stack before relying on it. Uploaded
+   files are excluded and require a separate recovery plan. Avoid overlapping
+   backup with deployment or schema changes.
 3. Set `BACKEND_IMAGE` to the tested candidate. Validate Compose, confirm MySQL
    is healthy, and stop Backend before running migrations so application writes
    do not overlap a schema change. This starts the maintenance interruption.

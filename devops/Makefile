@@ -12,7 +12,7 @@ help:
 		'make logs             Follow Backend and Nginx logs' \
 		'make health           Check HTTPS health' \
 		'make backup           Backup MySQL database' \
-		'make restore BACKUP=backups/<date>   Restore a selected backup' \
+		'make restore BACKUP=backups/<file>.tgz   Restore a selected backup' \
 		'make stop             Stop production containers' \
 		'make down             Remove containers; preserve volumes/images' \
 		'make clean            Same as make down' \
@@ -43,11 +43,15 @@ logs:
 	$(COMPOSE) logs --tail=100 -f backend nginx
 
 backup:
-	$(COMPOSE) exec -T backup /bin/bash /scripts/backup.sh
+	$(COMPOSE) run --rm --no-deps -T backup dump --once
 
 restore:
-	@test -n "$(BACKUP)" || { echo "Usage: make restore BACKUP=backups/<date>" >&2; exit 2; }
-	bash devops/scripts/restore.sh "$(BACKUP)"
+	@test -n "$(BACKUP)" && test "$(suffix $(BACKUP))" = ".tgz" || { echo "Usage: make restore BACKUP=backups/<file>.tgz" >&2; exit 2; }
+	$(COMPOSE) run --rm --no-deps -T --entrypoint tar backup -tzf "/backups/$(notdir $(BACKUP))" < /dev/null > /dev/null
+	@printf 'This replaces current MySQL data. Type RESTORE: '; read -r answer; test "$$answer" = RESTORE
+	$(COMPOSE) stop backend backup
+	$(COMPOSE) run --rm --no-deps -T backup restore --target=/backups "$(notdir $(BACKUP))"
+	$(COMPOSE) up -d --no-deps --no-build --wait --wait-timeout 120 backend backup
 
 stop:
 	$(COMPOSE) stop

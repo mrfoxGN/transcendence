@@ -15,7 +15,7 @@ devops/
     nginx.conf
     certs/                  # local, ignored
   monitoring/               # Prometheus, Grafana, Gatus
-  scripts/                  # backup, restore, certificates and utilities
+  scripts/                  # certificates and utilities
   docs/                     # operating guides and historical reports
 ```
 
@@ -39,7 +39,7 @@ make restart
 make status
 make health
 make backup
-make restore BACKUP=backups/YYYY-MM-DD_HH-MM-SS_UTC
+make restore BACKUP=backups/db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz
 make down
 ```
 

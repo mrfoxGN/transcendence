@@ -45,31 +45,22 @@ services:
         condition: service_healthy
 
   backup:
-    image: mysql:8.4
+    image: databack/mysql-backup@sha256:668f299c4f0ecbf82f0178776d980f646cf12b74138565990f66038db191180a
+    user: "0:0"
     restart: unless-stopped
-    entrypoint: ["/bin/bash", "-ec"]
-    # Back up at startup, then daily at 03:00 in BACKUP_TZ.
-    command:
-      - |
-        while true; do
-          if /bin/bash /scripts/backup.sh; then
-            next=$$(date -d 'tomorrow 03:00:00' +%s)
-            echo "Next backup: $$(date -d "@$$next" '+%Y-%m-%d %H:%M:%S %Z')"
-            sleep "$$((next - $$(date +%s)))"
-          else
-            echo 'Backup failed; retrying in 5 minutes.' >&2
-            sleep 300
-          fi
-        done
+    command: ["dump", "--begin=+0", "--frequency=1440"]
     environment:
-      DB_HOST: mysql
-      DB_NAME: ${DB_NAME}
+      DB_SERVER: mysql
+      DB_PORT: 3306
       DB_USER: ${DB_USER}
-      MYSQL_PWD: ${DB_PASSWORD}
-      TZ: ${BACKUP_TZ:-Africa/Casablanca}
+      DB_PASS: ${DB_PASSWORD}
+      DB_DUMP_INCLUDE: ${DB_NAME}
+      DB_DUMP_TARGET: /backups
+      DB_DUMP_RETENTION: 7d
+      DB_DUMP_SAFECHARS: "true"
+      DB_DUMP_TRIGGERS: "true"
     volumes:
       - ../backups:/backups
-      - ./scripts/backup.sh:/scripts/backup.sh:ro
     networks:
       - database
     depends_on:

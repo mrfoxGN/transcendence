@@ -51,7 +51,9 @@ Nginx serves the built Frontend and proxies Backend and Socket.IO on the same HT
 origin. TLS files are stored under ignored `devops/nginx/certs/`; keep the private key
 secret. Backend's production image is shared with the one-shot migration service.
 
-Automatic backups and restores currently cover **MySQL only**. Uploaded files remain
+Automatic backups and restores use the native `databack/mysql-backup` image
+and cover **MySQL only**. Backups run at startup and every 24 hours, with
+seven-day retention for new `.tgz` archives. Uploaded files remain
 in their persistent volume but are not included in new backups. See the
 [backup guide](devops/docs/BACKUP_AND_RESTORE.md) and
 [local production guide](devops/docs/LOCAL_PRODUCTION.md).
