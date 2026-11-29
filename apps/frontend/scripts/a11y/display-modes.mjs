@@ -101,24 +101,20 @@ export async function verifyDisplayModes(page, name) {
 }
 
 export async function verifyLandingPause(page) {
-  await page.getByRole('button', { name: 'Pause animations', exact: true }).click();
-  assert.equal(await page.locator('.landing').getAttribute('data-motion'), 'paused');
-  assert.equal(await page.evaluate(() => localStorage.getItem('devup.motion-paused')), 'true');
-  const animationStates = await page.evaluate(() =>
-    [...document.querySelectorAll('.landing *')]
-      .filter((el) => getComputedStyle(el).animationName !== 'none')
-      .map((el) => getComputedStyle(el).animationPlayState),
+  assert.equal(
+    await page.getByRole('button', { name: /Pause animations|Resume animations/ }).count(),
+    0,
+    'Landing has no animation toggle',
   );
-  assert.ok(
-    animationStates.every((state) => state.split(',').every((value) => value.trim() === 'paused')),
-    'CSS animations pause',
-  );
-  await page.reload();
-  await page.getByRole('button', { name: 'Resume animations', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Resume animations', exact: true }).click();
+  const demo = page.locator('.landing-board-demo');
+  await demo.getByRole('button', { name: 'Move to In progress', exact: true }).click();
+  assert.match(await demo.getByRole('status').innerText(), /In progress/);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.getByText('Animations paused by your device settings', { exact: true }).waitFor();
-  assert.equal(await page.locator('.landing').getAttribute('data-motion'), 'paused');
+  await page.waitForFunction(
+    () => document.querySelector('.landing')?.getAttribute('data-motion') === 'paused',
+  );
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  console.log('Landing pause, persistence, and device reduced-motion passed');
+  console.log(
+    'Manual landing demo and device reduced-motion passed; no unattended looping walkthrough.',
+  );
 }

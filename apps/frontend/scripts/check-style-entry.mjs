@@ -24,3 +24,14 @@ assert.equal(
   'Load the approved global cascade after feature-module styles.',
 );
 console.log('Global style entry follows feature styles; CSS layer order is protected.');
+
+const cascade = await readFile(new URL('../src/app.css', import.meta.url), 'utf8');
+assert.ok(
+  cascade.startsWith("@import './feature-styles.css';"),
+  'Feature-style foundation must be present',
+);
+assert.ok(
+  cascade.indexOf("@import './feature-styles.css'") <
+    cascade.indexOf("@import './shared/styles/approved-design.css'"),
+  'Feature styles must precede approved design overrides even when routes are lazy',
+);

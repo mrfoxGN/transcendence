@@ -66,6 +66,17 @@ try {
       process.exit(0);
     }
     const quick = process.env.A11Y_SCOPE === 'quick';
+    const routes = process.env.A11Y_ROUTES?.split(',') ?? [
+      '/',
+      '/login',
+      '/register',
+      '/forgot-password',
+      '/reset-password',
+      '/verify-email',
+      '/onboarding',
+      '/onboarding/email',
+      '/workspaces',
+    ];
     await page.goto(appUrl + '/');
     for (const language of (process.env.A11Y_LANGUAGES || 'en').split(',')) {
       await page.evaluate((code) => localStorage.setItem('devup.language', code), language);
@@ -77,19 +88,9 @@ try {
         for (const mode of quick ? ['light'] : ['light', 'dark']) {
           theme = mode;
           await page.setViewportSize({ width, height: 950 });
-          for (const route of [
-            '/',
-            '/login',
-            '/register',
-            '/forgot-password',
-            '/reset-password',
-            '/verify-email',
-            '/onboarding',
-            '/onboarding/email',
-            '/workspaces',
-          ]) {
+          for (const route of routes) {
             await page.goto(appUrl + route);
-            await page.locator('main').waitFor();
+            await page.locator('main:not(.wu-route-loading)').waitFor();
             await scanAccessibility(
               page,
               `entry-${language}-${mode}-${width}-${route.slice(1).replaceAll('/', '-') || 'landing'}`,
