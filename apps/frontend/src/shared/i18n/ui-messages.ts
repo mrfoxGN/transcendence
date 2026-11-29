@@ -2879,5 +2879,11 @@ export const uiMessages = {
   'Light theme activated.': ['Thème clair activé.', 'Tema claro activado.'],
   'Dark theme activated.': ['Thème sombre activé.', 'Tema oscuro activado.'],
   'Reset password': ['Réinitialiser le mot de passe', 'Restablecer contraseña'],
+  'Pause animations': ['Mettre les animations en pause', 'Pausar animaciones'],
+  'Resume animations': ['Reprendre les animations', 'Reanudar animaciones'],
+  'Animations paused by your device settings': [
+    'Animations désactivées par les réglages de votre appareil',
+    'Animaciones pausadas por los ajustes de tu dispositivo',
+  ],
 } as const;
 export type UiMessageKey = keyof typeof uiMessages;

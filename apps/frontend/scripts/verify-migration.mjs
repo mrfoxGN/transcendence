@@ -1,3 +1,5 @@
+import { verifyDisplayModes } from './a11y/display-modes.mjs';
+import { verifyVisualAccess } from './a11y/visual.mjs';
 import { scanAccessibility, finishAccessibility } from './a11y/scan.mjs';
 import { pickOption } from './select-control.mjs';
 import { chromium } from '@playwright/test';
@@ -2527,6 +2529,19 @@ try {
     process.exit(0);
   }
   if (process.env.A11Y_ONLY === '1') {
+    if (process.env.A11Y_MODES === '1') {
+      for (const theme of ['light', 'dark']) {
+        profile.theme = theme;
+        await page.goto(root + 'board');
+        await page.getByRole('button', { name: 'Add task', exact: true }).waitFor();
+        await verifyDisplayModes(page, 'board-' + theme);
+      }
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.goto(root + 'settings');
+      assert.ok(await page.locator('main').isVisible());
+      await page.screenshot({ path: '/tmp/devup-a11y/screenshots/settings-landscape.png' });
+      process.exit(0);
+    }
     const shared = process.env.A11Y_SCOPE === 'shared';
     const workflow = process.env.A11Y_SCOPE === 'workflow';
     const quick = process.env.A11Y_SCOPE === 'quick' || shared || workflow;
@@ -2555,7 +2570,9 @@ try {
           for (const view of shared ? ['files'] : views) {
             await page.goto(root + view);
             await page.locator('#main').waitFor();
-            await scanAccessibility(page, `workspace-${language}-${theme}-${width}-${view}`);
+            const scanName = `workspace-${language}-${theme}-${width}-${view}`;
+            await scanAccessibility(page, scanName);
+            if (process.env.A11Y_VISUAL === '1') await verifyVisualAccess(page, scanName);
           }
         }
     if (shared) {

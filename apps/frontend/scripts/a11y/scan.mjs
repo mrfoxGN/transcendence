@@ -37,7 +37,8 @@ export async function finishAccessibility() {
     })),
   );
   await fs.writeFile(
-    '/tmp/devup-a11y/summary.json',
+    '/tmp/devup-a11y/' +
+      (process.env.A11Y_ENTRY === '1' ? 'entry-summary.json' : 'workspace-summary.json'),
     JSON.stringify({ scans: auditResults.length, violations }, null, 2),
   );
   if (violations.length && process.env.A11Y_STRICT === '1')

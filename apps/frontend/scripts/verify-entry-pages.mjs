@@ -1,3 +1,5 @@
+import { verifyLandingPause } from './a11y/display-modes.mjs';
+import { verifyVisualAccess } from './a11y/visual.mjs';
 import { scanAccessibility, finishAccessibility } from './a11y/scan.mjs';
 import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
@@ -58,30 +60,48 @@ await page.route('**/api/**', async (route) => {
 await fs.mkdir('/tmp/devup-entry-artifacts', { recursive: true });
 try {
   if (process.env.A11Y_ENTRY === '1') {
+    if (process.env.A11Y_MODES === '1') {
+      await page.goto(appUrl + '/');
+      await verifyLandingPause(page);
+      process.exit(0);
+    }
     const quick = process.env.A11Y_SCOPE === 'quick';
-    for (const width of quick ? [1440] : [1440, 320])
-      for (const mode of quick ? ['light'] : ['light', 'dark']) {
-        theme = mode;
-        await page.setViewportSize({ width, height: 950 });
-        for (const route of [
-          '/',
-          '/login',
-          '/register',
-          '/forgot-password',
-          '/reset-password',
-          '/verify-email',
-          '/onboarding',
-          '/onboarding/email',
-          '/workspaces',
-        ]) {
-          await page.goto(appUrl + route);
-          await page.locator('main').waitFor();
-          await scanAccessibility(
-            page,
-            `entry-${mode}-${width}-${route.slice(1).replaceAll('/', '-') || 'landing'}`,
-          );
+    await page.goto(appUrl + '/');
+    for (const language of (process.env.A11Y_LANGUAGES || 'en').split(',')) {
+      await page.evaluate((code) => localStorage.setItem('devup.language', code), language);
+      for (const width of process.env.A11Y_WIDTHS
+        ? process.env.A11Y_WIDTHS.split(',').map(Number)
+        : quick
+          ? [1440]
+          : [1440, 320])
+        for (const mode of quick ? ['light'] : ['light', 'dark']) {
+          theme = mode;
+          await page.setViewportSize({ width, height: 950 });
+          for (const route of [
+            '/',
+            '/login',
+            '/register',
+            '/forgot-password',
+            '/reset-password',
+            '/verify-email',
+            '/onboarding',
+            '/onboarding/email',
+            '/workspaces',
+          ]) {
+            await page.goto(appUrl + route);
+            await page.locator('main').waitFor();
+            await scanAccessibility(
+              page,
+              `entry-${language}-${mode}-${width}-${route.slice(1).replaceAll('/', '-') || 'landing'}`,
+            );
+            if (process.env.A11Y_VISUAL === '1')
+              await verifyVisualAccess(
+                page,
+                `entry-${language}-${mode}-${width}-${route.slice(1).replaceAll('/', '-') || 'landing'}`,
+              );
+          }
         }
-      }
+    }
     await finishAccessibility();
     assert.deepEqual(errors, []);
     process.exit(0);

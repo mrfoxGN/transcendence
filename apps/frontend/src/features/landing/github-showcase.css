@@ -186,14 +186,14 @@
   .github-feature[data-playing="false"] .github-feature-demo[data-active="true"] [data-demo-motion] { animation-play-state: paused; }
 }
 @keyframes github-row-in {
-  from { opacity: .2; translate: 0 7px; }
+  from { opacity: 1; translate: 0 7px; }
   to { opacity: 1; translate: 0 0; }
 }
 @keyframes github-sync-pop {
-  from { opacity: .25; scale: .78; }
+  from { opacity: 1; scale: .78; }
   to { opacity: 1; scale: 1; }
 }
 @keyframes github-diff-line {
-  from { opacity: .5; clip-path: inset(0 100% 0 0); }
+  from { opacity: 1; clip-path: inset(0 100% 0 0); }
   to { opacity: 1; clip-path: inset(0); }
 }

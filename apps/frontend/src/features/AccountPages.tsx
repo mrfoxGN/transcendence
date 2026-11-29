@@ -64,7 +64,7 @@ export function AccountShell({
         <div className="entry-header-actions">
           <EntryThemeControl />
           {backHref ? (
-            <a href={backHref} className="auth-header-action" aria-label={t('back')}>
+            <a href={backHref} className="auth-header-action" aria-label={t('authBackLabel')}>
               <ArrowLeft size={18} aria-hidden="true" />
               <span>{t('authBackLabel')}</span>
             </a>

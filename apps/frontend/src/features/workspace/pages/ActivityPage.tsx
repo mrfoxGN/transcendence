@@ -352,7 +352,7 @@ function HomeActivityFeed({
                         (event.resourceId && resourceAction && !deleted ? (
                           <button
                             type="button"
-                            aria-label={resourceAction + ': ' + title}
+                            aria-label={i18nLabel(resourceAction) + ': ' + title}
                             onClick={() => openResource(event)}
                           >
                             {title}
@@ -544,7 +544,9 @@ export function WorkspaceActivityList({
                           type="button"
                           className="wu-text-button"
                           aria-label={
-                            typeof title === 'string' ? resourceLabel + ': ' + title : resourceLabel
+                            typeof title === 'string'
+                              ? i18nLabel(resourceLabel) + ': ' + title
+                              : i18nLabel(resourceLabel)
                           }
                           onClick={() => openResource(event)}
                         >

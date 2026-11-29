@@ -249,12 +249,10 @@ export function SettingsPage({
           className="wu-settings-mobile-trigger"
           aria-haspopup="dialog"
           aria-expanded={navigationOpen}
-          aria-label={i18nText('Settings section: {v0}', { v0: tab })}
           onClick={() => setNavigationOpen(true)}
         >
           <span>
-            <small>{i18nText('Settings section')}</small>
-            <strong>{i18nLabel(tab)}</strong>
+            <small>{i18nText('Settings section')}</small> <strong>{i18nLabel(tab)}</strong>
           </span>
           <ChevronDown size={17} aria-hidden="true" />
         </button>

@@ -1,3 +1,4 @@
+import { useMotionPaused } from './motion-preference';
 import { i18nLabel, i18nText } from '../../shared/i18n/ui';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import {
@@ -197,12 +198,13 @@ function TourCursor() {
 }
 
 function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
+  const paused = useMotionPaused();
   useLanguage();
   const [phase, setPhase] = useState(0);
   const reply = 'Thanks, I’ll review DEV-12 on mobile.';
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const delays =
       page === 'Activity'
         ? [600, 1550, 2900]
@@ -213,7 +215,7 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
       window.setTimeout(() => setPhase(index + 1), delay),
     );
     return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [page]);
+  }, [page, paused]);
   if (page === 'Backlog')
     return (
       <div className="board-tour-page">
@@ -605,6 +607,7 @@ function TaskCard({ task }: { task: Task }) {
 }
 
 export function BoardPreview({ ready }: { ready: boolean }) {
+  const paused = useMotionPaused();
   useLanguage();
   const [step, setStep] = useState(0);
   const [inView, setInView] = useState(false);
@@ -625,7 +628,7 @@ export function BoardPreview({ ready }: { ready: boolean }) {
 
   useEffect(() => {
     const grid = gridRef.current;
-    if (!grid || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!grid || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
       threshold: 0.5,
@@ -633,10 +636,10 @@ export function BoardPreview({ ready }: { ready: boolean }) {
     // Watch the toolbar so the demo can start on phones with a tall board.
     observer.observe(grid.closest('.board')?.querySelector('.board-toolbar') ?? grid);
     return () => observer.disconnect();
-  }, []);
+  }, [paused]);
 
   useEffect(() => {
-    if (!inView || !ready) return;
+    if (!inView || !ready || paused) return;
     if (step >= moves.length) {
       const restart = window.setTimeout(
         () => setStep(featureIndex + 1 === features.length ? 0 : step + 1),
@@ -699,7 +702,7 @@ export function BoardPreview({ ready }: { ready: boolean }) {
       cardMotion.cancel();
       cardBlur.cancel();
     };
-  }, [step, featureIndex, inView, ready]);
+  }, [step, featureIndex, inView, ready, paused]);
 
   return (
     <section className="preview" aria-label={i18nText('Interactive workspace preview')}>

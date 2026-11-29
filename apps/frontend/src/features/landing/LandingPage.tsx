@@ -1,6 +1,7 @@
+import { MotionPreference } from './motion-preference';
 import { i18nText } from '../../shared/i18n/ui';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp, Pause, Play } from 'lucide-react';
 import { useEffect, useState, type PointerEvent } from 'react';
 import { sessionKey } from '../auth/session';
 import { AnimatedHeading } from './AnimatedHeading';
@@ -54,6 +55,24 @@ function moveHeroGlow(event: PointerEvent<HTMLElement>) {
 
 export function LandingPage() {
   useLanguage();
+  const [manualPaused, setManualPaused] = useState(() => {
+    try {
+      return localStorage.getItem('devup.motion-paused') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [systemReduced, setSystemReduced] = useState(
+    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  const paused = manualPaused || systemReduced;
+  useEffect(() => {
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setSystemReduced(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
   const [signedIn, setSignedIn] = useState(() => Boolean(sessionStorage.getItem(sessionKey)));
 
   useEffect(() => {
@@ -89,164 +108,192 @@ export function LandingPage() {
     if (fragment) document.getElementById(fragment)?.scrollIntoView({ behavior: 'instant' });
   }, []);
   return (
-    <div className="landing" id="top">
-      <a className="skip-link" href="#main">
-        {i18nText('Skip to content')}{' '}
-      </a>
-      <header className="landing-navbar">
-        <div className="landing-header section-wrap">
-          <Brand />
-          <nav aria-label={i18nText('Main navigation')}>
-            <a href="#preview">{i18nText('The board')}</a>
-            <a href="#features">{i18nText('Workspace')}</a>
-            <a href="#github">{i18nText('GitHub')}</a>
-          </nav>
-          <div className="navbar-actions">
-            {signedIn ? (
-              <a className="button button--primary" href="/workspaces">
-                {i18nText('Open workspace')}{' '}
-              </a>
+    <MotionPreference.Provider value={paused}>
+      <div className="landing" id="top" data-motion={paused ? 'paused' : 'playing'}>
+        <header className="landing-navbar">
+          <div className="landing-header section-wrap">
+            <Brand />
+            <nav aria-label={i18nText('Main navigation')}>
+              <a href="#preview">{i18nText('The board')}</a>
+              <a href="#features">{i18nText('Workspace')}</a>
+              <a href="#github">{i18nText('GitHub')}</a>
+            </nav>
+            <div className="navbar-actions">
+              {signedIn ? (
+                <a className="button button--primary" href="/workspaces">
+                  {i18nText('Open workspace')}{' '}
+                </a>
+              ) : (
+                <>
+                  <a className="button button--secondary" href="/login">
+                    {i18nText('Log in')}{' '}
+                  </a>
+                  <a className="button button--primary" href="/register">
+                    {i18nText('Sign up')}{' '}
+                  </a>
+                </>
+              )}
+            </div>
+          </div>
+        </header>
+        <main id="main" tabIndex={-1}>
+          <div className="landing-motion-control section-wrap">
+            {systemReduced ? (
+              <p>{i18nText('Animations paused by your device settings')}</p>
             ) : (
-              <>
-                <a className="button button--secondary" href="/login">
-                  {i18nText('Log in')}{' '}
-                </a>
-                <a className="button button--primary" href="/register">
-                  {i18nText('Sign up')}{' '}
-                </a>
-              </>
+              <button
+                type="button"
+                className="button button--secondary"
+                onClick={() => {
+                  setManualPaused(!manualPaused);
+                  try {
+                    localStorage.setItem('devup.motion-paused', String(!manualPaused));
+                  } catch {
+                    /* Optional preference storage. */
+                  }
+                }}
+              >
+                {paused ? (
+                  <Play size={15} aria-hidden="true" />
+                ) : (
+                  <Pause size={15} aria-hidden="true" />
+                )}
+                {paused ? i18nText('Resume animations') : i18nText('Pause animations')}
+              </button>
             )}
           </div>
-        </div>
-      </header>
-      <main id="main" tabIndex={-1}>
-        <section
-          className="landing-hero"
-          aria-labelledby="hero-heading"
-          onPointerMove={moveHeroGlow}
-          onPointerLeave={(event) => {
-            event.currentTarget.style.removeProperty('--hero-glow-x');
-            event.currentTarget.style.removeProperty('--hero-glow-y');
-          }}
-        >
-          <div className="landing-hero-copy section-wrap">
-            <AnimatedHeading
-              as="h1"
-              id="hero-heading"
-              lines={['From idea to impact,', 'all in one flow.']}
-            />
-            <p>
-              {i18nText('A clear next step. A connected team. A place for the whole project.')}{' '}
-              <br className="desktop-break" />{' '}
-              {i18nText('Bring your tasks, conversations, and code together with DevUP.')}{' '}
-            </p>
-            <div className="hero-actions">
-              <MagicButton href={signedIn ? '/workspaces' : '/register'} variant="secondary">
-                {signedIn ? i18nText('Open workspace') : i18nText('Create an account')}
-              </MagicButton>
-            </div>
-          </div>
-          <picture className="hero-workflow" aria-hidden="true">
-            <source
-              media="(max-width: 600px)"
-              srcSet="/illustrations/workflow-phone.png"
-              width="1254"
-              height="1254"
-            />
-            <source
-              media="(max-width: 1024px)"
-              srcSet="/illustrations/workflow-tablet.png"
-              width="1536"
-              height="1024"
-            />
-            <img
-              src="/illustrations/workflow-wide.png"
-              width="2400"
-              height="834"
-              alt=""
-              fetchPriority="high"
-              onError={(event) => {
-                event.currentTarget.closest('picture')?.setAttribute('hidden', '');
-              }}
-            />
-          </picture>
-          <div className="hero-footnote">{i18nText('One workspace. Every part of the work.')}</div>
-        </section>
-        <LogoCarousel />
-        <section id="preview" className="board-showcase" aria-labelledby="board-heading">
-          <div className="showcase-heading section-wrap">
-            <h2 id="board-heading">
-              {i18nText('A unified platform for building, shipping, and collaborating.')}{' '}
-            </h2>
-          </div>
-          <ContainerScroll>{(ready) => <BoardPreview ready={ready} />}</ContainerScroll>
-        </section>
-        <ScrollTextReveal text="A task is more than a card. Follow the conversations, decisions, and files that help your team take it from an idea to something they can ship." />
-        <ProductScenes />
-        <LandingDetails />
-      </main>
-      <div className="story-closing">
-        <section className="closing-copy section-wrap" aria-labelledby="closing-heading">
-          <img src="/devup.svg" alt="" width="48" height="48" />
-          <h2 id="closing-heading">{i18nText('Your next idea starts here.')}</h2>
-          <MagicButton href={signedIn ? '/workspaces' : '/register'} variant="secondary">
-            {signedIn ? i18nText('Open workspace') : i18nText('Get started')}
-          </MagicButton>
-        </section>
-        <footer className="site-footer">
-          <div className="section-wrap">
-            <div className="footer-main">
-              <div className="footer-brand">
-                <Brand />
-                <p>{i18nText('A shared space for work in motion.')}</p>
+          <section
+            className="landing-hero"
+            aria-labelledby="hero-heading"
+            onPointerMove={(event) => {
+              if (!paused) moveHeroGlow(event);
+            }}
+            onPointerLeave={(event) => {
+              event.currentTarget.style.removeProperty('--hero-glow-x');
+              event.currentTarget.style.removeProperty('--hero-glow-y');
+            }}
+          >
+            <div className="landing-hero-copy section-wrap">
+              <AnimatedHeading
+                as="h1"
+                id="hero-heading"
+                lines={['From idea to impact,', 'all in one flow.']}
+              />
+              <p>
+                {i18nText('A clear next step. A connected team. A place for the whole project.')}{' '}
+                <br className="desktop-break" />{' '}
+                {i18nText('Bring your tasks, conversations, and code together with DevUP.')}{' '}
+              </p>
+              <div className="hero-actions">
+                <MagicButton href={signedIn ? '/workspaces' : '/register'} variant="secondary">
+                  {signedIn ? i18nText('Open workspace') : i18nText('Create an account')}
+                </MagicButton>
               </div>
-              <nav className="footer-links" aria-label={i18nText('Footer navigation')}>
-                <div>
-                  <h2>{i18nText('Explore')}</h2>
-                  <ul>
-                    <li>
-                      <a href="#preview">{i18nText('The board')}</a>
-                    </li>
-                    <li>
-                      <a href="#features">{i18nText('Workspace')}</a>
-                    </li>
-                    <li>
-                      <a href="#github">{i18nText('GitHub')}</a>
-                    </li>
-                  </ul>
+            </div>
+            <picture className="hero-workflow" aria-hidden="true">
+              <source
+                media="(max-width: 600px)"
+                srcSet="/illustrations/workflow-phone.png"
+                width="1254"
+                height="1254"
+              />
+              <source
+                media="(max-width: 1024px)"
+                srcSet="/illustrations/workflow-tablet.png"
+                width="1536"
+                height="1024"
+              />
+              <img
+                src="/illustrations/workflow-wide.png"
+                width="2400"
+                height="834"
+                alt=""
+                fetchPriority="high"
+                onError={(event) => {
+                  event.currentTarget.closest('picture')?.setAttribute('hidden', '');
+                }}
+              />
+            </picture>
+            <div className="hero-footnote">
+              {i18nText('One workspace. Every part of the work.')}
+            </div>
+          </section>
+          <LogoCarousel />
+          <section id="preview" className="board-showcase" aria-labelledby="board-heading">
+            <div className="showcase-heading section-wrap">
+              <h2 id="board-heading">
+                {i18nText('A unified platform for building, shipping, and collaborating.')}{' '}
+              </h2>
+            </div>
+            <ContainerScroll>{(ready) => <BoardPreview ready={ready} />}</ContainerScroll>
+          </section>
+          <ScrollTextReveal text="A task is more than a card. Follow the conversations, decisions, and files that help your team take it from an idea to something they can ship." />
+          <ProductScenes />
+          <LandingDetails />
+        </main>
+        <div className="story-closing">
+          <section className="closing-copy section-wrap" aria-labelledby="closing-heading">
+            <img src="/devup.svg" alt="" width="48" height="48" />
+            <h2 id="closing-heading">{i18nText('Your next idea starts here.')}</h2>
+            <MagicButton href={signedIn ? '/workspaces' : '/register'} variant="secondary">
+              {signedIn ? i18nText('Open workspace') : i18nText('Get started')}
+            </MagicButton>
+          </section>
+          <footer className="site-footer">
+            <div className="section-wrap">
+              <div className="footer-main">
+                <div className="footer-brand">
+                  <Brand />
+                  <p>{i18nText('A shared space for work in motion.')}</p>
                 </div>
-                <div>
-                  <h2>{i18nText('Account')}</h2>
-                  <ul>
-                    {signedIn ? (
+                <nav className="footer-links" aria-label={i18nText('Footer navigation')}>
+                  <div>
+                    <h2>{i18nText('Explore')}</h2>
+                    <ul>
                       <li>
-                        <a href="/workspaces">{i18nText('Open workspace')}</a>
+                        <a href="#preview">{i18nText('The board')}</a>
                       </li>
-                    ) : (
-                      <>
+                      <li>
+                        <a href="#features">{i18nText('Workspace')}</a>
+                      </li>
+                      <li>
+                        <a href="#github">{i18nText('GitHub')}</a>
+                      </li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h2>{i18nText('Account')}</h2>
+                    <ul>
+                      {signedIn ? (
                         <li>
-                          <a href="/login">{i18nText('Log in')}</a>
+                          <a href="/workspaces">{i18nText('Open workspace')}</a>
                         </li>
-                        <li>
-                          <a href="/register">{i18nText('Sign up')}</a>
-                        </li>
-                      </>
-                    )}
-                  </ul>
-                </div>
-              </nav>
+                      ) : (
+                        <>
+                          <li>
+                            <a href="/login">{i18nText('Log in')}</a>
+                          </li>
+                          <li>
+                            <a href="/register">{i18nText('Sign up')}</a>
+                          </li>
+                        </>
+                      )}
+                    </ul>
+                  </div>
+                </nav>
+              </div>
+              <div className="footer-bottom">
+                <span>{i18nText('&copy; DevUP')}</span>
+                <LegalLinks />
+                <a href="#top">
+                  {i18nText('Back to top')} <ArrowUp size={15} aria-hidden="true" />
+                </a>
+              </div>
             </div>
-            <div className="footer-bottom">
-              <span>{i18nText('&copy; DevUP')}</span>
-              <LegalLinks />
-              <a href="#top">
-                {i18nText('Back to top')} <ArrowUp size={15} aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-        </footer>
+          </footer>
+        </div>
       </div>
-    </div>
+    </MotionPreference.Provider>
   );
 }
 
