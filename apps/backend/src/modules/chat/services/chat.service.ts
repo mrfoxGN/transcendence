@@ -192,8 +192,6 @@ async listMessages(
     return result.message;
   }
 
-
-
   private toMessageResponse(
     message: ChatMessage,
   ): ChatMessageResponseDto {
