@@ -8,11 +8,12 @@ import {
   MoreThanOrEqual,
   Raw,
   Repository,
+  In,
 } from 'typeorm';
-
 import { ActivityResponseDto } from '../dto/activity-response.dto';
 import { ListActivitiesDto } from '../dto/list-activities.dto';
 import { Activity } from '../entities/activity.entity';
+import { User } from '../../users/entities/user.entity';
 
 const categoryPrefixes = {
   tasks: 'TASK',
@@ -196,79 +197,89 @@ export class ActivitiesService {
     workspaceId: string,
     responses: ActivityResponseDto[],
   ): Promise<void> {
-    await Promise.all(
-      Object.entries(resourceTables).map(async ([resourceType, table]) => {
-        const resourceIds = new Set<string>();
+    for (const activity of responses) {
+      if (!activity.resourceId) {
+        continue;
+      }
+      let tableName: string;
 
-        for (const activity of responses) {
-          if (activity.resourceType === resourceType && activity.resourceId) {
-            resourceIds.add(activity.resourceId);
-          }
-        }
+      if (activity.resourceType === 'task') {
+        tableName = 'tasks';
+      } else if (activity.resourceType === 'workspace_file') {
+        tableName = 'workspace_files';
+      } else if (activity.resourceType === 'note') {
+        tableName = 'notes';
+      } else {
+        continue;
+      }
 
-        if (resourceIds.size === 0) {
-          return;
-        }
-
-        const ids = [...resourceIds];
-        const placeholders = ids.map(() => '?').join(', ');
-        const rows = await this.activitiesRepository.manager.query<
-          { id: string }[]
-        >(
-          `SELECT id FROM ${table}
-           WHERE workspace_id = ? AND deleted_at IS NULL
-             AND id IN (${placeholders})`,
-          [workspaceId, ...ids],
+      const rows: { id: string }[] =
+        await this.activitiesRepository.manager.query(
+          `SELECT id FROM ${tableName}
+          WHERE workspace_id = ?
+            AND id = ?
+            AND deleted_at IS NULL
+          LIMIT 1`,
+          [workspaceId, activity.resourceId],
         );
 
-        const availableIds = new Set(rows.map((row) => row.id));
-
-        for (const activity of responses) {
-          if (activity.resourceType === resourceType && activity.resourceId) {
-            activity.resourceState = availableIds.has(activity.resourceId)
-              ? 'available'
-              : 'deleted';
-          }
-        }
-      }),
-    );
+      if (rows.length > 0) {
+        activity.resourceState = 'available';
+      } else {
+        activity.resourceState = 'deleted';
+      }
+    }
   }
 
   private async addUserNames(responses: ActivityResponseDto[]): Promise<void> {
-    const userIds = new Set<string>();
+    const userIds: string[] = [];
 
+    // 1. Collect the IDs of users involved in activities.
     for (const activity of responses) {
-      const subjectUserId = this.getSubjectUserId(activity);
+      const actorId = activity.actorUserId;
+      const subjectId = this.getSubjectUserId(activity);
 
-      if (activity.actorUserId) {
-        userIds.add(activity.actorUserId);
+      if (actorId && !userIds.includes(actorId)) {
+        userIds.push(actorId);
       }
-      if (subjectUserId) {
-        userIds.add(subjectUserId);
+
+      if (subjectId && !userIds.includes(subjectId)) {
+        userIds.push(subjectId);
       }
     }
 
-    if (userIds.size === 0) {
+    // No users to look up.
+    if (userIds.length === 0) {
       return;
     }
 
-    const ids = [...userIds];
-    const placeholders = ids.map(() => '?').join(', ');
-    const users = await this.activitiesRepository.manager.query<
-      { id: string; username: string }[]
-    >(`SELECT id, username FROM users WHERE id IN (${placeholders})`, ids);
-    const names = new Map(users.map((user) => [user.id, user.username]));
+    // 2. Retrieve all relevant users with one database query.
+    const users = await this.activitiesRepository.manager.find(User, {
+      select: {
+        id: true,
+        username: true,
+      },
+      where: {
+        id: In(userIds),
+      },
+    });
 
+    // 3. Add usernames to each activity.
     for (const activity of responses) {
-      const subjectUserId = this.getSubjectUserId(activity);
-      const actorName = activity.actorUserId && names.get(activity.actorUserId);
-      const subjectName = subjectUserId && names.get(subjectUserId);
+      const actor = users.find((user) => user.id === activity.actorUserId);
 
-      if (actorName) {
-        activity.actorName = actorName;
+      if (actor) {
+        activity.actorName = actor.username;
       }
-      if (subjectName) {
-        activity.subjectName = subjectName;
+
+      const subjectId = this.getSubjectUserId(activity);
+
+      if (subjectId) {
+        const subject = users.find((user) => user.id === subjectId);
+
+        if (subject) {
+          activity.subjectName = subject.username;
+        }
       }
     }
   }
