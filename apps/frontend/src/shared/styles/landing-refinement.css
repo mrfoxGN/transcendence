@@ -1,0 +1,134 @@
+/* Compact, touch-friendly landing composition. Shared appearance remains in the design system. */
+.landing .landing-header { min-height:72px; gap:16px; flex-wrap:nowrap; }
+.landing .landing-navigation { margin-inline:auto; position:relative; }
+.landing-navigation summary { display:none; }
+.landing-navigation nav { display:flex; gap:24px; }
+.landing .landing-hero { margin:8px 24px 0; }
+.landing .landing-hero-copy { padding-top:48px; }
+.landing .landing-hero h1 { font-size:clamp(38px,5vw,68px); line-height:1.1; letter-spacing:-.055em; }
+.landing .landing-hero-copy p { max-width:600px; margin:20px auto; }
+.landing .hero-workflow-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; max-width:950px; margin:40px auto 0; padding:0 24px; }
+.hero-workflow-cards article { display:grid; gap:8px; padding:24px; text-align:start; border:1px solid #ffffffde; border-radius:22px; background:#ffffffe6; box-shadow:0 12px 24px #57438c0a; min-width:0; }
+.hero-workflow-cards article:nth-child(2) { transform:translateY(12px); }
+.hero-workflow-cards small { color:#535f76; font-size:13px; }
+.hero-workflow-cards strong { font-size:17px; line-height:1.4; overflow-wrap:anywhere; }
+.hero-workflow-cards article>span:last-child { color:#535f76; font-size:13px; }
+.hero-preview-icon { color:#654bb7; background:#efebff; width:38px; height:38px; border-radius:11px; display:grid; place-items:center; margin-bottom:4px; }
+.landing .hero-footnote { padding:30px 16px 24px; }
+.landing .board-showcase { padding-block:64px 32px; }
+.landing .showcase-heading h2 { max-width:760px; margin-inline:auto; }
+.landing-board-demo { max-width:920px; margin:24px auto 0; border:1px solid #dfe2ee; border-radius:22px; background:#fff; padding:20px; box-shadow:0 12px 35px #30486c08; }
+.landing-demo-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+.landing-demo-header small { color:#5b6880; }
+.landing-demo-columns { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.landing-demo-columns section { padding:14px; border:1px solid #e2e6ef; border-radius:14px; background:#f7f8fc; min-height:210px; }
+.landing-demo-columns section[data-active=true] { background:linear-gradient(140deg,#eef2ff,#f6edff); }
+.landing-demo-columns h3 { font-size:14px; display:flex; justify-content:space-between; gap:8px; margin:0 0 14px; }
+.landing-demo-columns h3 span { color:#657089; }
+.landing-demo-task { display:grid; gap:8px; border:1px solid #dfe1ee; border-radius:12px; background:#fff; padding:14px; }
+.landing-demo-task small,.landing-demo-task>span { color:#5b6880; font-size:12px; }
+.landing-demo-task strong { font-size:14px; }
+.landing-demo-owner { display:flex; align-items:center; gap:8px; }
+.landing-demo-owner i { font-style:normal; border-radius:50%; padding:7px; color:#654bb7; background:#eee8ff; }
+.landing-demo-action { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:16px; }
+.landing-demo-action p { color:#5b6880; font-size:13px; margin:0; }
+.landing-demo-action button { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; white-space:normal; }
+body.devup-design .landing .product-stories { background:#f4f5fb; color:#15213b; padding-block:52px; margin-top:32px; }
+.landing .stories-heading { padding:0; margin:0 0 24px; }
+.landing .stories-heading h2 { color:#15213b; }
+.landing-scene-tabs { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-bottom:24px; }
+.landing-scene-tabs button { display:flex; align-items:center; justify-content:center; gap:8px; border:1px solid #ccd2e1; background:#fff; color:#36435b; border-radius:10px; padding:10px 14px; min-height:44px; }
+.landing-scene-tabs button[aria-pressed=true] { background:#eee8ff; color:#523998; border-color:#a592d6; }
+.landing-scene-selected { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); align-items:center; gap:36px; }
+.landing .landing-scene-selected .story-step-copy { text-align:start; }
+.landing .landing-scene-selected .story-step-copy h3 { color:#15213b; font-size:26px; }
+.landing .landing-scene-selected .story-step-copy p { color:#535f76; margin-inline:0; }
+.landing .landing-scene-selected .story-artwork { min-height:0; padding:20px; border-radius:22px; background:radial-gradient(at 10% 0%,#c6dcff,transparent 70%),radial-gradient(at 90% 100%,#e8c6f5,transparent 65%),#ece9fc; }
+.landing .story-artwork[data-scene-motion=static] * { animation:none!important; opacity:1; translate:none; }
+.landing .scene-window { min-height:0; }
+.landing .scene-note { display:none; }
+.landing .scene-chat { min-height:240px; }
+.landing .board-demo-avatar::after { display:none; }
+.landing .board-demo-avatar { color:#534396; background:#eee8ff; }
+.landing .github-showcase { padding-block:52px 20px; }
+.landing .github-feature { min-height:0; padding:24px; gap:24px; }
+.landing .github-feature-demo { min-height:0; }
+.landing .github-panel { min-height:0; }
+.landing .github-demo-controls { margin-block:20px; }
+.landing .github-stepper button { min-height:44px; }
+.landing .github-step-progress { animation:none!important; }
+.landing .github-showcase-heading h2 { font-size:clamp(28px,4vw,46px); }
+.landing .faq { padding-block:40px; }
+.landing .closing-copy { padding-block:40px; }
+.landing .site-footer .wu-language-selector { max-width:220px; margin-block:16px; color:#354158; }
+.landing .site-footer .wu-select-trigger { background:#fff; border:1px solid #8b91a0; min-height:44px; color:#25324a; }
+.landing .navbar-actions .button { min-height:44px; }
+/* No unattended continuous motion once the explicit pause control has been removed. */
+.landing *, .landing *::before, .landing *::after { animation-iteration-count:1!important; animation-duration:800ms!important; }
+@media(max-width:900px) {
+ .landing .landing-navigation { order:3; margin:0; }
+ .landing-navigation summary { display:grid; place-items:center; width:44px; height:44px; border:1px solid #d9ddea; border-radius:10px; background:#fff; cursor:pointer; list-style:none; }
+ .landing-navigation summary::-webkit-details-marker { display:none; }
+ .landing-navigation nav { position:absolute; right:0; top:52px; min-width:200px; display:grid!important; gap:0!important; padding:8px; border:1px solid #dfe2ee; border-radius:14px; background:#fff; box-shadow:0 12px 30px #1b28551a; z-index:20; }
+ .landing-navigation nav a { display:flex; align-items:center; min-height:44px; padding:8px 12px; }
+ .landing .navbar-actions { margin-inline-start:auto; }
+ .landing .landing-header { min-height:68px; gap:8px; }
+ .landing .landing-hero { margin:4px 16px 0; }
+ .landing .landing-hero-copy { padding-top:32px; }
+ .landing .hero-workflow-cards { gap:12px; padding-inline:16px; margin-top:28px; }
+ .hero-workflow-cards article { padding:16px; }
+ .landing-scene-selected { gap:24px; grid-template-columns:minmax(0,1fr); }
+ .landing .landing-scene-selected .story-step-copy { text-align:center; }
+ .landing .landing-scene-selected .story-step-copy p { margin-inline:auto; }
+}
+@media(max-width:600px) {
+ .landing .landing-header { padding-inline:12px; width:100%; }
+ .landing .brand { font-size:21px; }
+ .landing .brand svg { width:30px; height:30px; }
+ .landing .navbar-actions .button { padding:8px 10px; font-size:12px; }
+ .landing .landing-hero { margin:0 8px; border-radius:24px; }
+ .landing .landing-hero-copy { width:calc(100% - 32px); }
+ .landing .landing-hero h1 { font-size:clamp(34px,9vw,44px); }
+ .landing .landing-hero-copy p { font-size:14px; line-height:1.6; margin:16px auto; }
+ .landing .hero-workflow-cards { grid-template-columns:minmax(0,1fr); margin-top:24px; gap:10px; }
+ .hero-workflow-cards article { grid-template-columns:38px minmax(0,1fr); column-gap:12px; gap:4px 12px; padding:14px; }
+ .hero-preview-icon { grid-row:span 3; }
+ .hero-workflow-cards article:nth-child(2) { transform:none; }
+ .hero-workflow-cards article>span:last-child { grid-column:2; }
+ .landing .hero-footnote { padding-block:20px; }
+ .landing .board-showcase { padding-block:40px 20px; }
+ .landing .showcase-heading h2 { font-size:26px; }
+ .landing-board-demo { padding:14px; }
+ .landing-demo-columns { grid-template-columns:minmax(0,1fr); }
+ .landing-demo-columns section { min-height:0; padding:12px; }
+ .landing-demo-columns section:not([data-active=true]) { display:none; }
+ .landing-demo-action { display:grid; }
+ body.devup-design .landing .product-stories { padding-block:36px; margin-top:20px; }
+ .landing .landing-scene-selected .story-artwork { padding:12px; }
+ .landing .scene-preview-split { grid-template-columns:minmax(0,1fr); gap:16px; }
+ .landing .scene-properties { display:none; }
+ .landing .scene-chat { min-height:0; }
+ .landing .scene-message p { font-size:13px; }
+ .landing .github-feature { padding:16px; }
+ .landing .github-feature-copy-stack { min-height:0; }
+ .landing .github-feature-demo-stack { min-height:250px; }
+ .landing .github-stepper { flex-wrap:wrap; }
+ .landing .github-showcase { padding-block:36px 12px; }
+ .landing .faq { padding-block:32px; }
+ .landing .closing-copy { padding-block:32px; }
+ .landing .footer-links a,.landing .footer-bottom a,.landing .footer-legal button { display:inline-flex; align-items:center; min-height:44px; }
+}
+
+.landing-menu-login { display:none!important; }
+@media(max-width:400px) {
+ .landing .navbar-actions .button--secondary { display:none; }
+ .landing-navigation .landing-menu-login { display:flex!important; }
+}
+@media(max-width:700px) {
+ .landing .landing-header { flex-wrap:wrap; }
+ .landing .navbar-actions { max-width:100%; }
+ .landing .navbar-actions .button { overflow-wrap:anywhere; white-space:normal; }
+}
+
+.wu-route-loading { min-height:100dvh; display:grid; place-items:center; color:#5c6475; background:#f8faff; }
+.wu-route-loading[data-theme=dark] { color:#c2c7d3; background:#101115; }

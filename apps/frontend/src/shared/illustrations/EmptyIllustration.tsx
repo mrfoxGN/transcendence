@@ -1,5 +1,4 @@
 import { Button } from '../ui/Button';
-import './empty-states.css';
 export const emptyKinds = [
   'tasks',
   'projects',

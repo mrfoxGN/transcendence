@@ -13,7 +13,6 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import './account-onboarding.css';
 import { accountRequest, authRoute, requestedWorkspace } from './auth-routing';
 import { EntryThemeControl } from './auth/EntryAppearance';
 import { OtpCodeInput } from './auth/OtpCodeInput';
@@ -21,7 +20,6 @@ import { ResendCodeButton } from './auth/ResendCodeButton';
 import { sessionKey } from './auth/session';
 import { VerifiedUserBadge } from './auth/VerifiedUserBadge';
 import { AvatarPicker, type AvatarSelection } from './AvatarPicker';
-import './landing/auth.css';
 export interface AccountShellProps {
   title: string;
   subtitle?: string;

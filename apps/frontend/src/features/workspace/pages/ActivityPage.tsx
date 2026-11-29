@@ -27,7 +27,6 @@ import type { PageHeading } from '../types';
 import { useWorkspaceData } from '../workspace-api';
 import { addCalendarDays, calendarDate, formatCalendarDate } from '../workspace-calendar';
 import { statusLabels, type Member } from '../workspace-tasks';
-import './activity.css';
 
 export type ActivityEvent = {
   id: string;

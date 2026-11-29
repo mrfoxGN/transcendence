@@ -1,7 +1,6 @@
 import { i18nText } from '../../../shared/i18n/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowUpRight, GitCommitHorizontal, Users } from 'lucide-react';
-import './github-contributors.css';
 
 interface Contributor {
   login: string;

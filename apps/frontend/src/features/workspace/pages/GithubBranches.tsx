@@ -11,8 +11,6 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 
-import './github-branches.css';
-
 type Branch = {
   name: string;
   sha: string;

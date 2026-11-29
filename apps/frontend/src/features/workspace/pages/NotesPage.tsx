@@ -19,8 +19,6 @@ import { useWorkspaceDocumentCollection } from '../workspace-documents';
 import type { Member } from '../workspace-tasks';
 import { Drawer, LoadingPanel } from '../WorkspaceControls';
 import { NoteCardPreview } from './NoteCardPreview';
-import './notes-design.css';
-import './notes.css';
 
 type Note = {
   id: string;

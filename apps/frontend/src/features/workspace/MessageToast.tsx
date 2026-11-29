@@ -2,7 +2,6 @@ import { i18nText } from '../../shared/i18n/ui';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import './message-toast.css';
 import type { MessageNotice } from './workspace-chat';
 import type { Member } from './workspace-tasks';
 

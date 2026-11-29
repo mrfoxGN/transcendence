@@ -539,7 +539,7 @@
  position: absolute;
  inset: 0;
  border-radius: inherit;
- background: url('/team/board-avatars.png') var(--avatar-x, 2%) 22% / 420% 315% no-repeat;
+ background: transparent;
 }
 .board-demo-avatar[data-person="LN"] { --avatar-x: 34%; }
 .board-demo-avatar[data-person="SK"] { --avatar-x: 66%; }

@@ -23,8 +23,6 @@ import { GithubRecentCommits } from './GithubRecentCommits';
 import { GithubRepositoryIdentity } from './GithubRepositoryIdentity';
 import { GithubTabs, type GithubTabName } from './GithubTabs';
 import { GithubTopContributors } from './GithubTopContributors';
-import './github-design.css';
-import './github.css';
 
 type Repository = {
   fullName: string;

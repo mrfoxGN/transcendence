@@ -24,7 +24,6 @@ import { Avatar, FilterChips, Pill } from '../components';
 import type { AddTaskButton, PageHeading, Task } from '../types';
 import { statusCodes, type BoardColumnConfig } from '../workspace-tasks';
 import { Drawer } from '../WorkspaceControls';
-import './board.css';
 
 type Placement = 'before' | 'after' | 'end';
 

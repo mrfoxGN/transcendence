@@ -1,4 +1,30 @@
 export const uiMessages = {
+  'Could not load this page.': [
+    'Impossible de charger cette page.',
+    'No se pudo cargar esta página.',
+  ],
+  'No tasks': ['Aucune tâche', 'Sin tareas'],
+  'Change stage': ['Changer d’étape', 'Cambiar etapa'],
+  'Board layout': ['Présentation du tableau', 'Diseño del tablero'],
+  'Grouped list': ['Liste par étape', 'Lista por etapa'],
+  'Board view': ['Vue tableau', 'Vista de tablero'],
+  'Filters and sorting': ['Filtres et tri', 'Filtros y orden'],
+  'Due dates and workload': ['Échéances et charge de travail', 'Fechas y carga de trabajo'],
+  'Completion and priority': ['Avancement et priorité', 'Finalización y prioridad'],
+  'All charts': ['Tous les graphiques', 'Todos los gráficos'],
+  'Chart section': ['Section des graphiques', 'Sección de gráficos'],
+  'Move to {stage}': ['Déplacer vers {stage}', 'Mover a {stage}'],
+  'Restart example': ['Recommencer l’exemple', 'Reiniciar ejemplo'],
+  'Task stage: {stage}': ['Étape de la tâche : {stage}', 'Etapa de la tarea: {stage}'],
+  'Code and context, together.': ['Le code et son contexte réunis.', 'Código y contexto, juntos.'],
+  'Review the latest changes.': [
+    'Consultez les dernières modifications.',
+    'Revisa los últimos cambios.',
+  ],
+  'Keep the team in the loop.': ['Gardez l’équipe informée.', 'Mantén al equipo al día.'],
+  'Mobile review done.': ['Revue mobile terminée.', 'Revisión móvil terminada.'],
+  'Ready for review': ['Prêt pour la revue', 'Listo para revisión'],
+  'Workspace preview': ['Aperçu de l’espace', 'Vista previa del espacio'],
   'Use the email address that received this invitation. If the link was replaced, open the latest email.':
     [
       'Utilisez l’adresse e-mail destinataire de cette invitation. Si le lien a été remplacé, ouvrez le dernier e-mail.',

@@ -1,11 +1,8 @@
 import { i18nLabel, i18nText } from '../../shared/i18n/ui';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
-import { useInView, useReducedMotion } from 'framer-motion';
-import { FileCode, GitBranch, GitCommitHorizontal, Github, Minus, Plus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { GitBranch, GitCommitHorizontal, Github, Minus, Plus } from 'lucide-react';
+import { useState } from 'react';
 import { AnimatedHeading } from './AnimatedHeading';
-import './github-showcase.css';
-import { LandingReviews } from './LandingReviews';
 import { sampleProject, sampleRepository } from './sampleData';
 
 const questions = [
@@ -91,34 +88,13 @@ const steps = [
       return i18nText('Open a commit to see who authored it, who committed it, and when.');
     },
   },
-  {
-    get label() {
-      return i18nText('Code changes');
-    },
-    title: 'See what changed in each file.',
-    get description() {
-      return i18nText(
-        'This concept preview shows how a file diff could display added and removed lines.',
-      );
-    },
-  },
 ];
 
 export function LandingDetails() {
   useLanguage();
   const [step, setStep] = useState(0);
   const [run, setRun] = useState(0);
-  const [pageVisible, setPageVisible] = useState(!document.hidden);
-  const controls = useRef<HTMLDivElement>(null);
-  const inView = useInView(controls, { amount: 0.22 });
-  const reduced = useReducedMotion();
-  const playing = inView && pageVisible && !reduced;
-
-  useEffect(() => {
-    const update = () => setPageVisible(!document.hidden);
-    document.addEventListener('visibilitychange', update);
-    return () => document.removeEventListener('visibilitychange', update);
-  }, []);
+  const playing = false;
 
   function goTo(next: number) {
     setStep(next);
@@ -222,47 +198,6 @@ export function LandingDetails() {
         </dl>
       </div>
     </div>,
-    <div className="github-panel">
-      <h4>
-        <FileCode size={19} aria-hidden="true" /> {i18nText('Changed files')}{' '}
-        <small>{i18nText('Concept preview')}</small>
-      </h4>
-      <div className="github-code-layout">
-        <ul className="github-files">
-          <li className="github-selected" data-demo-motion="file" data-demo-target>
-            <code>{i18nText('src/pages/Login.tsx')}</code>
-          </li>
-          <li>
-            <code>{i18nText('src/styles/auth.css')}</code>
-          </li>
-        </ul>
-        <div className="github-code-preview github-demo-result">
-          <div className="github-code-header">
-            <code>{i18nText('Login.tsx')}</code>
-            <span>
-              <b>+2</b> <b>−1</b>
-            </span>
-          </div>
-          <pre
-            className="github-diff"
-            tabIndex={0}
-            aria-label={i18nText('Example diff for Login.tsx')}
-          >
-            <code>
-              <span className="github-diff-removed" data-demo-motion="line">
-                19 - {'<input type="email" />'}
-              </span>
-              <span className="github-diff-added" data-demo-motion="line">
-                19 + {'<input type="email" aria-invalid={!!emailError} />'}
-              </span>
-              <span className="github-diff-added" data-demo-motion="line">
-                20 + {'{emailError && <p role="alert">{emailError}</p>}'}
-              </span>
-            </code>
-          </pre>
-        </div>
-      </div>
-    </div>,
   ];
   return (
     <>
@@ -297,9 +232,6 @@ export function LandingDetails() {
                     y="1"
                     rx="9"
                     pathLength="100"
-                    onAnimationEnd={
-                      index === step && !reduced ? () => goTo((step + 1) % steps.length) : undefined
-                    }
                   />
                 </svg>
                 {i18nLabel(label)}
@@ -309,7 +241,6 @@ export function LandingDetails() {
         </div>
         <div
           id="github-feature-preview"
-          ref={controls}
           className="github-feature"
           data-step={step}
           data-playing={playing}
@@ -356,7 +287,6 @@ export function LandingDetails() {
           </div>
         </div>
       </section>
-      <LandingReviews />
       <section className="faq section-wrap" aria-labelledby="faq-title">
         <div className="section-intro">
           <h2 id="faq-title">{i18nText('Questions about DevUP')}</h2>

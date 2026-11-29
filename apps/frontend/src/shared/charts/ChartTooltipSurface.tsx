@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import './chart-feedback.css';
 
 type Tooltip = { label: string; detail: string; x: number; y: number };
 /** Chart marks keep their accessible values; this adds themed pointer/keyboard feedback. */

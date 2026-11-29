@@ -14,7 +14,6 @@ import {
   type ReactNode,
   type SelectHTMLAttributes,
 } from 'react';
-import './select.css';
 
 type Option = { value: string; label: string; disabled: boolean; group?: string };
 type Props = SelectHTMLAttributes<HTMLSelectElement> & { searchable?: boolean };

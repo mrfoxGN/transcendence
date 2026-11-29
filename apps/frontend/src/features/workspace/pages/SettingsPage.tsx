@@ -21,8 +21,6 @@ import { jsonRequest, workspaceRequest } from '../workspace-api';
 import { workspaceIcons } from '../workspace-icons';
 import { Drawer } from '../WorkspaceControls';
 import { PersonalSettings, type PersonalProfile, type Theme } from './PersonalSettings';
-import './settings-design.css';
-import './settings.css';
 import { AccessPreview, BoardSettingsPreview } from './SettingsVisuals';
 
 export type WorkspaceProfile = {

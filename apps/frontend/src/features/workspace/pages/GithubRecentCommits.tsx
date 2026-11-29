@@ -3,8 +3,6 @@ import { getLocale } from '../../../shared/i18n/locale';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowRight, Bug, GitCommitHorizontal, GitMerge, Plus, Wrench } from 'lucide-react';
 
-import './github-recent-commits.css';
-
 interface Commit {
   id: string;
   sha: string;
