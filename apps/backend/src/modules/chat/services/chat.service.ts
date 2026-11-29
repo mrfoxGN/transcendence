@@ -1,3 +1,15 @@
+import {
+  And,
+  Or,
+  Equal,
+  Not,
+  LessThan,
+  MoreThan,
+  MoreThanOrEqual,
+} from 'typeorm';
+
+
+import { WorkspaceMembership } from '../../workspaces/entities/workspace-membership.entity';
 import { assertWorkspaceWritable } from '../../workspaces/workspace-policy';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -21,39 +33,99 @@ export class ChatService {
     private readonly workspaceChatGateway: WorkspaceChatGateway,
   ) {}
 
-  async unreadCount(workspaceId: string, userId: string): Promise<number> {
+  async unreadCount(
+    workspaceId: string,
+    userId: string,
+  ): Promise<number> {
     await this.workspacesService.findOneForUser(workspaceId, userId);
-    const rows: { count: string | number }[] = await this.chatMessagesRepository.query(
-      `SELECT COUNT(*) AS count
-       FROM workspace_memberships AS membership
-       INNER JOIN chat_messages AS message ON message.workspace_id = membership.workspace_id
-       WHERE membership.workspace_id = ? AND membership.user_id = ?
-         AND message.deleted_at IS NULL
-         AND (message.sender_id IS NULL OR message.sender_id <> membership.user_id)
-         AND message.created_at >= membership.joined_at
-         AND (membership.chat_read_at IS NULL
-           OR (message.created_at, message.id) > (membership.chat_read_at, membership.chat_read_message_id))`,
-      [workspaceId, userId],
+
+    const membership = await this.chatMessagesRepository.manager.findOne(
+      WorkspaceMembership,
+      { where: { workspaceId, userId }, },
     );
-    return Number(rows[0].count);
+
+    if (!membership) {
+      return 0;
+    }
+
+    const conditions = {
+      workspaceId,
+      deletedAt: IsNull(),
+      senderId: Or(IsNull(), Not(userId)),
+      createdAt: MoreThanOrEqual(membership.joinedAt),
+    };
+
+    const lastReadAt = membership.chatReadAt;
+    const lastReadId = membership.chatReadMessageId;
+
+    if (lastReadAt === null) {
+      return this.chatMessagesRepository.count({ where: conditions });
+    }
+
+    const newerMessages = {
+      ...conditions,
+      createdAt: And(conditions.createdAt, MoreThan(lastReadAt)),
+    };
+
+    const where = lastReadId === null
+      ? [newerMessages]
+      : [
+          newerMessages,
+          {
+            ...conditions,
+            createdAt: And(conditions.createdAt, Equal(lastReadAt)),
+            id: MoreThan(lastReadId),
+          },
+        ];
+
+    return this.chatMessagesRepository.count({ where });
   }
 
-  async markRead(workspaceId: string, userId: string, messageId: string): Promise<void> {
+  async markRead(
+    workspaceId: string,
+    userId: string,
+    messageId: string,
+  ): Promise<void> {
     await this.workspacesService.findOneForUser(workspaceId, userId);
-    const result: { affectedRows: number } = await this.chatMessagesRepository.query(
-      `UPDATE workspace_memberships AS membership
-       INNER JOIN chat_messages AS message ON message.workspace_id = membership.workspace_id
-       SET membership.chat_read_at = message.created_at, membership.chat_read_message_id = message.id
-       WHERE membership.workspace_id = ? AND membership.user_id = ?
-         AND message.id = ? AND message.deleted_at IS NULL
-         AND (membership.chat_read_at IS NULL
-           OR (message.created_at, message.id) > (membership.chat_read_at, membership.chat_read_message_id))`,
-      [workspaceId, userId, messageId],
+
+    const message = await this.chatMessagesRepository.findOne({
+      where: {
+        id: messageId,
+        workspaceId,
+        deletedAt: IsNull(),
+      },
+    });
+
+    if (!message) {
+      throw new NotFoundException('Message not found');
+    }
+
+    const result = await this.chatMessagesRepository.manager.update(
+      WorkspaceMembership,
+      [
+        {
+          workspaceId,
+          userId,
+          chatReadAt: Or(IsNull(), LessThan(message.createdAt)),
+        },
+        {
+          workspaceId,
+          userId,
+          chatReadAt: Equal(message.createdAt),
+          chatReadMessageId: LessThan(message.id),
+        },
+      ],
+      {
+        chatReadAt: message.createdAt,
+        chatReadMessageId: message.id,
+      },
     );
-    if (result.affectedRows > 0) this.workspaceChatGateway.emitReadUpdated(userId, workspaceId);
+
+    if (result.affected) {
+      this.workspaceChatGateway.emitReadUpdated(userId, workspaceId);
+    }
   }
 
-  
 async listMessages(
     workspaceId: string,
     userId: string,
@@ -223,4 +295,3 @@ async listMessages(
     };
   }
 }
-
