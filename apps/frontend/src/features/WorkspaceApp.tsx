@@ -447,12 +447,6 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     return () => preference.removeEventListener('change', sync);
   }, []);
 
-  useEffect(() => {
-    if (!toast) return;
-    const id = window.setTimeout(() => setToast(''), 2800);
-    return () => window.clearTimeout(id);
-  }, [toast]);
-
   const pageLabel = navigation.find((item) => item.key === page)?.label ?? 'Home';
   const reportingTimeZone =
     workspace?.reportingTimeZone ?? board?.reportingTimeZone ?? 'Africa/Casablanca';
@@ -1482,19 +1476,21 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
           onDismiss={() => chat.dismissNotice(chat.notices[0].message.id)}
         />
       )}
-      {toast && (
-        <div className="wu-toast" role="status">
-          <CheckCircle2 size={17} />
-          {i18nLabel(toast)}
-          <button
-            type="button"
-            aria-label={i18nText('Dismiss notification')}
-            onClick={() => setToast('')}
-          >
-            <X size={15} />
-          </button>
-        </div>
-      )}
+      <div className="wu-announcements" role="status" aria-live="polite" aria-atomic="true">
+        {toast && (
+          <div className="wu-toast">
+            <CheckCircle2 size={17} />
+            {i18nLabel(toast)}
+            <button
+              type="button"
+              aria-label={i18nText('Dismiss notification')}
+              onClick={() => setToast('')}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

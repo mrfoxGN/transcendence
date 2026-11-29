@@ -1,3 +1,4 @@
+import { verifyAssistiveTechnology } from './a11y/assistive.mjs';
 import { verifyDisplayModes } from './a11y/display-modes.mjs';
 import { verifyVisualAccess } from './a11y/visual.mjs';
 import { scanAccessibility, finishAccessibility } from './a11y/scan.mjs';
@@ -2529,6 +2530,11 @@ try {
     process.exit(0);
   }
   if (process.env.A11Y_ONLY === '1') {
+    if (process.env.A11Y_AT === '1') {
+      await verifyAssistiveTechnology(page, root, uid);
+      assert.deepEqual(errors, []);
+      process.exit(0);
+    }
     if (process.env.A11Y_MODES === '1') {
       for (const theme of ['light', 'dark']) {
         profile.theme = theme;

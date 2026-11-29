@@ -47,7 +47,7 @@ Use mock API fixtures for write workflows so evaluation does not alter a user's 
 
 Shared-control verification in Chromium with mocked APIs: Files base page, profile popover, workspace popover, command dialog, custom Select popover, and native file-details dialog have zero axe A/AA violations in the targeted run. Keyboard assertions verify the first-focus skip link reaches main and file-dialog Escape restores the originating item. Shared native dialogs now exclude hidden/non-tabbable controls from their boundary trap, restore eligible focus, and localize their close names. This is targeted evidence, not a pass for all pages or real spoken output.
 
-The user agreed to perform the Narrator/NVDA read-only walkthrough (skip link, controls and states, menu dismissal, task/file dialog, People tabs/search). Results remain pending until reported.
+The user reported that the supplied five-step Windows Narrator walkthrough works (see group 5). This is a user-reported smoke test; reader/browser versions and individual spoken phrases were not supplied.
 
 ## Group 3 evidence
 
@@ -62,3 +62,11 @@ The workspace matrix completed 144 axe scans (12 pages × 3 languages × 2 theme
 Primary gradient buttons were tested at rest, hover and keyboard focus in both themes, including interpolated stop colors: sampled foreground contrast meets 4.5:1. Windows forced-colors and reduced-motion emulation passed, including visible keyboard focus. Board screenshots in normal/forced colors and Settings at 844×390 landscape were visually inspected. The landing pause control stops CSS/board demo animation, persists across reloads, and respects device reduced motion. Animation contrast, the mint status color, dark workspace monograms and control boundaries were strengthened without replacing the design.
 
 Artifacts are written to `/tmp/devup-a11y/`: page-level axe findings (including incomplete results), `*-visual.json`, `*-display.json`, and screenshots. Automated contrast does not prove every translucent/gradient state; outstanding human review is retained in the criterion matrix and final report.
+
+## Group 5: assistive technology evidence
+
+On 2026-11-29 the user replied “yes it is working” to the five-step Windows Narrator walkthrough: skip navigation, control names/expanded states, keyboard menu dismissal and return focus, task details announcement/return focus, and Chat → People tabs/search. Record this as **user-reported pass for that smoke test**, not an independent NVDA/VoiceOver test or a complete speech review. Exact reader/browser versions were not provided.
+
+`A11Y_ONLY=1 A11Y_AT=1 node scripts/verify-migration.mjs` checks Chromium accessibility-tree output separately: table headers on desktop/mobile, named file dialog and return focus, existing help-description references, labeled chart values, Chat log announcement attributes, and preference-save failure persistence/dismissal. It saves `.aria.yml` snapshots and a summary under `/tmp/devup-a11y/assistive/`. These inspect names/roles/state exposure, not actual spoken output.
+
+Global feedback now uses a stable polite atomic live region and remains available until dismissed, including errors that previously disappeared after 2.8 seconds. Authentication/recovery functional tests exercise inline error/status feedback with mock APIs. Broader real screen-reader error/editor/chart workflows, NVDA/Firefox and VoiceOver/Safari remain unverified in this environment.
