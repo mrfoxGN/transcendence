@@ -99,6 +99,23 @@ export function ChatPage({
   workspaceArchived = false,
 }: ChatPageProps) {
   useLanguage();
+  useEffect(() => {
+    const shell = document.querySelector<HTMLElement>('.workspace-app');
+    const viewport = window.visualViewport;
+    const update = () => {
+      // Pinch zoom should magnify the page, not repeatedly rebuild its layout.
+      const height = viewport?.scale === 1 ? viewport.height : window.innerHeight;
+      shell?.style.setProperty('--wu-chat-viewport', `${Math.round(height)}px`);
+    };
+    update();
+    viewport?.addEventListener('resize', update);
+    window.addEventListener('resize', update);
+    return () => {
+      viewport?.removeEventListener('resize', update);
+      window.removeEventListener('resize', update);
+      shell?.style.removeProperty('--wu-chat-viewport');
+    };
+  }, []);
   const [sending, setSending] = useState(false);
   const [sendErrors, setSendErrors] = useState<Record<string, string>>({});
   const [conversationError, setConversationError] = useState('');

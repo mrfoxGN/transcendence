@@ -1,3 +1,5 @@
+import { ResponsiveFilters } from '../../../shared/ui/ResponsiveFilters';
+import { useMediaQuery } from '../../../shared/useMediaQuery';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, IconButton, Input } from '../../../shared/ui';
 import { getLocale } from '../../../shared/i18n/locale';
@@ -45,6 +47,7 @@ export function FilesPage({
   readOnly = false,
 }: FilesPageProps) {
   useLanguage();
+  const compact = useMediaQuery('(max-width:680px)');
   const input = useRef<HTMLInputElement>(null);
   const [selectedId, setSelectedId] = useState(() =>
     window.location.hash.startsWith('#file-') ? window.location.hash.slice(6) : '',
@@ -333,6 +336,23 @@ export function FilesPage({
     );
   }
 
+  const sorting = (
+    <label className="wu-file-sort">
+      {i18nText('Sort by')}{' '}
+      <Select
+        className="wu-select"
+        value={sort}
+        onChange={(event) => {
+          setSort(event.currentTarget.value);
+          setPage(1);
+        }}
+      >
+        <option value="recent">{i18nText('Newest first')}</option>
+        <option value="name">{i18nText('Name A–Z')}</option>
+        <option value="size">{i18nText('Largest first')}</option>
+      </Select>
+    </label>
+  );
   return (
     <div className="wu-files-workbench">
       {pageHeading(
@@ -435,94 +455,85 @@ export function FilesPage({
               }}
             />
           </label>
-          <label className="wu-file-sort">
-            {i18nText('Sort by')}{' '}
-            <Select
-              className="wu-select"
-              value={sort}
-              onChange={(event) => {
-                setSort(event.currentTarget.value);
-                setPage(1);
-              }}
-            >
-              <option value="recent">{i18nText('Newest first')}</option>
-              <option value="name">{i18nText('Name A–Z')}</option>
-              <option value="size">{i18nText('Largest first')}</option>
-            </Select>
-          </label>
+          {!compact && sorting}
         </div>
-        <div className="wu-file-filters" role="group" aria-label={i18nText('File filters')}>
-          <div className="wu-file-type-tabs" role="group" aria-label={i18nText('File type')}>
-            {[
-              ['', 'All files'],
-              ['image', 'Images'],
-              ['document', 'Documents'],
-              ['text', 'Text files'],
-              ['other', 'Other'],
-            ].map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={kind === value}
-                onClick={() => {
-                  setKind(value);
+        <ResponsiveFilters
+          activeCount={Number(!!kind) + Number(!!uploader) + Number(sort !== 'recent')}
+        >
+          {compact && sorting}
+          <div className="wu-file-filters" role="group" aria-label={i18nText('File filters')}>
+            <div className="wu-file-type-tabs" role="group" aria-label={i18nText('File type')}>
+              {[
+                ['', 'All files'],
+                ['image', 'Images'],
+                ['document', 'Documents'],
+                ['text', 'Text files'],
+                ['other', 'Other'],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={kind === value}
+                  onClick={() => {
+                    setKind(value);
+                    setPage(1);
+                  }}
+                >
+                  {i18nLabel(label)}
+                </button>
+              ))}
+            </div>
+            <label className="wu-field-label">
+              {i18nText('Uploaded by')}{' '}
+              <Select
+                value={uploader}
+                onChange={(event) => {
+                  setUploader(event.target.value);
                   setPage(1);
                 }}
               >
-                {i18nLabel(label)}
+                <option value="">{i18nText('Anyone')}</option>
+                {members.map((member) => (
+                  <option key={member.userId} value={member.userId}>
+                    {member.username}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            {filtered && (
+              <button
+                className="wu-text-button"
+                type="button"
+                onClick={() => {
+                  setKind('');
+                  setUploader('');
+                  setSearch('');
+                  setPage(1);
+                }}
+              >
+                {i18nText('Clear filters')}{' '}
               </button>
-            ))}
+            )}
+            <div className="wu-file-view-toggle" role="group" aria-label={i18nText('File view')}>
+              <button
+                type="button"
+                aria-label={i18nText('List view')}
+                aria-pressed={view === 'list'}
+                onClick={() => changeView('list')}
+              >
+                <List size={17} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label={i18nText('Grid view')}
+                aria-pressed={view === 'grid'}
+                onClick={() => changeView('grid')}
+              >
+                <LayoutGrid size={17} aria-hidden="true" />
+              </button>
+            </div>
           </div>
-          <label className="wu-field-label">
-            {i18nText('Uploaded by')}{' '}
-            <Select
-              value={uploader}
-              onChange={(event) => {
-                setUploader(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">{i18nText('Anyone')}</option>
-              {members.map((member) => (
-                <option key={member.userId} value={member.userId}>
-                  {member.username}
-                </option>
-              ))}
-            </Select>
-          </label>
-          {filtered && (
-            <button
-              className="wu-text-button"
-              type="button"
-              onClick={() => {
-                setKind('');
-                setUploader('');
-                setSearch('');
-                setPage(1);
-              }}
-            >
-              {i18nText('Clear filters')}{' '}
-            </button>
-          )}
-          <div className="wu-file-view-toggle" role="group" aria-label={i18nText('File view')}>
-            <button
-              type="button"
-              aria-label={i18nText('List view')}
-              aria-pressed={view === 'list'}
-              onClick={() => changeView('list')}
-            >
-              <List size={17} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              aria-label={i18nText('Grid view')}
-              aria-pressed={view === 'grid'}
-              onClick={() => changeView('grid')}
-            >
-              <LayoutGrid size={17} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
+        </ResponsiveFilters>
         {loadError && (
           <p role="alert">
             {loadErrorMessage || i18nText('Could not load files.')}{' '}
