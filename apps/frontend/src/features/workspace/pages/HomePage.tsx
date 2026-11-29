@@ -21,6 +21,7 @@ import type { Member } from '../workspace-tasks';
 import { WorkspaceActivityList, type ActivityEvent } from './ActivityPage';
 import { HomePinnedProjects } from './HomePinnedProjects';
 import { WorkspaceProgress } from './WorkspaceProgress';
+import './home.css';
 
 const attentionView = 'Needs attention';
 const priorityOrder: Record<string, number> = { Urgent: 0, High: 1, Medium: 2, Low: 3 };

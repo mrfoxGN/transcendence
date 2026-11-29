@@ -1,4 +1,5 @@
 import { i18nLabel } from '../../shared/i18n/ui';
+import './metric-card.css';
 
 type MetricCardProps = {
   label: string;

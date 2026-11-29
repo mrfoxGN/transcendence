@@ -2,6 +2,8 @@ import { Button } from '../../shared/ui';
 import { i18nText } from '../../shared/i18n/ui';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { documentPageSize } from './workspace-api';
+import './workspace-controls.css';
+import './workspace-list.css';
 // These names are retained for existing pages; new code imports shared/ui directly.
 export { ActionMenu, AvatarGroup, Dialog as Drawer, LoadingPanel } from '../../shared/ui';
 

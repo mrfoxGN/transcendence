@@ -1,6 +1,7 @@
 import { i18nError, i18nText } from '../../../shared/i18n/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowRight } from 'lucide-react';
+import './github-top-contributors.css';
 
 interface Contributor {
   login: string;

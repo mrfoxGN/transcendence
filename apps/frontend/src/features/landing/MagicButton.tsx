@@ -1,4 +1,5 @@
 import type { ComponentPropsWithoutRef } from 'react';
+import './magic-button.css';
 
 // GodUI Magic Button's layered edge, shadow, and face, adapted for links.
 export function MagicButton({

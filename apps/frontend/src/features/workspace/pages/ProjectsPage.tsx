@@ -21,6 +21,7 @@ import {
 } from '../workspace-projects';
 import { statusLabels, type Member } from '../workspace-tasks';
 import { ActionMenu, Drawer, LoadingPanel } from '../WorkspaceControls';
+import './projects.css';
 
 type Editor = { kind: 'project'; item?: Project } | { kind: 'milestone'; item?: Milestone };
 type Removal = { name: string; path: string; project: boolean };

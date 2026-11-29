@@ -3,6 +3,7 @@ import { getLocale } from '../../../shared/i18n/locale';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { useId } from 'react';
 import { ChartTooltipSurface } from '../../../shared/charts/ChartTooltipSurface';
+import './github-activity.css';
 
 export interface GithubCommitStats {
   days: number;

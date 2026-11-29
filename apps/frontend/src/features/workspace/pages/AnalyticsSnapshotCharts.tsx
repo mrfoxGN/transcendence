@@ -8,6 +8,7 @@ import type { Task } from '../types';
 import { addCalendarDays, isOpenTask } from '../workspace-calendar';
 import type { Project } from '../workspace-projects';
 import { statusLabels, type Member } from '../workspace-tasks';
+import './analytics-snapshot.css';
 
 type Slice = { label: string; color: string; tasks: Task[] };
 type Group = { id: string; label: string; tasks: Task[] };

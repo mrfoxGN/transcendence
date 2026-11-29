@@ -14,6 +14,7 @@ import { documentPageSize, fileSize, workspaceRequest, type WorkspaceFile } from
 import { useWorkspaceFiles } from '../workspace-files';
 import type { Member } from '../workspace-tasks';
 import { ActionMenu, DocumentPagination, Drawer, LoadingPanel } from '../WorkspaceControls';
+import './files.css';
 
 type FilesPageProps = {
   pageHeading: PageHeading;

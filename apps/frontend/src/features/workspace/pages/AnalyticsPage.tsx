@@ -13,6 +13,7 @@ import { useWorkspaceData } from '../workspace-api';
 import { formatCalendarDate, isOpenTask, isOverdue } from '../workspace-calendar';
 import { statusLabels } from '../workspace-tasks';
 import { Drawer, LoadingPanel } from '../WorkspaceControls';
+import './analytics.css';
 import { AnalyticsSnapshotCharts } from './AnalyticsSnapshotCharts';
 import type { Project } from '../workspace-projects';
 import type { Member } from '../workspace-tasks';

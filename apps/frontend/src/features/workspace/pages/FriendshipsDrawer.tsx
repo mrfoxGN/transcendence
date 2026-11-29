@@ -14,6 +14,7 @@ import {
 } from '../../../shared/ui';
 import { useFriendships, type FriendUser, type Friendship } from '../useFriendships';
 import type { Member } from '../workspace-tasks';
+import './friendships.css';
 
 type View = 'friends' | 'received' | 'sent' | 'find';
 export function FriendshipsDrawer({

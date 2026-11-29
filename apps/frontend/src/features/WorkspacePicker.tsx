@@ -11,6 +11,7 @@ import { Plus } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Select } from '../shared/controls/Select';
 import { EntryThemeControl } from './auth/EntryAppearance';
+import './workspace-picker.css';
 import { NotificationInbox } from './workspace/NotificationInbox';
 import { canSearchWorkspaces } from './workspace/workspace-history';
 type Profile = {

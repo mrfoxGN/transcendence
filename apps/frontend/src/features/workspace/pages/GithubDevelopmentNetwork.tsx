@@ -1,5 +1,6 @@
 import { i18nText } from '../../../shared/i18n/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
+import './github-network.css';
 interface Collaborator {
   login: string;
   avatarUrl: string;

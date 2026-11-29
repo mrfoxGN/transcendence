@@ -17,6 +17,7 @@ import { useLanguage } from '../shared/i18n/LanguageProvider';
 import { IllustratedEmptyState } from '../shared/illustrations/EmptyIllustration';
 import { sessionKey, signOut, switchAccount } from './auth/session';
 import { cacheConfirmedTheme, readCachedTheme } from './auth/theme-cache';
+import './workspace-app.css';
 import { MessageToast } from './workspace/MessageToast';
 import { NotificationInbox } from './workspace/NotificationInbox';
 import { ProfileMenu } from './workspace/ProfileMenu';
@@ -59,6 +60,7 @@ import { useWorkspaceChat } from './workspace/workspace-chat';
 import { rememberWorkspace } from './workspace/workspace-history';
 import { workspaceIcons } from './workspace/workspace-icons';
 import { useWorkspaceSync } from './workspace/workspace-sync';
+import './workspace/workspace-navigation.css';
 import type { Project } from './workspace/workspace-projects';
 import {
   loadBoard,

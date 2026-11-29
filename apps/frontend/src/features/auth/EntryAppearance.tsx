@@ -9,7 +9,7 @@ const Context = createContext<{ theme: Theme; setTheme: (theme: Theme) => void }
   theme: 'system',
   setTheme: () => {},
 });
-export function initialTheme(): Theme {
+function initialTheme(): Theme {
   try {
     const cached = readCachedTheme(sessionStorage.getItem('devup.access-token'));
     if (cached) return cached;

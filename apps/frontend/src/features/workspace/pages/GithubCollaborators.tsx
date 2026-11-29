@@ -2,6 +2,8 @@ import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowUpRight, Crown, Shield, Users, Wrench } from 'lucide-react';
 
+import './github-collaborators.css';
+
 interface Collaborator {
   login: string;
   avatarUrl: string;

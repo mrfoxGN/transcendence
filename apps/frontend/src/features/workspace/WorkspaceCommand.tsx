@@ -5,6 +5,7 @@ import { ArrowRight, ListTodo, Search, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import type { PageKey, Task } from './types';
+import './workspace-command.css';
 
 type WorkspaceCommandProps = {
   pages: { key: PageKey; label: string; icon: LucideIcon }[];

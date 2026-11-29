@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 
+import './github-commits.css';
+
 type Commit = {
   id: string;
   sha: string;

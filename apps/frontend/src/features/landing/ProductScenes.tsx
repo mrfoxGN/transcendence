@@ -12,7 +12,7 @@ import {
   PanelRight,
   Paperclip,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { sampleProject } from './sampleData';
 
 function TaskBadge() {
@@ -243,39 +243,66 @@ const scenes = [
 
 export function ProductScenes() {
   useLanguage();
-  const [selected, setSelected] = useState(0);
-  const active = scenes[selected];
-  const Preview = active.Preview;
+  const timeline = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!timeline.current || !('IntersectionObserver' in window)) return;
+    const previews = timeline.current.querySelectorAll<HTMLElement>('.story-artwork');
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting) continue;
+          target.setAttribute('data-scene-motion', 'playing');
+          observer.unobserve(target);
+        }
+      },
+      { threshold: 0.18 },
+    );
+
+    for (const preview of previews) {
+      if (!preview.hasAttribute('data-scene-motion')) preview.dataset.sceneMotion = 'waiting';
+      observer.observe(preview);
+    }
+    return () => observer.disconnect();
+  }, []);
   return (
     <section className="product-stories" id="features" aria-labelledby="stories-heading">
       <div className="section-wrap">
-        <div className="stories-heading">
+        <div className="stories-heading" id="workflow">
           <h2 id="stories-heading">
-            {i18nText('Follow a task')} {i18nText('beyond the board.')}
+            {i18nText('Follow a task')}{' '}
+            <span className="aurora-text" data-slot="aurora-text">
+              {i18nText('beyond the board.')}{' '}
+            </span>
           </h2>
         </div>
-        <div className="landing-scene-tabs" role="group" aria-label={i18nText('Workspace preview')}>
-          {scenes.map(({ id, label, Icon }, index) => (
-            <button
-              type="button"
-              key={id}
-              aria-pressed={selected === index}
-              aria-controls="landing-scene-preview"
-              onClick={() => setSelected(index)}
-            >
-              <Icon size={17} aria-hidden="true" />
-              {label}
-            </button>
+        <div className="story-timeline" ref={timeline}>
+          {scenes.map(({ id, Icon, label, description, Preview }) => (
+            <section className="story-step" key={id} aria-labelledby={id}>
+              <div className="story-step-copy">
+                <Icon
+                  className="story-step-icon"
+                  size={54}
+                  strokeWidth={1.8}
+                  stroke={`url(#${id}-gradient)`}
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id={`${id}-gradient`} x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop stopColor="var(--hero-blue)" />
+                      <stop offset="50%" stopColor="var(--hero-violet)" />
+                      <stop offset="100%" stopColor="var(--hero-pink)" />
+                    </linearGradient>
+                  </defs>
+                </Icon>
+                <h3 id={id}>{i18nLabel(label)}</h3>
+                <p>{i18nLabel(description)}</p>
+              </div>
+              <div className="story-artwork">
+                <Preview />
+              </div>
+            </section>
           ))}
-        </div>
-        <div className="landing-scene-selected" id="landing-scene-preview">
-          <div className="story-step-copy">
-            <h3>{active.label}</h3>
-            <p>{active.description}</p>
-          </div>
-          <div className="story-artwork" data-scene-motion="static">
-            <Preview />
-          </div>
         </div>
       </div>
     </section>

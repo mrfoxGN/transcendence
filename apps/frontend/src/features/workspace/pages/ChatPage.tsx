@@ -26,6 +26,7 @@ import type { ServerMessage, useWorkspaceChat } from '../workspace-chat';
 import { workspaceIcons } from '../workspace-icons';
 import type { Member } from '../workspace-tasks';
 import { Drawer } from '../WorkspaceControls';
+import './chat.css';
 
 type Draft = { text: string; requestId?: string; reply?: { id: string; preview: string } };
 
