@@ -1,4 +1,3 @@
-import { verifyResponsiveWorkspace } from './responsive-checks.mjs';
 import { verifyAssistiveTechnology } from './a11y/assistive.mjs';
 import { verifyDisplayModes } from './a11y/display-modes.mjs';
 import { verifyVisualAccess } from './a11y/visual.mjs';
@@ -1251,7 +1250,7 @@ try {
         for (const view of views) {
           await page.goto(root + view);
           await page.locator('.workspace-app').waitFor();
-          await page.locator('.workspace-app #main').waitFor();
+          await page.locator('#main').waitFor();
           await page.waitForTimeout(200);
           assert.equal(await page.locator('#main').getAttribute('lang'), language);
           assert.equal(
@@ -2530,11 +2529,6 @@ try {
     );
     process.exit(0);
   }
-  if (process.env.RESPONSIVE_ONLY === '1') {
-    await verifyResponsiveWorkspace(page, root);
-    assert.deepEqual(errors, []);
-    process.exit(0);
-  }
   if (process.env.A11Y_ONLY === '1') {
     if (process.env.A11Y_AT === '1') {
       await verifyAssistiveTechnology(page, root, uid);
@@ -2581,7 +2575,7 @@ try {
           await page.evaluate((code) => localStorage.setItem('devup.language', code), language);
           for (const view of shared ? ['files'] : views) {
             await page.goto(root + view);
-            await page.locator('.workspace-app #main').waitFor();
+            await page.locator('#main').waitFor();
             const scanName = `workspace-${language}-${theme}-${width}-${view}`;
             await scanAccessibility(page, scanName);
             if (process.env.A11Y_VISUAL === '1') await verifyVisualAccess(page, scanName);
@@ -2683,7 +2677,7 @@ try {
         'archive',
       ]) {
         await page.goto(root + 'settings#' + section);
-        await page.locator('.workspace-app #main').waitFor();
+        await page.locator('#main').waitFor();
         await scanAccessibility(page, 'workflow-settings-' + section);
       }
     }

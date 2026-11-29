@@ -67,6 +67,27 @@
  padding: clamp(56px, 8vw, 120px) 0 var(--section-space);
  background: none;
 }
+.landing .product-stories::before {
+ content: '';
+ position: absolute;
+ inset: 0;
+ z-index: -1;
+ background: var(--story-black);
+ clip-path: inset(0);
+}
+@supports (animation-timeline: view()) {
+ @media (prefers-reduced-motion: no-preference) {
+  .landing .product-stories::before {
+   animation: story-expand linear both;
+   animation-timeline: view();
+   animation-range: entry-crossing 0% entry-crossing 75%;
+  }
+  @keyframes story-expand {
+   from { clip-path: inset(0 clamp(8px, 1.5vw, 28px) 0 round clamp(22px, 3vw, 44px)); }
+   to { clip-path: inset(0 round 0); }
+  }
+ }
+}
 .landing .stories-heading { max-width: 900px; margin-bottom: clamp(78px, 9vw, 124px); }
 .landing .stories-heading h2 { color: white; font-size: clamp(34px, 7vw, 92px); }
 .landing .stories-heading h2 span {

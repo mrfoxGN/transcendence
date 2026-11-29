@@ -80,9 +80,3 @@ On 2026-11-29 the user answered “Works at both zoom levels” for Home, Settin
 Run `npm run check:a11y` for the static criterion/keyboard-order guard, `npm run verify:a11y` for the quick browser suite, and `npm run verify:a11y:full` for the full three-language matrix. The runner builds before scanning and owns an isolated preview server, preventing stale-dist scans. Ordinary `npm run check` includes the static guard.
 
 The full run completed 285 scans with zero automated A/AA violations, plus keyboard, display-mode, pause and accessibility-tree assertions. Type/format/style/i18n checks and existing mocked workspace/French/Spanish entry regressions passed. See `ACCESSIBILITY_REPORT.md`, `accessibility-results.json`, and the criterion inventory for reproducible evidence and the remaining validation needed before an unqualified AA claim.
-
-## Responsive landing follow-up (2026-11-29)
-
-The responsive refinement replaces the pause/resume control and unattended tours with visitor-controlled board/GitHub examples and finite decorative motion. The former fictional review carousel and conceptual diff panel are removed. Device reduced motion still applies. Route JavaScript is deferred while feature CSS is centralized ahead of approved overrides.
-
-The updated 285-scan browser suite passed, as did the dedicated responsive/language checks. See `RESPONSIVE_REFINEMENT.md` for the replacement interactions, performance measurements and device-test limitations. `A11Y_ROUTES=/` can target the landing route when a late visual correction requires a focused repeat.
