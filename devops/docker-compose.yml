@@ -63,8 +63,11 @@ services:
       DB_DUMP_TARGET: /backups
       DB_DUMP_RETENTION: 7d
       DB_DUMP_SAFECHARS: "true"
+      DB_DUMP_FILENAME_PATTERN: "{{.now}}/mysql.tgz"
     volumes:
       - ../backups:/backups
+      - backend_storage:/uploads
+      - ./scripts/backup-files.sh:/scripts.d/post-backup/files.sh:ro
     networks:
       - database
     depends_on:

@@ -1,4 +1,4 @@
-> Current scope: backup/restore covers MySQL only. Uploaded files are not restored.
+> Current scope: new backups cover MySQL and uploaded files. Older MySQL-only archives restore only the database.
 > Deployment files now live in `devops/`; run commands from the repository root.
 
 # Backend releases and rollback
@@ -60,9 +60,9 @@ These are operator steps, not an automatic deployment script. Stop if any step
 fails. Do not copy a placeholder as an actual release value.
 
 1. Record the currently running Backend image ID and retain its release tag.
-2. Take a fresh MySQL backup with `make backup`. Save the new `.tgz` filename
-   and validate recovery in an isolated stack before relying on it. Uploaded
-   files are excluded and require a separate recovery plan. Avoid overlapping
+2. Pause Backend and the scheduled backup worker, then take a fresh MySQL and
+   uploaded-file backup with `make backup`. Save the new backup folder name
+   and validate recovery in an isolated stack before relying on it. Avoid overlapping
    backup with deployment or schema changes.
 3. Set `BACKEND_IMAGE` to the tested candidate. Validate Compose, confirm MySQL
    is healthy, and stop Backend before running migrations so application writes

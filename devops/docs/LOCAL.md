@@ -77,7 +77,7 @@ Backend, MySQL, Prometheus, and the exporters have no direct host ports.
 | `backend` | Runs the API and writes uploaded files to `backend_storage`. |
 | `nginx` | Serves the built Frontend files directly and handles HTTPS, redirects, API and WebSocket routing. |
 | `cert-init` | Prepares the TLS certificate, then exits. |
-| `backup` | Saves MySQL snapshots to the host `./backups/` directory. |
+| `backup` | Saves MySQL and uploaded-file snapshots to the host `./backups/` directory. |
 | `prometheus` | Collects metrics and stores them in `prometheus_data`. |
 | `grafana` | Displays the provisioned dashboard and stores its local state in `grafana_data`. |
 | `node-exporter` | Exposes Linux host CPU, RAM, and filesystem metrics. |
@@ -94,8 +94,7 @@ data. Do not use `down -v` when retaining application data.
 For backup timing, verification, restore and its limitations, follow
 [Backup and restore](BACKUP_AND_RESTORE.md). The current service takes a
 snapshot at startup and then every 24 hours while running, using the native
-backup image. New `.tgz` snapshots have seven-day retention. Old snapshot
-directories are preserved. Backups are local only; notification delivery is not configured.
+backup image. New dated backup folders have seven-day retention. Other snapshot formats are preserved; see the backup guide for manual import. Backups are local only; notification delivery is not configured.
 
 ## 4. Monitoring and alerts
 
@@ -179,7 +178,7 @@ Replacing containers briefly interrupts affected connections. Check `https://loc
 `devops/nginx/nginx.conf`, with one Nginx container. There are no separate Frontend-specific Nginx configurations or
 TLS entrypoint scripts. Follow
 [Release and rollback](RELEASE_AND_ROLLBACK.md) before versioned releases or
-database schema changes. `make restore BACKUP=db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz` restores the
+database schema changes. `make restore BACKUP=YYYY-MM-DDTHH-MM-SSZ` restores the
 selected local snapshot immediately without a confirmation prompt; see the backup guide before using
 it. `make down` and `make clean` remove this Compose project's containers and
 networks while preserving volumes and images. **`make fclean` also deletes

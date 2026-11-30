@@ -52,9 +52,9 @@ origin. TLS files are stored under ignored `devops/nginx/certs/`; keep the priva
 secret. Backend's runtime image is shared with the one-shot migration service.
 
 Automatic backups and restores use the native `databack/mysql-backup` image
-and cover **MySQL only**. Backups run at startup and every 24 hours, with
-seven-day retention for new `.tgz` archives. Uploaded files remain
-in their persistent volume but are not included in new backups. See the
+and cover **MySQL and uploaded files** using a short file-copy hook.
+Backups run at startup and every 24 hours, with seven-day retention for new
+dated backup folders containing `mysql.tgz` and a plain `files/` copy. See the
 [backup guide](devops/docs/BACKUP_AND_RESTORE.md) and
 [local deployment guide](devops/docs/LOCAL.md).
 

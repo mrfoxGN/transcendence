@@ -10,8 +10,8 @@ help:
 		'make restart          Stop and start the application without rebuilding' \
 		'make status           Show application services' \
 		'make logs             Follow Backend and Nginx logs' \
-		'make backup           Backup MySQL database' \
-		'make restore BACKUP=<file>.tgz   Restore a selected backup' \
+		'make backup           Backup MySQL and uploaded files' \
+		'make restore BACKUP=<folder>   Restore a selected backup' \
 		'make stop             Stop application containers' \
 		'make down             Remove containers; preserve volumes/images' \
 		'make clean            Same as make down' \
@@ -42,9 +42,10 @@ backup:
 	$(COMPOSE) run --rm --no-deps -T backup dump --once
 
 restore:
-	@test -n "$(BACKUP)" || { echo "Usage: make restore BACKUP=<file>.tgz"; exit 1; }
+	@test -n "$(BACKUP)" || { echo "Usage: make restore BACKUP=<folder>"; exit 1; }
 	$(COMPOSE) stop backend backup
-	$(COMPOSE) run --rm --no-deps -T backup restore --target=/backups "$(BACKUP)"
+	$(COMPOSE) run --rm --no-deps -T backup restore --target="/backups/$(BACKUP)" mysql.tgz
+	$(COMPOSE) run --rm --no-deps -T --entrypoint cp backup -a "/backups/$(BACKUP)/files/." /uploads/
 	$(COMPOSE) up --wait --no-deps backend backup
 
 stop:

@@ -23,7 +23,7 @@ Outside this folder:
 
 - `Makefile`: small entry point for existing `make` commands.
 - `.env`: private runtime settings; never committed.
-- `backups/`: existing local MySQL snapshots; never committed or moved by this reorganization.
+- `backups/`: local MySQL and uploaded-file snapshots; never committed.
 - `apps/*/.dockerignore`: exclusions applied to each application build context.
 - Application source, TypeORM DataSource and migrations stay owned by the application.
 
@@ -38,7 +38,7 @@ make restart
 make status
 curl --cacert devops/nginx/certs/fullchain.pem https://localhost/health
 make backup
-make restore BACKUP=db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz
+make restore BACKUP=YYYY-MM-DDTHH-MM-SSZ
 make down
 ```
 
