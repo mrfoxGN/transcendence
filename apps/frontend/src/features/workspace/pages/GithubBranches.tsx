@@ -1,3 +1,4 @@
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nLabel } from '../../../shared/i18n/ui';
 import { i18nError, i18nText } from '../../../shared/i18n/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
@@ -42,6 +43,7 @@ export function GithubBranches({ branches, defaultBranch, repositoryUrl }: Githu
   const [page, setPage] = useState(1);
   const [copiedSha, setCopiedSha] = useState<string | null>(null);
   const [copyError, setCopyError] = useState('');
+  useFeedbackToast(copyError, 'warning');
 
   const protectedCount = branches.filter((branch) => branch.protected).length;
 

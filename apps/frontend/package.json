@@ -16,7 +16,8 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:a11y": "node scripts/check-accessibility.mjs",
     "verify:a11y": "node scripts/verify-accessibility.mjs",
-    "verify:a11y:full": "node scripts/verify-accessibility.mjs --full"
+    "verify:a11y:full": "node scripts/verify-accessibility.mjs --full",
+    "verify:notifications": "node scripts/verify-notifications.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",

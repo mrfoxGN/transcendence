@@ -1,4 +1,29 @@
 export const uiMessages = {
+  'Processing…': ['Traitement…', 'Procesando…'],
+  'Could not respond to the friend request. Please try again.': [
+    'Impossible de répondre à la demande d’amitié. Réessayez.',
+    'No se pudo responder a la solicitud de amistad. Inténtalo de nuevo.',
+  ],
+  'Friend request is no longer pending.': [
+    'Cette demande d’amitié n’est plus en attente.',
+    'Esta solicitud de amistad ya no está pendiente.',
+  ],
+  'Sent you a friend request.': [
+    'Vous a envoyé une demande d’amitié.',
+    'Te ha enviado una solicitud de amistad.',
+  ],
+  'Could not complete the action. Please try again.': [
+    'Impossible de terminer cette action. Réessayez.',
+    'No se pudo completar la acción. Inténtalo de nuevo.',
+  ],
+  '{count} new messages from {sender}': [
+    '{count} nouveaux messages de {sender}',
+    '{count} mensajes nuevos de {sender}',
+  ],
+  '{count} more notifications': ['{count} autres notifications', '{count} notificaciones más'],
+  Success: ['Succès', 'Éxito'],
+  Warning: ['Avertissement', 'Advertencia'],
+  Error: ['Erreur', 'Error'],
   'Use the email address that received this invitation. If the link was replaced, open the latest email.':
     [
       'Utilisez l’adresse e-mail destinataire de cette invitation. Si le lien a été remplacé, ouvrez le dernier e-mail.',

@@ -1,3 +1,4 @@
+import { ToastProvider } from './shared/notifications/ToastProvider';
 import { SkipLink } from './shared/ui/SkipLink';
 import '@fontsource-variable/inter';
 import { StrictMode } from 'react';
@@ -30,28 +31,30 @@ const workspacePath = /^\/workspaces(?:\/([^/]+))?$/.exec(path);
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <LanguageProvider>
-      <SkipLink />
-      {authMode ||
-      recoveryMode ||
-      path === '/onboarding' ||
-      path === '/onboarding/email' ||
-      (workspacePath && !workspacePath[1]) ? (
-        <EntryAppearance>
-          {authMode ? (
-            <AuthPreview mode={authMode} />
-          ) : recoveryMode ? (
-            <AccountRecovery mode={recoveryMode} />
-          ) : path === '/onboarding' || path === '/onboarding/email' ? (
-            <FirstRun step={path.endsWith('/email') ? 'email' : 'avatar'} />
-          ) : (
-            <WorkspacePicker />
-          )}
-        </EntryAppearance>
-      ) : workspacePath?.[1] ? (
-        <WorkspaceApp workspaceId={workspacePath[1]} />
-      ) : (
-        <LandingPage />
-      )}
+      <ToastProvider>
+        <SkipLink />
+        {authMode ||
+        recoveryMode ||
+        path === '/onboarding' ||
+        path === '/onboarding/email' ||
+        (workspacePath && !workspacePath[1]) ? (
+          <EntryAppearance>
+            {authMode ? (
+              <AuthPreview mode={authMode} />
+            ) : recoveryMode ? (
+              <AccountRecovery mode={recoveryMode} />
+            ) : path === '/onboarding' || path === '/onboarding/email' ? (
+              <FirstRun step={path.endsWith('/email') ? 'email' : 'avatar'} />
+            ) : (
+              <WorkspacePicker />
+            )}
+          </EntryAppearance>
+        ) : workspacePath?.[1] ? (
+          <WorkspaceApp workspaceId={workspacePath[1]} />
+        ) : (
+          <LandingPage />
+        )}
+      </ToastProvider>
     </LanguageProvider>
   </StrictMode>,
 );

@@ -1,3 +1,4 @@
+import { ToastViewport } from '../../shared/notifications/ToastViewport';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { cacheConfirmedTheme, readCachedTheme } from './theme-cache';
@@ -68,6 +69,7 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
         data-theme={theme === 'system' ? (browserDark ? 'dark' : 'light') : theme}
       >
         {children}
+        <ToastViewport />
       </div>
     </Context.Provider>
   );

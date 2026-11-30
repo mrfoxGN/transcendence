@@ -1,3 +1,4 @@
+import { useFeedbackToast } from '../../shared/notifications/ToastProvider';
 import { i18nError, i18nLabel, i18nText } from '../../shared/i18n/ui';
 import { Button, Checkbox, Icon, IconButton } from '../../shared/ui';
 import { getLocale } from '../../shared/i18n/locale';
@@ -160,6 +161,7 @@ export function NotificationInbox({
   const [updates, setUpdates] = useState<Update[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useFeedbackToast(error);
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [count, setCount] = useState(0);
   const [page, setPage] = useState(0);
@@ -169,6 +171,7 @@ export function NotificationInbox({
   const [preferences, setPreferences] = useState<Preferences>();
   const [preferenceBusy, setPreferenceBusy] = useState(false);
   const [preferenceError, setPreferenceError] = useState('');
+  useFeedbackToast(preferenceError);
 
   async function loadPreferences() {
     setPreferenceBusy(true);
@@ -493,7 +496,7 @@ export function NotificationInbox({
                   <p role="status">{i18nText('Loading preferences…')}</p>
                 )}
                 {preferenceError && (
-                  <p role="alert">
+                  <p>
                     {i18nError(preferenceError)}{' '}
                     {!preferences && (
                       <button
@@ -556,7 +559,7 @@ export function NotificationInbox({
             </div>
           )}
           {error && (
-            <div className="wu-inbox-feedback" role="alert">
+            <div className="wu-inbox-feedback">
               {i18nError(error)}{' '}
               <button className="wu-text-button" type="button" onClick={() => void refresh()}>
                 {i18nText('Try again')}{' '}

@@ -1,3 +1,4 @@
+import { useFeedbackToast } from '../../shared/notifications/ToastProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { workspaceRequest, WorkspaceRequestError } from './workspace-api';
 
@@ -13,12 +14,35 @@ export type Friendship = {
 export type FriendshipAction = 'request' | 'accept' | 'reject' | 'cancel' | 'remove';
 type Snapshot = { friends: Friendship[]; requests: Friendship[] };
 
+/** The same supported mutation contract is used by People and request notifications. */
+export function performFriendshipAction(
+  token: string,
+  action: FriendshipAction,
+  id: string,
+  signal?: AbortSignal,
+) {
+  const path =
+    action === 'request'
+      ? 'friendships/requests/' + encodeURIComponent(id)
+      : action === 'remove'
+        ? 'friendships/' + encodeURIComponent(id)
+        : 'friendships/requests/' +
+          encodeURIComponent(id) +
+          (action === 'cancel' ? '' : '/' + action);
+  return workspaceRequest(path, token, {
+    method: action === 'cancel' || action === 'remove' ? 'DELETE' : 'POST',
+    signal,
+  });
+}
+
 /** Account-wide relationships, fetched only while the People drawer is mounted. */
 export function useFriendships(token: string) {
   const [data, setData] = useState<Snapshot>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  useFeedbackToast(error, error.startsWith('This relationship changed.') ? 'warning' : 'error');
   const [notice, setNotice] = useState('');
+  useFeedbackToast(notice, 'success');
   const [pendingId, setPendingId] = useState('');
   const pending = useRef(false);
   const alive = useRef(false);
@@ -61,6 +85,10 @@ export function useFriendships(token: string) {
         void refresh();
     };
     const interval = window.setInterval(catchUp, 30_000);
+    const changed = (event: Event) => {
+      if ((event as CustomEvent<string>).detail?.startsWith('friendships')) catchUp();
+    };
+    window.addEventListener('devup:data-changed', changed);
     window.addEventListener('focus', catchUp);
     window.addEventListener('online', catchUp);
     document.addEventListener('visibilitychange', catchUp);
@@ -69,6 +97,7 @@ export function useFriendships(token: string) {
       read.current?.abort();
       write.current?.abort();
       clearInterval(interval);
+      window.removeEventListener('devup:data-changed', changed);
       window.removeEventListener('focus', catchUp);
       window.removeEventListener('online', catchUp);
       document.removeEventListener('visibilitychange', catchUp);
@@ -84,19 +113,8 @@ export function useFriendships(token: string) {
     setPendingId(id);
     setError('');
     setNotice('');
-    const path =
-      action === 'request'
-        ? 'friendships/requests/' + encodeURIComponent(id)
-        : action === 'remove'
-          ? 'friendships/' + encodeURIComponent(id)
-          : 'friendships/requests/' +
-            encodeURIComponent(id) +
-            (action === 'cancel' ? '' : '/' + action);
     try {
-      await workspaceRequest(path, token, {
-        method: action === 'cancel' || action === 'remove' ? 'DELETE' : 'POST',
-        signal: controller.signal,
-      });
+      await performFriendshipAction(token, action, id, controller.signal);
       if (!alive.current) return false;
       setNotice(
         {

@@ -1,3 +1,4 @@
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { FriendshipsDrawer } from './FriendshipsDrawer';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, IconButton, Input, Textarea } from '../../../shared/ui';
@@ -103,6 +104,8 @@ export function ChatPage({
   const [sending, setSending] = useState(false);
   const [sendErrors, setSendErrors] = useState<Record<string, string>>({});
   const [conversationError, setConversationError] = useState('');
+  useFeedbackToast(conversationError);
+  useFeedbackToast(sendErrors[selected]);
   const view = useRef<
     { thread: string; atLatest: boolean; anchor?: { id: string; offset: number } } | undefined
   >(undefined);
@@ -115,6 +118,7 @@ export function ChatPage({
   const [searchPage, setSearchPage] = useState(0);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
+  useFeedbackToast(searchError);
   const [hasMoreResults, setHasMoreResults] = useState(false);
   const searchRequest = useRef<AbortController | undefined>(undefined);
   useEffect(() => () => searchRequest.current?.abort(), [selected]);
@@ -136,6 +140,16 @@ export function ChatPage({
     }
   }, [draftKey, drafts]);
   const [drawer, setDrawer] = useState<'details' | 'new' | 'people'>();
+  const [peopleView, setPeopleView] = useState<'friends' | 'received'>('friends');
+  useEffect(() => {
+    const open = () => {
+      setPeopleView('received');
+      setDrawer('people');
+    };
+    if (window.location.hash === '#people-received') open();
+    window.addEventListener('devup:open-people', open);
+    return () => window.removeEventListener('devup:open-people', open);
+  }, []);
   const [showList, setShowList] = useState(false);
   const [detailsCollapsed, setDetailsCollapsed] = useState(true);
   const messageList = useRef<HTMLDivElement>(null);
@@ -460,7 +474,15 @@ export function ChatPage({
           token={token}
           profileId={profileId}
           roster={roster}
-          onClose={() => setDrawer(undefined)}
+          initialView={peopleView}
+          onClose={() => {
+            setDrawer(undefined);
+            if (window.location.hash === '#people-received') {
+              const url = new URL(window.location.href);
+              url.hash = '';
+              history.replaceState(history.state, '', url);
+            }
+          }}
           onMessage={async (person) => {
             const id = await chat.openConversation(person.id, person.username);
             setFilter('All');
@@ -595,7 +617,13 @@ export function ChatPage({
             )}
           </div>
           <footer className="wu-chat-list-footer">
-            <Button type="button" onClick={() => setDrawer('people')}>
+            <Button
+              type="button"
+              onClick={() => {
+                setPeopleView('friends');
+                setDrawer('people');
+              }}
+            >
               <UsersRound size={17} />
               {i18nText('People')}
             </Button>
@@ -704,7 +732,7 @@ export function ChatPage({
                 </button>
               </form>
               {searching && <p role="status">{i18nText('Searching…')}</p>}
-              {searchError && <p role="alert">{i18nError(searchError)}</p>}
+              {searchError && <p>{i18nError(searchError)}</p>}
               {!searching && searchPage > 0 && !results.length && (
                 <IllustratedEmptyState
                   compact
@@ -922,7 +950,7 @@ export function ChatPage({
           ) : (
             <form className="wu-message-form" onSubmit={submitMessage}>
               {sendError && (
-                <p role="alert">
+                <p>
                   {i18nError(sendError)}{' '}
                   <button className="wu-text-button" type="submit" disabled={sending || !canSend}>
                     {i18nText('Retry send')}{' '}
@@ -1009,7 +1037,7 @@ export function ChatPage({
           {drawer === 'details' && <div className="wu-chat-details-body">{details}</div>}
           {drawer === 'new' && (
             <div className="wu-chat-picker">
-              {conversationError && <p role="alert">{i18nError(conversationError)}</p>}
+              {conversationError && <p>{i18nError(conversationError)}</p>}
               {!teammates.length && (
                 <IllustratedEmptyState
                   compact

@@ -1,3 +1,4 @@
+import { useFeedbackToast } from '../shared/notifications/ToastProvider';
 import { i18nText } from '../shared/i18n/ui';
 import { getLocale } from '../shared/i18n/locale';
 import { useLanguage } from '../shared/i18n/LanguageProvider';
@@ -57,10 +58,12 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
   const [transferMembers, setTransferMembers] = useState<WorkspaceMember[]>([]);
   const [transferLoading, setTransferLoading] = useState(false);
   const [transferError, setTransferError] = useState('');
+  useFeedbackToast(transferError);
   const [selectedNewOwner, setSelectedNewOwner] = useState('');
   const [transferPending, setTransferPending] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Workspace | null>(null);
   const [formError, setFormError] = useState('');
+  useFeedbackToast(formError === 'Enter a workspace name.' ? '' : formError);
   const [joining, setJoining] = useState(false);
   const [search, setSearch] = useState('');
   const inboxButton = useRef<HTMLButtonElement>(null);
@@ -834,7 +837,7 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
               </p>
             )}
 
-            {transferError && <p role="alert">{errorText(transferError)}</p>}
+            {transferError && <p>{errorText(transferError)}</p>}
 
             <div className="workspace-create-modal-actions">
               <button
@@ -924,7 +927,11 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
                 />
               </label>
 
-              {formError && <p role="alert">{errorText(formError)}</p>}
+              {formError && (
+                <p role={formError === 'Enter a workspace name.' ? 'alert' : undefined}>
+                  {errorText(formError)}
+                </p>
+              )}
 
               <div className="workspace-create-modal-actions">
                 <button

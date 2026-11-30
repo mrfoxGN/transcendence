@@ -1,3 +1,4 @@
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, Input, Textarea } from '../../../shared/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
@@ -114,6 +115,7 @@ export function SettingsPage({
   const [attempt, setAttempt] = useState(0);
   const [settingsError, setSettingsError] = useState('');
   const [error, setError] = useState('');
+  useFeedbackToast(error);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -264,7 +266,7 @@ export function SettingsPage({
             'wu-panel wu-settings-panel' + (tab === 'Archive' ? ' wu-settings-panel--danger' : '')
           }
         >
-          {error && !confirm && <p role="alert">{i18nError(error)}</p>}
+          {error && !confirm && <p>{i18nError(error)}</p>}
           {personal ? (
             <PersonalSettings
               key={tab}
@@ -517,7 +519,7 @@ export function SettingsPage({
           confirmation
           onClose={() => setConfirm(false)}
         >
-          {error && <p role="alert">{i18nError(error)}</p>}
+          {error && <p>{i18nError(error)}</p>}
           <div className="wu-modal-actions">
             <button
               className="wu-button wu-button--secondary"

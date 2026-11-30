@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
+import { useEffect, useId, useState } from 'react';
 import { MessageCircle, RefreshCw, Search, UserMinus, UserRoundPlus } from 'lucide-react';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { i18nText, i18nLabel } from '../../../shared/i18n/ui';
@@ -23,7 +24,9 @@ export function FriendshipsDrawer({
   roster,
   onClose,
   onMessage,
+  initialView = 'friends',
 }: {
+  initialView?: View;
   token: string;
   profileId: string;
   roster: Member[];
@@ -33,11 +36,13 @@ export function FriendshipsDrawer({
   useLanguage();
   const state = useFriendships(token);
   const id = useId();
-  const [view, setView] = useState<View>('friends');
+  const [view, setView] = useState<View>(initialView);
+  useEffect(() => setView(initialView), [initialView]);
   const [query, setQuery] = useState('');
   const [removing, setRemoving] = useState<FriendUser>();
   const [messageBusy, setMessageBusy] = useState('');
   const [messageError, setMessageError] = useState('');
+  useFeedbackToast(messageError);
   const friends = state.data?.friends ?? [];
   const received = state.data?.requests.filter((item) => item.requestedById !== profileId) ?? [];
   const sent = state.data?.requests.filter((item) => item.requestedById === profileId) ?? [];
@@ -138,13 +143,9 @@ export function FriendshipsDrawer({
             )}
           </p>
         )}
-        {state.notice && (
-          <p role="status" className="wu-people-notice">
-            {i18nLabel(state.notice)}
-          </p>
-        )}
+        {state.notice && <p className="wu-people-notice">{i18nLabel(state.notice)}</p>}
         {(state.error || messageError) && (
-          <div role="alert" className="wu-people-error">
+          <div className="wu-people-error">
             <p>{i18nLabel(state.error || messageError)}</p>
             {state.error && (
               <Button disabled={busy || state.loading} onClick={() => void state.refresh()}>

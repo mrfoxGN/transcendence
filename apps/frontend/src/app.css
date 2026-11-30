@@ -21,3 +21,6 @@
 @import './shared/i18n/i18n.css';
 
 @import './shared/styles/accessibility.css';
+
+@import './shared/notifications/toast-base.css';
+@import './shared/notifications/toasts.css';

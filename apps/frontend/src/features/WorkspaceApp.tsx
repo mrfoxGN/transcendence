@@ -1,15 +1,16 @@
+import { useFriendRequestNotices } from './workspace/useFriendRequestNotices';
+import { useFeedbackToast, useToasts } from '../shared/notifications/ToastProvider';
+import { ToastViewport } from '../shared/notifications/ToastViewport';
 import { i18nError, i18nLabel, i18nText } from '../shared/i18n/ui';
 import { Button, IconButton, Input, Textarea } from '../shared/ui';
 import {
   Archive,
   ArrowLeft,
   ArrowRight,
-  CheckCircle2,
   ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
-  X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Select } from '../shared/controls/Select';
@@ -277,7 +278,13 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     new URLSearchParams(location.search).get('task'),
   );
   const [modal, setModal] = useState<'task' | 'invite' | null>(null);
-  const [toast, setToast] = useState('');
+  const { notify, dismiss: dismissToast } = useToasts();
+  useFriendRequestNotices(token, profileId, () => {
+    navigate('chat', 'people-received');
+    window.dispatchEvent(new Event('devup:open-people'));
+  });
+  useFeedbackToast(columnError);
+  useFeedbackToast(taskError);
   const [inviteDelivery, setInviteDelivery] = useState<TeamInvitation>();
   const workspacePath = 'workspaces/' + encodeURIComponent(workspaceId);
   useWorkspaceSync(workspacePath, !!token, () => {
@@ -520,7 +527,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       setBoardAttempt((value) => value + 1);
       recentActivity.retry();
       setModal(null);
-      setToast('Task added to the backlog.');
+      notify({ kind: 'success', message: 'Task added to the backlog.' });
     } catch (error) {
       setTaskError(
         error instanceof WorkspaceRequestError
@@ -599,9 +606,13 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             jsonRequest('PATCH', { position: targetPosition }),
           ).catch(() => {});
         }
-        setToast(
-          i18nText('Moved “{v0}” to {v1}.', { v0: task.title, v1: i18nLabel(column.label) }),
-        );
+        notify({
+          kind: 'success',
+          message: i18nText('Moved “{v0}” to {v1}.', {
+            v0: task.title,
+            v1: i18nLabel(column.label),
+          }),
+        });
         recentActivity.retry();
       }
       return true;
@@ -629,7 +640,12 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       await workspaceRequest('auth/logout', token, { method: 'POST' });
       signOut();
     } catch {
-      setToast('Could not log out. Try again.');
+      notify({
+        id: 'logout-error',
+        kind: 'error',
+        message: 'Could not log out. Try again.',
+        version: String(Date.now()),
+      });
       setLoggingOut(false);
     }
   }
@@ -645,10 +661,17 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     try {
       await workspaceRequest('users/' + profileId, token, jsonRequest('PATCH', { theme }));
       cacheConfirmedTheme(token, theme);
+      dismissToast('theme-error', false);
       setProfile((current) => ({ ...current, theme }));
       return true;
     } catch {
-      setToast('Could not save the theme. Try again.');
+      notify({
+        id: 'theme-error',
+        kind: 'error',
+        message: 'Could not save the theme. Try again.',
+        version: String(Date.now()),
+        actions: [{ label: 'Try again', primary: true, run: () => saveTheme(theme) }],
+      });
       return false;
     } finally {
       themeSaving.current = false;
@@ -760,7 +783,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         setBoardAttempt((value) => value + 1);
         return true;
       }
-      setToast('This task is unavailable.');
+      notify({ kind: 'warning', message: 'This task is unavailable.' });
       return false;
     }
     if (!event.resourceId) return false;
@@ -1408,7 +1431,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                   />
                 </label>
               </div>
-              {taskError && <p role="alert">{i18nError(taskError)}</p>}
+              {taskError && <p>{i18nError(taskError)}</p>}
               <div className="wu-modal-actions">
                 <Button
                   variant="secondary"
@@ -1443,7 +1466,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                   "Enter the email of an existing DevUP user. They'll receive an in-app invitation and can accept or decline.",
                 )}{' '}
               </p>
-              {taskError && <p role="alert">{i18nError(taskError)}</p>}
+              {taskError && <p>{i18nError(taskError)}</p>}
               <div className="wu-modal-actions">
                 <Button
                   variant="secondary"
@@ -1476,21 +1499,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
           onDismiss={() => chat.dismissNotice(chat.notices[0].message.id)}
         />
       )}
-      <div className="wu-announcements" role="status" aria-live="polite" aria-atomic="true">
-        {toast && (
-          <div className="wu-toast">
-            <CheckCircle2 size={17} />
-            {i18nLabel(toast)}
-            <button
-              type="button"
-              aria-label={i18nText('Dismiss notification')}
-              onClick={() => setToast('')}
-            >
-              <X size={15} />
-            </button>
-          </div>
-        )}
-      </div>
+      <ToastViewport />
     </div>
   );
 }

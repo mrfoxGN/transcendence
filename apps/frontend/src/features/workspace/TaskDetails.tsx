@@ -1,3 +1,4 @@
+import { useFeedbackToast } from '../../shared/notifications/ToastProvider';
 import { formatTaskDue } from './workspace-calendar';
 import { i18nError, i18nLabel, i18nText } from '../../shared/i18n/ui';
 import { Button, Input, Textarea } from '../../shared/ui';
@@ -98,6 +99,7 @@ export function TaskDetails({
   const dependencies = useWorkspaceCollection<Dependency>(path + '/dependencies', token);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useFeedbackToast(error);
   const [notice, setNotice] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editingComment, setEditingComment] = useState<string>();
@@ -346,7 +348,7 @@ export function TaskDetails({
           </div>
         </dl>
         {projectSection}
-        {error && <p role="alert">{i18nError(error)}</p>}
+        {error && <p>{i18nError(error)}</p>}
         {hasFailedEdits && !busy && (
           <div role="alert">
             <p>

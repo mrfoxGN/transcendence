@@ -7,9 +7,17 @@ export class WorkspaceRequestError extends Error {
   constructor(
     public status: number,
     message: string,
+    public retryAfterMs?: number,
   ) {
     super(message);
   }
+}
+
+function retryAfterDelay(value: string | null) {
+  if (!value) return undefined;
+  const seconds = Number(value);
+  const delay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - Date.now();
+  return Number.isFinite(delay) ? Math.max(0, delay) : undefined;
 }
 
 export async function workspaceRequest(
@@ -38,6 +46,7 @@ export async function workspaceRequest(
         : typeof message === 'string'
           ? message
           : 'Workspace request failed.',
+      retryAfterDelay(response.headers.get('Retry-After')),
     );
   }
   if (!['GET', 'HEAD', 'OPTIONS'].includes((options.method ?? 'GET').toUpperCase()))

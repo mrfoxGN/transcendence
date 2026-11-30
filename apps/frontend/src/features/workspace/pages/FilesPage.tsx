@@ -1,3 +1,4 @@
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, IconButton, Input } from '../../../shared/ui';
 import { getLocale } from '../../../shared/i18n/locale';
@@ -116,6 +117,7 @@ export function FilesPage({
   const [uploadName, setUploadName] = useState('');
   const uploadRequest = useRef<AbortController | null>(null);
   const [error, setError] = useState('');
+  useFeedbackToast(error, error === 'Choose a file no larger than 10 MiB.' ? 'warning' : 'error');
   const [removing, setRemoving] = useState<WorkspaceFile>();
   const [deleting, setDeleting] = useState(false);
   const file =
@@ -390,7 +392,7 @@ export function FilesPage({
           }
         </div>
       )}
-      {error && !(drawerOpen && file) && !removing && <p role="alert">{i18nError(error)}</p>}
+      {error && !(drawerOpen && file) && !removing && <p>{i18nError(error)}</p>}
       {recent.length > 0 && (
         <section className="wu-recent-files" aria-labelledby="wu-recent-files-heading">
           <h2 id="wu-recent-files-heading">{i18nText('Recent files')}</h2>
@@ -676,7 +678,7 @@ export function FilesPage({
             ) : (
               <LoadingPanel label={i18nText('Loading file details')} />
             )}
-            {error && <p role="alert">{i18nError(error)}</p>}
+            {error && <p>{i18nError(error)}</p>}
           </div>
         </Drawer>
       )}
@@ -690,7 +692,7 @@ export function FilesPage({
           }}
         >
           <p>{i18nText('This removes the file from the workspace.')}</p>
-          {error && <p role="alert">{i18nError(error)}</p>}
+          {error && <p>{i18nError(error)}</p>}
           <div className="wu-modal-actions">
             <button
               className="wu-button wu-button--secondary"

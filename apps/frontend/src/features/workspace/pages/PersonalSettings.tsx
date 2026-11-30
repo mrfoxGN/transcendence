@@ -1,3 +1,4 @@
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, Input, Switch } from '../../../shared/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
@@ -67,6 +68,7 @@ export function PersonalSettings({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  useFeedbackToast(error === 'The passwords must match.' ? '' : error);
   const working = useRef(false);
 
   // Username local edit state
@@ -202,7 +204,10 @@ export function PersonalSettings({
   return (
     <>
       {!avatarOpen && error && (
-        <div className="wu-settings-banner wu-settings-banner--error" role="alert">
+        <div
+          className="wu-settings-banner wu-settings-banner--error"
+          role={error === 'The passwords must match.' ? 'alert' : undefined}
+        >
           <AlertCircle size={18} />
           <span>{i18nError(error)}</span>
         </div>

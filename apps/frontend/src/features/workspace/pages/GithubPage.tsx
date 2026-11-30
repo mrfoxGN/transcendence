@@ -1,3 +1,4 @@
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button } from '../../../shared/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
@@ -84,6 +85,7 @@ export function GithubPage({
   const [page, setPage] = useState(1);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState('');
+  useFeedbackToast(error);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const dailyStats = useWorkspaceData<GithubCommitStats>(
@@ -229,7 +231,7 @@ export function GithubPage({
     <div className="wu-github-workbench">
       {!repository && pageHeading()}
       {error && (
-        <p role="alert">
+        <p>
           {i18nError(error)}{' '}
           <button
             className="wu-text-button"

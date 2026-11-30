@@ -1,3 +1,4 @@
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, FormField, IconButton, Input } from '../../../shared/ui';
 import { getLocale } from '../../../shared/i18n/locale';
@@ -110,6 +111,10 @@ export function NotesPage({
   const queuedSave = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useFeedbackToast(
+    error === 'Enter a title.' ? '' : error,
+    error.startsWith('Copy ') ? 'warning' : 'error',
+  );
   const [notice, setNotice] = useState('');
   const [removing, setRemoving] = useState<Note>();
   const canEdit = (note: Note) => !readOnly && (owner || note.creatorId === profileId);
@@ -350,7 +355,9 @@ export function NotesPage({
           </p>
         )}
         {!list.items && !list.error && <LoadingPanel label={i18nText('Loading workspace notes')} />}
-        {error && !editing && !removing && !activeId && <p role="alert">{i18nError(error)}</p>}
+        {error && !editing && !removing && !activeId && (
+          <p role={error === 'Enter a title.' ? 'alert' : undefined}>{i18nError(error)}</p>
+        )}
         {list.items && !visible.length && (
           <Panel>
             <IllustratedEmptyState
@@ -527,7 +534,11 @@ export function NotesPage({
                       'Reference a task by its ID to keep your notes connected to your work.',
                     )}{' '}
                   </p>
-                  {error && <p role="alert">{i18nError(error)}</p>}
+                  {error && (
+                    <p role={error === 'Enter a title.' ? 'alert' : undefined}>
+                      {i18nError(error)}
+                    </p>
+                  )}
                   <div className="wu-note-writing-actions">
                     <span className="wu-muted" role="status">
                       {busy
@@ -601,7 +612,11 @@ export function NotesPage({
                       </IconButton>
                     </div>
                   </div>
-                  {error && !removing && <p role="alert">{i18nError(error)}</p>}
+                  {error && !removing && (
+                    <p role={error === 'Enter a title.' ? 'alert' : undefined}>
+                      {i18nError(error)}
+                    </p>
+                  )}
                   {notice && (
                     <p className="wu-muted" role="status">
                       {i18nLabel(notice)}
@@ -646,7 +661,9 @@ export function NotesPage({
           onClose={() => setRemoving(undefined)}
         >
           <p>{i18nText('This removes the note from the workspace.')}</p>
-          {error && <p role="alert">{i18nError(error)}</p>}
+          {error && (
+            <p role={error === 'Enter a title.' ? 'alert' : undefined}>{i18nError(error)}</p>
+          )}
           <div className="wu-modal-actions">
             <button
               className="wu-button wu-button--secondary"

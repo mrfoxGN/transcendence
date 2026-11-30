@@ -1,3 +1,4 @@
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { getLocale } from '../../../shared/i18n/locale';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
@@ -113,6 +114,7 @@ export function GithubCommits({ commits, defaultBranch }: GithubCommitsProps) {
   useLanguage();
   const [copiedSha, setCopiedSha] = useState<string | null>(null);
   const [copyError, setCopyError] = useState('');
+  useFeedbackToast(copyError, 'warning');
 
   const groups = new Map<string, Commit[]>();
 

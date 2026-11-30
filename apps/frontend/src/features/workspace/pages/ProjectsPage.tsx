@@ -1,3 +1,4 @@
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, FormField, IconButton, Input } from '../../../shared/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
@@ -138,6 +139,7 @@ export function ProjectsPage({
   const [removal, setRemoval] = useState<Removal>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useFeedbackToast(error === 'Enter a name.' ? '' : error);
   const [taskSelection, setTaskSelection] = useState('');
   const [milestoneSelection, setMilestoneSelection] = useState('');
   const saving = useRef(false);
@@ -347,7 +349,9 @@ export function ProjectsPage({
                   </form>
                 </Panel>
               )}
-              {!editor && !removal && error && <p role="alert">{i18nError(error)}</p>}
+              {!editor && !removal && error && (
+                <p role={error === 'Enter a name.' ? 'alert' : undefined}>{i18nError(error)}</p>
+              )}
               <Panel className="wu-project-panel">
                 <h2>{i18nText('Milestones')}</h2>
                 {!project.milestones.length && (
@@ -538,7 +542,9 @@ export function ProjectsPage({
                 </label>
               </>
             )}
-            {error && <p role="alert">{i18nError(error)}</p>}
+            {error && (
+              <p role={error === 'Enter a name.' ? 'alert' : undefined}>{i18nError(error)}</p>
+            )}
             <Button type="submit" variant="primary" disabled={busy}>
               {busy
                 ? i18nText('Saving…')
@@ -561,7 +567,9 @@ export function ProjectsPage({
               ? i18nText('Its tasks will remain in the workspace as ungrouped tasks.')
               : i18nText('Its tasks will stay in the project without a milestone.')}
           </p>
-          {error && <p role="alert">{i18nError(error)}</p>}
+          {error && (
+            <p role={error === 'Enter a name.' ? 'alert' : undefined}>{i18nError(error)}</p>
+          )}
           <div className="wu-modal-actions">
             <Button
               type="button"

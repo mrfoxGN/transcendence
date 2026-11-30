@@ -1,3 +1,4 @@
+import { verifyNotifications } from './notification-checks.mjs';
 import { verifyAssistiveTechnology } from './a11y/assistive.mjs';
 import { verifyDisplayModes } from './a11y/display-modes.mjs';
 import { verifyVisualAccess } from './a11y/visual.mjs';
@@ -54,6 +55,9 @@ const friendPeople = {
 let friendRows = [],
   friendConversations = [],
   friendshipFailure = '';
+let friendshipReads = 0,
+  friendshipMutationDelay = 0,
+  friendshipRenewal = 0;
 function resetFriendships() {
   friendRows = [
     ['outside', 'ACCEPTED', uid],
@@ -272,7 +276,7 @@ await page.addInitScript(
 const socketEvents = [];
 let joinedWorkspace = false;
 await page.route('**/socket.io/**', async (route) => {
-  if (!process.env.TOAST_ONLY)
+  if (!process.env.TOAST_ONLY && !process.env.UNIFIED_NOTIFICATIONS_ONLY)
     return route.fulfill({
       body:
         route.request().method() === 'POST'
@@ -321,6 +325,13 @@ const apiFixture = async (route) => {
   const json = (value) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(value) });
   if (method !== 'GET') writes.push({ path, method, body });
+  if (
+    !process.env.FRIENDSHIPS_ONLY &&
+    !process.env.A11Y_ONLY &&
+    path === 'friendships/requests' &&
+    method === 'GET'
+  )
+    return json([]);
   if ((process.env.FRIENDSHIPS_ONLY || process.env.A11Y_ONLY) && path.startsWith('friendships')) {
     assert.equal(request.headers().authorization, 'Bearer test-contract-token');
     const fail = (status) =>
@@ -330,6 +341,14 @@ const apiFixture = async (route) => {
         body: JSON.stringify({ message: 'Relationship changed' }),
       });
     if (method === 'GET') {
+      if (path === 'friendships/requests') friendshipReads++;
+      if (friendshipFailure === 'rate')
+        return route.fulfill({
+          status: 429,
+          headers: { 'Retry-After': '90' },
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Too many requests' }),
+        });
       if (friendshipFailure === 'load') return fail(503);
       assert.ok(path === 'friendships' || path === 'friendships/requests');
       return json(
@@ -339,6 +358,12 @@ const apiFixture = async (route) => {
       );
     }
     assert.deepEqual(body, {});
+    if (friendshipMutationDelay)
+      await new Promise((resolve) => setTimeout(resolve, friendshipMutationDelay));
+    if (friendshipFailure === 'server') {
+      friendshipFailure = '';
+      return fail(500);
+    }
     if (friendshipFailure === 'conflict') {
       friendshipFailure = '';
       return fail(409);
@@ -1148,6 +1173,7 @@ try {
     await page.locator('.wu-inbox-trigger').click();
     const inbox = page.locator('.wu-inbox');
     await inbox.getByRole('alert').waitFor();
+    await inbox.getByRole('button', { name: 'Dismiss notification', exact: true }).click();
     await inbox.getByRole('button', { name: 'Try again', exact: true }).click();
     await inbox.locator('.wu-inbox-row').first().waitFor();
     await inbox.getByRole('button', { name: 'Accept', exact: true }).click();
@@ -2271,7 +2297,7 @@ try {
             },
           ]),
       );
-    const toast = page.getByRole('region', { name: 'New message notification' });
+    const toast = page.locator('.wu-notification-toast[data-kind=message]');
     await page.goto(root + 'home');
     await page.locator('.wu-page').waitFor();
     for (let i = 0; i < 50 && !joinedWorkspace; i++) await page.waitForTimeout(100);
@@ -2297,6 +2323,10 @@ try {
       /linear-gradient/,
     );
     await toast.hover();
+    await page.waitForFunction(() => {
+      const progress = document.querySelector('.wu-message-toast-progress');
+      return progress && getComputedStyle(progress).animationPlayState === 'paused';
+    });
     const before = await toast
       .locator('.wu-message-toast-progress')
       .evaluate((e) => getComputedStyle(e).transform);
@@ -2309,16 +2339,24 @@ try {
       before,
       'Hover pauses progress',
     );
-    await toast.getByRole('button', { name: 'Dismiss message notification' }).focus();
+    await toast.getByRole('button', { name: 'Dismiss notification' }).focus();
     await page.mouse.move(0, 0);
     await page.waitForTimeout(6200);
     assert.equal(await toast.count(), 1, 'Keyboard focus pauses expiry');
+    emit('notice-3');
+    await toast.getByText('3 messages', { exact: true }).waitFor();
+    assert.ok(
+      await toast
+        .getByRole('button', { name: 'Dismiss notification', exact: true })
+        .evaluate((el) => document.activeElement === el),
+      'Burst update preserves keyboard focus',
+    );
     await page.screenshot({ path: '/tmp/devup-migration-artifacts/message-toast-light.png' });
-    await toast.getByRole('button', { name: 'Dismiss message notification' }).click();
+    await toast.getByRole('button', { name: 'Dismiss notification' }).click();
     assert.equal(await toast.count(), 0);
     emit('direct-1', 'dm1');
     await toast.waitFor();
-    await toast.getByRole('button', { name: 'Open conversation with Sarah Kim' }).click();
+    await toast.locator('.wu-message-toast-open').click();
     await page.waitForURL('**page=chat#dm-dm1');
     await page.locator('.wu-chat-thread').waitFor();
     emit('direct-2', 'dm1');
@@ -2343,7 +2381,7 @@ try {
       await page.screenshot({
         path: `/tmp/devup-migration-artifacts/message-toast-dark-${width}.png`,
       });
-      await toast.getByRole('button', { name: 'Dismiss message notification' }).click();
+      await toast.getByRole('button', { name: 'Dismiss notification' }).click();
     }
     await page.emulateMedia({ reducedMotion: 'reduce' });
     emit('reduced-motion');
@@ -2354,7 +2392,7 @@ try {
         .evaluate((e) => getComputedStyle(e).animationName),
       'none',
     );
-    await toast.getByRole('button', { name: 'Dismiss message notification' }).click();
+    await toast.getByRole('button', { name: 'Dismiss notification' }).click();
     assert.deepEqual(errors, []);
     assert.deepEqual(unknown, []);
     console.log(
@@ -2527,6 +2565,48 @@ try {
     console.log(
       'Target features passed: strict Notes pagination, search beyond 100 notes, JPEG avatar compression/upload, persistent theme API, and enable/disable 2FA DTOs.',
     );
+    process.exit(0);
+  }
+  if (process.env.UNIFIED_NOTIFICATIONS_ONLY === '1') {
+    await verifyNotifications(page, {
+      root,
+      uid,
+      profile,
+      writes,
+      reads: () => friendshipReads,
+      setFailure: (value) => (friendshipFailure = value),
+      setDelay: (value) => (friendshipMutationDelay = value),
+      renew: (key) => {
+        let row = friendRows.find((row) => row.otherUser.id === friendPeople[key].id);
+        if (!row) {
+          row = {
+            id: 'cccccccc-cccc-4ccc-8ccc-' + String(++friendshipRenewal).padStart(12, '0'),
+            otherUser: friendPeople[key],
+            requestedById: friendPeople[key].id,
+          };
+          friendRows.push(row);
+        }
+        row.status = 'PENDING';
+        row.respondedAt = null;
+        row.requestedAt = new Date(Date.now() + ++friendshipRenewal * 1000).toISOString();
+      },
+      emit: (id) =>
+        socketEvents.push(
+          '42' +
+            JSON.stringify([
+              'workspace-message.created',
+              {
+                id,
+                senderId: 'u2',
+                content: 'A new project update is ready for review.',
+                createdAt: new Date().toISOString(),
+                workspaceId: wid,
+              },
+            ]),
+        ),
+    });
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
     process.exit(0);
   }
   if (process.env.A11Y_ONLY === '1') {
@@ -2819,7 +2899,7 @@ try {
       await drawer.getByRole('alert').waitFor();
       friendshipFailure = '';
       await drawer.getByRole('button', { name: l.retry, exact: true }).click();
-      await drawer.getByRole('alert').waitFor({ state: 'hidden' });
+      await drawer.getByRole('alert').filter({ hasText: /.+/ }).waitFor({ state: 'hidden' });
       await drawer.getByRole('button', { name: l.close, exact: true }).click();
     }
     assert.deepEqual(errors, []);
