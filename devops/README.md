@@ -24,7 +24,6 @@ Outside this folder:
 - `Makefile`: small entry point for existing `make` commands.
 - `.env`: private runtime settings; never committed.
 - `backups/`: existing local MySQL snapshots; never committed or moved by this reorganization.
-- `.github/workflows/`: GitHub requires this location to discover CI.
 - `apps/*/.dockerignore`: exclusions applied to each application build context.
 - Application source, TypeORM DataSource and migrations stay owned by the application.
 

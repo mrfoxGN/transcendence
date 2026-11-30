@@ -43,8 +43,8 @@ and `backups/` are preserved.
 
 All deployment configuration is organized under [devops/](devops/README.md), including
 Dockerfiles, Compose, Nginx, monitoring, scripts and deployment documentation.
-The root Makefile forwards commands to `devops/Makefile`. GitHub Actions must stay
-under `.github/workflows/`; `.env` and local backups stay at the repository root.
+The root Makefile forwards commands to `devops/Makefile`.
+`.env` and local backups stay at the repository root.
 Application build contexts retain their `.dockerignore` files under `apps/`.
 
 Nginx serves the built Frontend and proxies Backend and Socket.IO on the same HTTPS
