@@ -1,6 +1,6 @@
-# Local production deployment
+# Local deployment
 
-This guide describes the current `devops/docker-compose.prod.yml` stack. Run commands
+This guide describes the current `devops/docker-compose.yml` stack. Run commands
 from the repository root. Pass `--env-file .env` when using Compose directly. This configuration publishes Nginx only on `127.0.0.1`;
 remote host/IP selection is not supported. Commands below use the default local ports.
 
@@ -16,7 +16,7 @@ Set `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET`,
 `GRAFANA_ADMIN_PASSWORD`, and `GRAFANA_SECRET_KEY`. Generate independent values
 for secrets, for example with `openssl rand -hex 32`. Never commit `.env`.
 Ports are fixed at 80, 443 and 8443; `.env` does not override them.
-The bind address remains `127.0.0.1`; see `devops/docker-compose.prod.yml`.
+The bind address remains `127.0.0.1`; see `devops/docker-compose.yml`.
 `BACKEND_IMAGE` selects the image shared by Backend and migrations.
 
 MySQL's initial database and account are created only when its data volume is
@@ -27,13 +27,13 @@ GitHub OAuth and token variables are optional until those features are used.
 ## 2. Start and verify
 
 ```bash
-docker compose --env-file .env -f devops/docker-compose.prod.yml config --quiet
+docker compose --env-file .env -f devops/docker-compose.yml config --quiet
 make up
 make status
 ```
 
 `make up` builds missing Backend and Nginx images and starts the stack. Nginx's
-image includes the compiled Frontend files; there is no separate Production
+image includes the compiled Frontend files; there is no separate
 Frontend container. MySQL
 must become healthy before `migrate` runs. The one-shot `migrate` service runs
 compiled TypeORM migrations and exits with code 0. Backend starts after that;
@@ -84,7 +84,7 @@ Backend, MySQL, Prometheus, and the exporters have no direct host ports.
 | `cadvisor` | Exposes Docker container resource metrics. |
 | `gatus` | Runs eight checks for application and monitoring endpoints. |
 
-The Compose project is named `transcendence-prod`. Its four named volumes are
+The Compose project is named `transcendence`. Its four named volumes are
 `mysql_data`, `backend_storage`, `prometheus_data`, and `grafana_data` (prefixed
 by the project name in Docker). They persist across container recreation and
 `docker compose down`. They are not backups. `./backups/` is a host directory,
@@ -140,7 +140,7 @@ error rates, application failures, individual container restarts, or backup
 failures. Validate rule syntax with:
 
 ```bash
-docker compose --env-file .env -f devops/docker-compose.prod.yml exec -T prometheus promtool check rules /etc/prometheus/alerts.yml
+docker compose --env-file .env -f devops/docker-compose.yml exec -T prometheus promtool check rules /etc/prometheus/alerts.yml
 ```
 
 Gatus gives a separate status page on `https://localhost:8443/` by default.
@@ -163,19 +163,23 @@ make backup
 
 `make logs` follows Backend and Nginx logs. Static Frontend requests appear in
 Nginx logs. To inspect a particular
-service, use `docker compose --env-file .env -f devops/docker-compose.prod.yml logs --tail=100 SERVICE`.
-The current Compose file does not configure per-container log rotation. Nginx writes access logs to stdout using the currently configured format in
+service, use `docker compose --env-file .env -f devops/docker-compose.yml logs --tail=100 SERVICE`.
+Backend, Nginx and MySQL use Docker `json-file` log rotation: `max-size: "10m"`
+and `max-file: "3"`, approximately 30 MB per container. Docker rotates the active
+file and removes the oldest files when the limit is reached. These settings
+apply to stdout/stderr logs, not application files written inside a container
+or database data. Other services retain their existing logging settings. Nginx writes access logs to stdout using the currently configured format in
 `devops/nginx/nginx.conf`. Do not assume query parameters are redacted.
 Backend logging remains owned by the Backend team.
 
 Run Make commands from the repository root. `make restart` stops and starts the
 whole stack without rebuilding. `make up` builds Backend and Nginx once, then
 starts services with `up --wait`; migrations reuse the Backend image.
-Replacing containers briefly interrupts affected connections. Check `https://localhost/health` after deployment for HTTPS liveness. Production uses `devops/docker/frontend.Dockerfile` and
+Replacing containers briefly interrupts affected connections. Check `https://localhost/health` after deployment for HTTPS liveness. The deployment uses `devops/docker/frontend.Dockerfile` and
 `devops/nginx/nginx.conf`, with one Nginx container. There are no separate Frontend-specific Nginx configurations or
 TLS entrypoint scripts. Follow
 [Release and rollback](RELEASE_AND_ROLLBACK.md) before versioned releases or
-database schema changes. `make restore BACKUP=backups/db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz` restores the
+database schema changes. `make restore BACKUP=db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz` restores the
 selected local snapshot immediately without a confirmation prompt; see the backup guide before using
 it. `make down` and `make clean` remove this Compose project's containers and
 networks while preserving volumes and images. **`make fclean` also deletes
@@ -187,8 +191,8 @@ Nginx upstream hostnames are resolved at startup/reload. After replacing an
 upstream container with a different IP, test and reload Nginx:
 
 ```bash
-docker compose --env-file .env -f devops/docker-compose.prod.yml exec -T nginx nginx -t
-docker compose --env-file .env -f devops/docker-compose.prod.yml exec -T nginx nginx -s reload
+docker compose --env-file .env -f devops/docker-compose.yml exec -T nginx nginx -t
+docker compose --env-file .env -f devops/docker-compose.yml exec -T nginx nginx -s reload
 ```
 
 This guide records the current configuration, not a guarantee that every

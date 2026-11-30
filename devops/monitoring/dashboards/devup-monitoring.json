@@ -110,7 +110,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (container_label_com_docker_compose_service) (container_memory_working_set_bytes{container_label_com_docker_compose_project=\"transcendence-prod\",id!=\"/\"})",
+          "expr": "sum by (container_label_com_docker_compose_service) (container_memory_working_set_bytes{container_label_com_docker_compose_project=\"transcendence\",id!=\"/\"})",
           "legendFormat": "{{container_label_com_docker_compose_service}}"
         }
       ],
@@ -137,7 +137,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum by (container_label_com_docker_compose_service) (rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_project=\"transcendence-prod\",id!=\"/\"}[5m]))",
+          "expr": "100 * sum by (container_label_com_docker_compose_service) (rate(container_cpu_usage_seconds_total{container_label_com_docker_compose_project=\"transcendence\",id!=\"/\"}[5m]))",
           "legendFormat": "{{container_label_com_docker_compose_service}}"
         }
       ],
@@ -164,12 +164,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (container_label_com_docker_compose_service) (rate(container_network_receive_bytes_total{container_label_com_docker_compose_project=\"transcendence-prod\",interface!=\"lo\"}[5m]))",
+          "expr": "sum by (container_label_com_docker_compose_service) (rate(container_network_receive_bytes_total{container_label_com_docker_compose_project=\"transcendence\",interface!=\"lo\"}[5m]))",
           "legendFormat": "{{container_label_com_docker_compose_service}} RX"
         },
         {
           "refId": "B",
-          "expr": "sum by (container_label_com_docker_compose_service) (rate(container_network_transmit_bytes_total{container_label_com_docker_compose_project=\"transcendence-prod\",interface!=\"lo\"}[5m]))",
+          "expr": "sum by (container_label_com_docker_compose_service) (rate(container_network_transmit_bytes_total{container_label_com_docker_compose_project=\"transcendence\",interface!=\"lo\"}[5m]))",
           "legendFormat": "{{container_label_com_docker_compose_service}} TX"
         }
       ],

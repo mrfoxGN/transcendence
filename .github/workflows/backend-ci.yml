@@ -45,7 +45,7 @@ jobs:
       - name: Build backend
         run: npm run build
 
-      - name: Build production Docker image
+      - name: Build Backend Docker image
         run: docker build -f ../../devops/docker/backend.Dockerfile --tag transcendence-backend:ci .
 
   migrations:
@@ -97,7 +97,7 @@ jobs:
       - name: Build backend
         run: npm run build
 
-      - name: Apply production migrations
+      - name: Apply compiled migrations
         run: npm run migration:run:prod
 
       - name: Verify migration discovery and completion

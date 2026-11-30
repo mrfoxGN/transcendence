@@ -1,18 +1,18 @@
-COMPOSE := docker compose --env-file .env -f devops/docker-compose.prod.yml
+COMPOSE := docker compose --env-file .env -f devops/docker-compose.yml
 
 .PHONY: help all up build restart stop down clean fclean \
         status logs backup restore clean-images re
 
 help:
 	@printf '%s\n' \
-		'make up               Build images and start production' \
+		'make up               Build images and start the application' \
 		'make build            Build Backend + Nginx (includes Frontend)' \
-		'make restart          Stop and start production without rebuilding' \
-		'make status           Show production services' \
+		'make restart          Stop and start the application without rebuilding' \
+		'make status           Show application services' \
 		'make logs             Follow Backend and Nginx logs' \
 		'make backup           Backup MySQL database' \
-		'make restore BACKUP=backups/<file>.tgz   Restore a selected backup' \
-		'make stop             Stop production containers' \
+		'make restore BACKUP=<file>.tgz   Restore a selected backup' \
+		'make stop             Stop application containers' \
 		'make down             Remove containers; preserve volumes/images' \
 		'make clean            Same as make down' \
 		'make fclean           Delete project containers, networks, volumes and service images' \
@@ -42,9 +42,9 @@ backup:
 	$(COMPOSE) run --rm --no-deps -T backup dump --once
 
 restore:
-	@test -n "$(BACKUP)" || { echo "Usage: make restore BACKUP=backups/<file>.tgz"; exit 1; }
+	@test -n "$(BACKUP)" || { echo "Usage: make restore BACKUP=<file>.tgz"; exit 1; }
 	$(COMPOSE) stop backend backup
-	$(COMPOSE) run --rm --no-deps -T backup restore --target=/backups "$(notdir $(BACKUP))"
+	$(COMPOSE) run --rm --no-deps -T backup restore --target=/backups "$(BACKUP)"
 	$(COMPOSE) up --wait --no-deps backend backup
 
 stop:

@@ -135,7 +135,7 @@ strong { color: #143e65; }
 <p><strong>ما دور <code>networks</code>؟</strong> تمكين <code>containers</code> من الوصول إلى بعضها بأسماء <code>services</code>. لهذا يستعمل <code>backend</code> العنوان <code>mysql</code> للاتصال بـ<code>database</code>، ويستعمل <code>Nginx</code> العنوان <code>backend:3000</code>.</p>
 <p><strong>لماذا عزل <code>database network</code>؟</strong> لجعل الوصول إلى <code>MySQL</code> داخلياً، دون نشر <code>port 3306</code> على الجهاز. كما يمنح اسم <code>Compose project</code> بيئة الإنتاج موارد مستقلة عن <code>development</code>.</p>
 <p>أُنشئ الملف التالي، مع إبقاء إعداد <code>development</code> مستقلاً:</p>
-<pre><code class="language-text">docker-compose.prod.yml
+<pre><code class="language-text">docker-compose.yml
 </code></pre>
 <p>اسم <code>Compose project</code>:</p>
 <pre><code class="language-text">transcendence-prod
@@ -286,7 +286,7 @@ strong { color: #143e65; }
 </code></pre>
 <p>شمل المثال <code>JWT_SECRET</code> المطلوب وإعدادات التكامل الاختيارية. ولم يتغير ملف <code>secrets</code> الفعلي.</p>
 <p>كُتب دليل التشغيل المحلي، وأُضيف رابطه إلى ملف <code>README</code> الرئيسي:</p>
-<pre><code class="language-text">docs/deployment/LOCAL_PRODUCTION.md
+<pre><code class="language-text">docs/deployment/LOCAL.md
 </code></pre>
 <p>يوثق الدليل المتطلبات، وإعداد البيئة و<code>TLS certificate</code>، والتشغيل، و<code>logs</code>، والفحوصات، و<code>storage</code>، والإيقاف دون حذف البيانات. ولا يزال ملف <code>README</code> الكامل المطلوب في الموضوع الرسمي غير مكتمل.</p>
 <h3>3.10. إعداد <code>backup</code> و<code>restore</code> واختبارهما</h3>
@@ -603,13 +603,13 @@ isolated containers + new volumes
 <pre><code class="language-text">apps/backend/Dockerfile
 apps/backend/src/database/data-source.ts
 apps/backend/package.json
-docker-compose.prod.yml
+docker-compose.yml
 nginx/nginx.conf
 .env.example
 .gitignore
 scripts/backup.sh
 scripts/restore-test.sh
-docs/deployment/LOCAL_PRODUCTION.md
+docs/deployment/LOCAL.md
 docs/deployment/BACKUP_AND_RESTORE.md
 </code></pre>
 <p>تخص تغييرات ملف إعداد <code>database</code> وإعدادات <code>package.json</code> تهيئة <code>migrations</code> التي تمت الموافقة عليها سابقاً.</p>
@@ -664,7 +664,7 @@ scripts/install-backup-cron.sh
 <h2>10. تحديث بتاريخ 7 نوفمبر 2026: إعداد <code>Docker log rotation</code></h2>
 <h3>الدور والسبب</h3>
 <p>تسجل <code>services</code> أحداث التشغيل وأخطاءها في <code>stdout</code> و<code>stderr</code>، ويجمعها Docker. تساعد هذه <code>logs</code> على تحديد مصدر المشكلة: هل فشل <code>Nginx</code> في الاتصال بـ<code>backend</code>، أم ظهرت مشكلة داخل التطبيق أو <code>MySQL</code> أو <code>migrations</code>؟</p>
-<p>قبل التعديل كانت الخدمات الأربع تستعمل <code>json-file</code> دون حدود حجم صريحة. أُضيف الإعداد نفسه لكل <code>service</code> في <code>docker-compose.prod.yml</code>:</p>
+<p>قبل التعديل كانت الخدمات الأربع تستعمل <code>json-file</code> دون حدود حجم صريحة. أُضيف الإعداد نفسه لكل <code>service</code> في <code>docker-compose.yml</code>:</p>
 <pre><code class="language-yaml">logging:
   driver: json-file
   options:
@@ -680,7 +680,7 @@ scripts/install-backup-cron.sh
 <li>لا يحتاج <code>rotation</code> إلى <code>cron</code> أو <code>scripts</code> إضافية، ولا يجمع ملفات داخلية أخرى لا تُكتب إلى <code>stdout</code> أو <code>stderr</code>.</li>
 </ul>
 <h3>قراءة <code>logs</code></h3>
-<pre><code class="language-bash">docker compose -f docker-compose.prod.yml logs --follow --timestamps --tail=100 backend
+<pre><code class="language-bash">docker compose -f docker-compose.yml logs --follow --timestamps --tail=100 backend
 </code></pre>
 <p>يمكن استبدال <code>backend</code> باسم <code>nginx</code> أو <code>mysql</code> أو <code>migrate</code>. ويوقف <code>Ctrl+C</code> عرض <code>logs</code> فقط، ولا يوقف <code>container</code>.</p>
 <h3>التطبيق والحدود</h3>
@@ -845,7 +845,7 @@ After:  GET /github/callback HTTP/1.1
 <h3>الملفات والإجراءات الخاصة بهذا التحديث</h3>
 <ul>
 <li>عُدّل <code>nginx/nginx.conf</code> لإعداد <code>access logs</code>.</li>
-<li>عُدّل <code>docs/deployment/LOCAL_PRODUCTION.md</code> لتوثيق الإعداد وطريقة <code>reload</code> وحدوده.</li>
+<li>عُدّل <code>docs/deployment/LOCAL.md</code> لتوثيق الإعداد وطريقة <code>reload</code> وحدوده.</li>
 <li>عُدّل هذا التقرير <code>docs/deployment/PROGRESS_2026-11-05.md</code>، وأُعيد توليد نسخته <code>HTML</code> مع الحفاظ على اتجاه العربية وكتابة مصطلحات <code>IT</code> بالإنجليزية.</li>
 <li>صُحح جدول التقدم وقائمة المهام المتبقية ليعكسا اكتمال <code>automatic backup</code> و<code>retention</code> و<code>log rotation</code>، وأُضيفت نتائج مراجعة <code>Backend</code> وتجاربها وتقسيم المسؤوليات.</li>
 <li>لم تُضف أو تُحذف ملفات من المشروع في هذا التحديث. الإجراء التشغيلي هو <code>Nginx reload</code> وطلبات الاختبار؛ لم يتغير <code>cron</code> أو <code>Backend code</code> أو بيانات <code>Database</code> أو <code>storage</code>.</li>
@@ -921,7 +921,7 @@ After:  GET /github/callback HTTP/1.1
 </thead>
 <tbody>
 <tr>
-<td><code>docker-compose.prod.yml</code></td>
+<td><code>docker-compose.yml</code></td>
 <td>إضافة الخدمتين و<code>health checks</code> و<code>volumes</code> و<code>resource limits</code> وشبكة <code>monitoring</code> داخلية</td>
 </tr>
 <tr>
@@ -945,7 +945,7 @@ After:  GET /github/callback HTTP/1.1
 <td>حفظ كلمة السر والمفتاح السري المولدين محلياً؛ يبقى خارج <code>Git</code> وبصلاحيات <code>600</code></td>
 </tr>
 <tr>
-<td><code>docs/deployment/LOCAL_PRODUCTION.md</code></td>
+<td><code>docs/deployment/LOCAL.md</code></td>
 <td>شرح التشغيل والوصول و<code>retention</code> والحدود الحالية</td>
 </tr>
 <tr>
@@ -990,8 +990,8 @@ After:  GET /github/callback HTTP/1.1
 <ul>
 <li><code>monitoring/grafana-dashboards.yml</code>: ملف جديد يعرّف provisioning لتحميل Dashboard تلقائياً.</li>
 <li><code>monitoring/dashboards/monitoring-overview.json</code>: ملف جديد يحتوي panels وqueries وrefresh interval.</li>
-<li><code>docker-compose.prod.yml</code>: أُضيفت mounts بصلاحية القراءة فقط، وإعداد اختيار Dashboard بوصفها Home.</li>
-<li><code>docs/deployment/LOCAL_PRODUCTION.md</code> وتقارير التقدم الإنجليزية والعربية: وُثّقت طريقة الاستخدام والتحقق وحدود المراقبة.</li>
+<li><code>docker-compose.yml</code>: أُضيفت mounts بصلاحية القراءة فقط، وإعداد اختيار Dashboard بوصفها Home.</li>
+<li><code>docs/deployment/LOCAL.md</code> وتقارير التقدم الإنجليزية والعربية: وُثّقت طريقة الاستخدام والتحقق وحدود المراقبة.</li>
 </ul>
 <p>تُراجع Grafana ملفات provisioning كل 30 ثانية. حُفظ تعريف Dashboard في المشروع، وعُطّل حفظ التعديلات من UI؛ التعديلات الدائمة تكون في JSON.</p>
 <h3>التحقق والإجراءات</h3>
@@ -1020,10 +1020,10 @@ After:  GET /github/callback HTTP/1.1
 <p>بقيت معرفات وأوقات بدء Backend وMySQL وmigrate وNginx كما هي، وأعاد HTTPS health الرمز 200. أُغلقت جلسة الاختبار. كان التحقق عبر Grafana API مع شهادة المشروع؛ لم يُجرَ تحقق بصري من browser.</p>
 <h3>الملفات التي تغيرت</h3>
 <ul>
-<li><code>docker-compose.prod.yml</code>: إضافة Node Exporter وقيود التشغيل وmounts والشبكة.</li>
+<li><code>docker-compose.yml</code>: إضافة Node Exporter وقيود التشغيل وmounts والشبكة.</li>
 <li><code>monitoring/prometheus.yml</code>: إضافة target الخاصة بـNode Exporter.</li>
 <li><code>monitoring/dashboards/monitoring-overview.json</code>: إضافة panels الجهاز وتحديث شرح النطاق.</li>
-<li><code>docs/deployment/LOCAL_PRODUCTION.md</code>: توثيق التشغيل وتعريف القياسات والتحقق.</li>
+<li><code>docs/deployment/LOCAL.md</code>: توثيق التشغيل وتعريف القياسات والتحقق.</li>
 <li><code>docs/deployment/PROGRESS_2026-11-05.md</code>: تحديث التقرير الإنجليزي.</li>
 <li><code>docs/deployment/PROGRESS_2026-11-05.html</code>: تحديث هذا الشرح العربي.</li>
 </ul>
@@ -1047,7 +1047,7 @@ After:  GET /github/callback HTTP/1.1
 <p>نجح Compose validation وpromtool. أعادت queries الإحدى والعشرون المختلفة data حقيقية عبر Grafana وAPI الخاصة بـpanels. بعد دورة provisioning ظهرت 26 panels وrefresh كل 15 ثانية في Home. غطت metrics الست جميع Containers التسعة الخدامة. وافقت RAM working set قيم docker stats ضمن هامش الأكبر من 32 MiB أو 25% بسبب وقت القياس وطريقة الحساب؛ هذا فحص تقريبي وليس قياساً متزامناً دقيقاً.</p>
 <p>بقيت container IDs وأوقات بدء Backend وMySQL وmigrate وNginx كما هي، وأعاد HTTPS health الرمز 200. لم يتغير Backend code أو credentials. استُخدمت API للتحقق، ولم يُجرَ تحقق بصري من browser.</p>
 <h3>الملفات والإجراءات</h3>
-<p>عُدّلت ستة ملفات موجودة: <code>docker-compose.prod.yml</code> و<code>monitoring/prometheus.yml</code> و<code>monitoring/dashboards/monitoring-overview.json</code> و<code>docs/deployment/LOCAL_PRODUCTION.md</code> والتقرير English وهذا التقرير العربي. لم يُضف أو يُحذف أي ملف من المشروع؛ استُخدم script تجريبي داخل <code>/tmp</code>.</p>
+<p>عُدّلت ستة ملفات موجودة: <code>docker-compose.yml</code> و<code>monitoring/prometheus.yml</code> و<code>monitoring/dashboards/monitoring-overview.json</code> و<code>docs/deployment/LOCAL.md</code> والتقرير English وهذا التقرير العربي. لم يُضف أو يُحذف أي ملف من المشروع؛ استُخدم script تجريبي داخل <code>/tmp</code>.</p>
 <p>حُمّلت image وشُغّلت cAdvisor ثم أُعيد إنشاؤها لإضافة containerd socket. أُعيد تحميل Prometheus بواسطة SIGHUP، وقرأت Grafana ملف Dashboard تلقائياً دون restart.</p>
 <p>ما زالت مراقبة Backend وMySQL health وrestart count وAPI errors وalerts غير مكتملة. قياسات usage لا تعوّض هذه الفحوص.</p>
 
@@ -1069,7 +1069,7 @@ After:  GET /github/callback HTTP/1.1
 <p>نجحت اختبارات الفشل دون إيقاف Production: مسار غير موجود وHTTP بلا TLS وport مسدود أعادت كلها success 0. تعثر DNS مرة في wget التجريبي رغم نجاح الفحص المجدول؛ استُخدم IP الداخلي المقروء من Docker لإكمال الاختبارات، وبقي الإعداد الدائم يستعمل Docker DNS.</p>
 <p>غطت cAdvisor ثمانية Containers ديال Production. بقيت معرفات وأوقات بدء خدمات التطبيق كما هي، ونجح HTTPS health من الجهاز بالرمز 200. لم يُجرَ تحقق بصري من browser؛ استُخدمت API.</p>
 <h3>الملفات والإجراءات</h3>
-<p>أُضيف <code>monitoring/blackbox.yml</code>. عُدّلت ملفات <code>docker-compose.prod.yml</code> و<code>monitoring/prometheus.yml</code> و<code>monitoring/dashboards/monitoring-overview.json</code> و<code>docs/deployment/LOCAL_PRODUCTION.md</code> وتقارير التقدم الإنجليزية والعربية. لم يُحذف أي ملف، ولم يتغير Backend code أو credentials أو Nginx configuration.</p>
+<p>أُضيف <code>monitoring/blackbox.yml</code>. عُدّلت ملفات <code>docker-compose.yml</code> و<code>monitoring/prometheus.yml</code> و<code>monitoring/dashboards/monitoring-overview.json</code> و<code>docs/deployment/LOCAL.md</code> وتقارير التقدم الإنجليزية والعربية. لم يُحذف أي ملف، ولم يتغير Backend code أو credentials أو Nginx configuration.</p>
 <p>حُمّلت image وشُغّلت الخدمة الجديدة، وأُعيد تحميل Prometheus بإشارة SIGHUP. قرأت Grafana Dashboard تلقائياً. أُجريت الاختبارات بواسطة scripts مؤقتة داخل <code>/tmp</code>، ولم تُضف targets دائمة لاختبارات الفشل.</p>
 <p>تبقى MySQL health وrestart counts وAPI errors وalerts لاستكمال Monitoring.</p>
 
@@ -1101,7 +1101,7 @@ After:  GET /github/callback HTTP/1.1
 <p>نجح config validation، وطابقت RestartCount وRunning القيم الفعلية لـ11 Container في Production، منها عشرة خدامة وmigrate متوقفة بنجاح. أعادت queries السبع والثلاثون المختلفة data عبر Grafana وAPI الخاصة بـpanels. بقيت معرفات وأوقات بدء خدمات التطبيق كما هي ونجح HTTPS health بالرمز 200.</p>
 <p>أُنشئت Container مؤقتة معزولة بسياسة <code>on-failure:2</code>، وفشلت وأُعيد تشغيلها مرتين فعلياً. عرض exporter تجريبي منفصل العدد 2 والحالة stopped، واستثنى Production. رُفض POST بالرمز 405 وأعاد مسار Docker غير مسموح 404. exporter تجريبي آخر بلا socket أعاد collection DOWN دون قياسات قديمة. أُزيلت Containers التجريبية الثلاث دون volumes أو ports منشورة. قد يبقى تاريخها لدى cAdvisor حتى انتهاء retention، ولا تظهر في Dashboard المفلترة لـProduction.</p>
 <h3>الملفات والإجراءات</h3>
-<p>أُضيف ملف exporter فقط. عُدّل <code>docker-compose.prod.yml</code> و<code>monitoring/prometheus.yml</code> وDashboard JSON ودليل التشغيل والتقريران English والعربي. شُغّلت الخدمة الجديدة وأُعيد تحميل Prometheus، وقرأت Grafana الملف تلقائياً. لم يتغير Backend code أو credentials أو database schema أو accounts، ولم يُحذف أي ملف من المشروع. استُخدمت scripts تحقق مؤقتة داخل <code>/tmp</code>. لم يُجرَ تحقق بصري من browser؛ استُخدمت API.</p>
+<p>أُضيف ملف exporter فقط. عُدّل <code>docker-compose.yml</code> و<code>monitoring/prometheus.yml</code> وDashboard JSON ودليل التشغيل والتقريران English والعربي. شُغّلت الخدمة الجديدة وأُعيد تحميل Prometheus، وقرأت Grafana الملف تلقائياً. لم يتغير Backend code أو credentials أو database schema أو accounts، ولم يُحذف أي ملف من المشروع. استُخدمت scripts تحقق مؤقتة داخل <code>/tmp</code>. لم يُجرَ تحقق بصري من browser؛ استُخدمت API.</p>
 <p>تبقى API errors وAlerts لاستكمال Monitoring.</p>
 
 <h2>22. مراقبة API requests وerrors عبر Nginx</h2>
@@ -1118,7 +1118,7 @@ After:  GET /github/callback HTTP/1.1
 <p>requests حقيقية وآمنة فـProduction رجعات وتحسبات 200 و401 و404. Nginx وexporter مؤقتتان ومعزولتان رجعات وتحسبات 200 و404 و503 بالضبط، وتأكدنا من استثناء health/Grafana/Socket.IO وغياب marker داخل URL عن metrics. تحيدات الموارد التجريبية وconfig المؤقتة. ما تسببناش فـ5xx ديال Production.</p>
 <p>queries الأربع والأربعون أعطت data عبر Grafana وAPI ديال panels بعد traffic تجريبية. فحص المتوسط بلا traffic ما عطاش sample، وهذا سلوك مقصود. نجحت الاستثناءات حتى على Nginx ديال Production وبقات parse errors صفر. بقات بعض أسماء Containers التجريبية المحذوفة مؤقتاً فـcache ديال cAdvisor؛ الفحص باستعمال filter ديال Production طابق 11 Container خدامة. ما تبدلاتش معرفات أو أوقات بدء خدمات التطبيق ونجح HTTPS health بالرمز 200. التحقق كان عبر API، بلا معاينة بصرية فـbrowser.</p>
 <h3>الملفات</h3>
-<p>أُضيف <code>monitoring/nginxlog.yml</code>. عُدّل <code>docker-compose.prod.yml</code> و<code>nginx/nginx.conf</code> و<code>monitoring/prometheus.yml</code> وDashboard JSON ودليل التشغيل والتقريران English والعربي. لم يُحذف أي ملف ولم يتغير Backend code أو credentials أو database tables أو accounts. استُخدمت scripts مؤقتة داخل <code>/tmp</code>، وrequests التجريبية بقات ضمن logs وmetrics حسب retention المعتادة.</p>
+<p>أُضيف <code>monitoring/nginxlog.yml</code>. عُدّل <code>docker-compose.yml</code> و<code>nginx/nginx.conf</code> و<code>monitoring/prometheus.yml</code> وDashboard JSON ودليل التشغيل والتقريران English والعربي. لم يُحذف أي ملف ولم يتغير Backend code أو credentials أو database tables أو accounts. استُخدمت scripts مؤقتة داخل <code>/tmp</code>، وrequests التجريبية بقات ضمن logs وmetrics حسب retention المعتادة.</p>
 <p>تبقى <strong>Alerts واختباراتها</strong> لاستكمال Monitoring.</p>
 
 <h2>23. إضافة Alerts إلى Monitoring</h2>
@@ -1137,7 +1137,7 @@ After:  GET /github/callback HTTP/1.1
 <h3>التحقق والتغييرات</h3>
 <p>نجحت 26 حالة اختبار بواسطة promtool. أكد الفحص الفعلي عبر HTTPS أن القواعد الست عشرة سليمة، وأن Queries تعمل، وأن Production لا تحتوي حالياً على Alert نشيط، وأن Backend يعيد HTTP 200. لم ننجز فحصاً بصرياً داخل Browser.</p>
 <p>أعدنا إنشاء Prometheus فقط لإضافة mount لملف القواعد، مع الاحتفاظ بـ Volume البيانات. قرأت Grafana تحديث Dashboard تلقائياً. لم نغير Backend code أو Database schema أو credentials. احتاج test fixture المؤقت إلى تصحيح Content-Type الخاص بـ metrics؛ لم يكن هذا خطأ في Production.</p>
-<p>أضفنا ملفي <code>monitoring/alerts.yml</code> و<code>monitoring/alerts.test.yml</code>. وعدّلنا <code>docker-compose.prod.yml</code> و<code>monitoring/prometheus.yml</code> و<code>monitoring/dashboards/monitoring-overview.json</code> و<code>docs/deployment/LOCAL_PRODUCTION.md</code> وتقريري Progress بصيغتي Markdown وHTML. لم نحذف أي ملف من المشروع.</p>
+<p>أضفنا ملفي <code>monitoring/alerts.yml</code> و<code>monitoring/alerts.test.yml</code>. وعدّلنا <code>docker-compose.yml</code> و<code>monitoring/prometheus.yml</code> و<code>monitoring/dashboards/monitoring-overview.json</code> و<code>docs/deployment/LOCAL.md</code> وتقريري Progress بصيغتي Markdown وHTML. لم نحذف أي ملف من المشروع.</p>
 <p>يمكن أن يؤدي Backup يوقف Backend لأكثر من دقيقة إلى Alert صحيح. تبقى عتبات التنبيه قابلة للمراجعة بحسب الاستعمال الفعلي، كما أن إرسال logs بواسطة UDP قد يفقد بعض البيانات.</p>
 
 <p>نجح الاختبار المباشر النهائي باستعمال قاعدة Backend الحقيقية داخل Prometheus معزول: انتقل Alert من <code>pending</code> إلى <code>firing</code> ثم <code>resolved</code> بعد recovery. أزلنا containers وconfiguration المؤقتة بعد الاختبار. احتاج test أيضاً إلى انتظار readiness قبل قراءة API. بقيت containers الخاصة بـ Backend وMySQL وmigrate وNginx بنفس IDs ووقت التشغيل. اكتملت قواعد Alerts المحلية واختباراتها؛ الإرسال الخارجي غير مهيأ.</p>
@@ -1157,7 +1157,7 @@ After:  GET /github/callback HTTP/1.1
 <p>أنشأنا stack معزولاً من Backup موجودة، ثم شغلنا image مؤقتة تتوقف عمداً بخطأ. فشل readiness كما توقعنا. أعدنا Backend إلى image السابقة، فعاد healthy وبقي محتوى Database وملف اختبار في storage محفوظين. لم نغير schema أثناء التجربة؛ توافق migrations يجب التحقق منه مع كل release.</p>
 <p>أزلنا containers وvolumes وnetworks المؤقتة والـimage المعطوبة. احتفظنا بـtag النسخة السليمة. بقيت كل containers في Production بنفس IDs وأوقات التشغيل، ونجح HTTPS health برمز 200. حفظ tag محلي لا يعوّض نسخة خارج الجهاز.</p>
 <h3>الملفات</h3>
-<p>أضفنا <code>docs/deployment/RELEASE_AND_ROLLBACK.md</code>. وعدّلنا <code>.env.example</code> و<code>docker-compose.prod.yml</code> و<code>scripts/restore-test.sh</code> و<code>docs/deployment/LOCAL_PRODUCTION.md</code> و<code>docs/deployment/BACKUP_AND_RESTORE.md</code> وتقريري Progress. لم نعدل Backend code ولم نحذف ملفات من المشروع. أنشأنا helpers مؤقتة داخل <code>/tmp</code>.</p>
+<p>أضفنا <code>docs/deployment/RELEASE_AND_ROLLBACK.md</code>. وعدّلنا <code>.env.example</code> و<code>docker-compose.yml</code> و<code>scripts/restore-test.sh</code> و<code>docs/deployment/LOCAL.md</code> و<code>docs/deployment/BACKUP_AND_RESTORE.md</code> وتقريري Progress. لم نعدل Backend code ولم نحذف ملفات من المشروع. أنشأنا helpers مؤقتة داخل <code>/tmp</code>.</p>
 <p>الدليل يشرح حفظ النسخ، وDeployment، والتوقف المؤقت أثناء تبديل Backend، وإعادة تحميل Nginx، والتحقق من migrations قبل Rollback. لا ينفذ Restore أو migration reversal تلقائياً.</p>
 
 <h2>26. Makefile وRestart بالتحديث الجديد</h2>
@@ -1165,7 +1165,7 @@ After:  GET /github/callback HTTP/1.1
 <p>وجدنا جزءاً من Compose ملصوقاً في آخر Dockerfile؛ أزلناه وأصلحنا CMD حتى ينجح build. لم نعدل Backend application code.</p>
 <p>نفذنا <code>make update</code> باستخدام image جديدة اسمها <code>transcendence-backend:release-20261107-664624a-devops1</code>. نجح build، وكانت MySQL healthy، ولم توجد migrations pending. توقف Backend مؤقتاً واستُبدل بالنسخة الجديدة ثم عاد healthy. نجحت إعادة تحميل Nginx وفحص HTTPS برمز 200، ونجح query فعلي إلى Database.</p>
 <p>سجلنا BACKEND_IMAGE الجديدة في <code>.env</code> مع الحفاظ على بقية القيم وصلاحية 600. احتفظنا بالنسخة السابقة. لم ننفذ Backup جديدة أو نحذف بيانات. أظهر build ست dependency vulnerabilities؛ لم نغير dependencies. لم نختبر جميع سيناريوهات تعديل حذف الملفات الذي جاء من Backend team.</p>
-<p>الملفات المعدلة: <code>Makefile</code> و<code>apps/backend/Dockerfile</code> و<code>.env</code> و<code>docs/deployment/LOCAL_PRODUCTION.md</code> و<code>docs/deployment/RELEASE_AND_ROLLBACK.md</code> وتقريرا Progress. لم نضف أو نحذف ملفات من المشروع في هذه المرحلة.</p>
+<p>الملفات المعدلة: <code>Makefile</code> و<code>apps/backend/Dockerfile</code> و<code>.env</code> و<code>docs/deployment/LOCAL.md</code> و<code>docs/deployment/RELEASE_AND_ROLLBACK.md</code> وتقريرا Progress. لم نضف أو نحذف ملفات من المشروع في هذه المرحلة.</p>
 
 <h2>27. Status page — 2026-11-08</h2>
 <p>أضفنا <a href="https://localhost/status">Status page</a> لعرض حالة Backend وDatabase ووقت آخر فحص وOverall status. تتحدث تلقائياً كل 15 ثانية، مع زر Refresh. تقرأ خدمة مستقلة نتائج Prometheus، دون تعديل Backend code.</p>
@@ -1179,7 +1179,7 @@ After:  GET /github/callback HTTP/1.1
 <p>نجحت اختبارات HTTPS وأظهرت الخدمتين Operational. نجحت اختبارات HTTP لحالات down وUnknown وstale وtimeout والردود غير الصالحة، بالإضافة إلى اختبارات Alert rules الست والعشرين. تأكدنا أن زيارات الصفحة لا تغير API response counters. تعذرت المعاينة البصرية لأن Browser tool منعت فتح الملف المحلي؛ لم نتجاوز المنع.</p>
 <p><strong>الحدود:</strong> Backend health لا يثبت جميع وظائف التطبيق، وMySQL check لا يثبت اتصال Backend نفسه بها. إذا توقف Nginx أو الجهاز، قد لا تُفتح الصفحة. WebSocket وGitHub غير مراقبين هنا، ولا يوجد Incident history. تبقى Disaster recovery ونسخة Backup خارج الجهاز؛ Minor لم تكتمل كلها بعد.</p>
 <p><strong>المضاف:</strong> <code>monitoring/status/server.mjs</code> و<code>monitoring/status/index.html</code> و<code>monitoring/status/server.test.mjs</code>.</p>
-<p><strong>المعدّل:</strong> <code>docker-compose.prod.yml</code> و<code>nginx/nginx.conf</code> و<code>monitoring/alerts.yml</code> و<code>monitoring/alerts.test.yml</code> و<code>monitoring/dashboards/monitoring-overview.json</code> و<code>docs/deployment/LOCAL_PRODUCTION.md</code> وتقريرا Progress. لم نحذف ملفات المشروع. أُغلقت خوادم HTTP المؤقتة بعد الاختبارات؛ Requests الاختبار أنتجت Logs عادية.</p>
+<p><strong>المعدّل:</strong> <code>docker-compose.yml</code> و<code>nginx/nginx.conf</code> و<code>monitoring/alerts.yml</code> و<code>monitoring/alerts.test.yml</code> و<code>monitoring/dashboards/monitoring-overview.json</code> و<code>docs/deployment/LOCAL.md</code> وتقريرا Progress. لم نحذف ملفات المشروع. أُغلقت خوادم HTTP المؤقتة بعد الاختبارات؛ Requests الاختبار أنتجت Logs عادية.</p>
 
 <h2>28. Disaster recovery — 2026-11-08</h2>
 <p>راجعنا Phases 14–16 و27–28 من DevOps plan، وقسم Disaster Recovery من ملف المهام، ومتطلب Minor في Subject. أضفنا دليلاً لحالات توقف container، وRelease معطوبة، وفقدان Database أو الملفات، وفقدان الجهاز. خطة تحويل Production إلى volumes مسترجعة موثقة، لكنها لم تنفذ أو تُختبر بالكامل.</p>
@@ -1203,7 +1203,7 @@ After:  GET /github/callback HTTP/1.1
 <p>أعدنا إنشاء الخدمات الأربع مع الحفاظ على images وvolumes؛ حصل توقف قصير للصيانة. نجح اتصال Backend بـDatabase والكلمات الجديدة، وسالت migrations بـexit0 دون تغييرات pending. أكد Runtime الحدود والحماية. أعادت ثماني محاولات login تجريبية ستة ردود 401 ثم ردين 429؛ بقيت health وStatus page خدامتين.</p>
 <p><strong>الباقي:</strong> ست packages متأثرة وفق npm audit (ثلاث High وثلاث Moderate) تحتاج معالجة من Backend team. Docker sockets داخل Monitoring ما زالت صلاحية حساسة؛ <code>:ro</code> لا يجعل API للقراءة فقط. وثقنا الأمر ولم ندّع إصلاحه. لم نغير Backend code أوdependencies ولم نرسل رسالة للفريق.</p>
 <p><strong>الملف المضاف:</strong> <code>docs/deployment/SECURITY_REVIEW_2026-11-08.md</code>.</p>
-<p><strong>المعدل:</strong> <code>docker-compose.prod.yml</code> و<code>nginx/nginx.conf</code> و<code>.env</code> و<code>.env.example</code> و<code>docs/deployment/LOCAL_PRODUCTION.md</code> وتقريرا Progress. لا توجد volumes أوبيانات محذوفة. أنشأنا helpers مؤقتة داخل <code>/tmp</code> دون طباعة passwords.</p>
+<p><strong>المعدل:</strong> <code>docker-compose.yml</code> و<code>nginx/nginx.conf</code> و<code>.env</code> و<code>.env.example</code> و<code>docs/deployment/LOCAL.md</code> وتقريرا Progress. لا توجد volumes أوبيانات محذوفة. أنشأنا helpers مؤقتة داخل <code>/tmp</code> دون طباعة passwords.</p>
 
 <h2>31. Docker API proxy — 2026-11-08</h2>
 <p>أضفنا وسيطاً محدوداً بين Docker وMonitoring. يسمح فقط بطلبات القراءة التي يحتاجها collectors، ويرفض create وdelete وexec وقراءة الملفات وlogs وغيرها. يحذف Env وCmd وHealth logs من inspect responses. يوجد داخل Network داخلية منفصلة بلا host port.</p>
@@ -1211,7 +1211,7 @@ After:  GET /github/callback HTTP/1.1
 <p><strong>حدود الحماية:</strong> cAdvisor ما زال يحتاج containerd socket في هذا الجهاز. هذه صلاحية حساسة لا يتحكم فيها Docker HTTP proxy. والـproxy نفسه ما زال يملك Docker socket، لذلك يبقى مكوّناً موثوقاً. لم ندّع إلغاء كل صلاحيات runtime.</p>
 <p>نجحت اختبارات منع الطلبات وتنقية البيانات ضد daemon وهمي. ونجحت تجربة مؤقتة فعلية لـcollectors قبل التفعيل، مع بقاء CPU وRAM وNetwork وDisk I/O metrics. أزلنا containers التجريبية، وشغلنا proxy وأعدنا إنشاء collectorين فقط. لم نوقف Backend أوMySQL أوNginx. نجحت اختبارات Alert rules الست والعشرين بعد إضافة الخدمة المتوقعة.</p>
 <p><strong>المضاف:</strong> <code>monitoring/docker-api-proxy.mjs</code> و<code>monitoring/docker-api-proxy.test.mjs</code>.</p>
-<p><strong>المعدل:</strong> <code>docker-compose.prod.yml</code> و<code>monitoring/docker-state-exporter.mjs</code> و<code>monitoring/alerts.yml</code> و<code>monitoring/alerts.test.yml</code> و<code>docs/deployment/LOCAL_PRODUCTION.md</code> و<code>docs/deployment/SECURITY_REVIEW_2026-11-08.md</code> وتقريرا Progress. لم نغير Backend code أوsecrets أوvolumes التطبيق. توجد helpers مؤقتة داخل <code>/tmp</code>.</p>
+<p><strong>المعدل:</strong> <code>docker-compose.yml</code> و<code>monitoring/docker-state-exporter.mjs</code> و<code>monitoring/alerts.yml</code> و<code>monitoring/alerts.test.yml</code> و<code>docs/deployment/LOCAL.md</code> و<code>docs/deployment/SECURITY_REVIEW_2026-11-08.md</code> وتقريرا Progress. لم نغير Backend code أوsecrets أوvolumes التطبيق. توجد helpers مؤقتة داخل <code>/tmp</code>.</p>
 
 <p>بعد التفعيل تأكدنا من وجود Resource metrics للخدمات الـ13 العاملة في Production، ومن Restart counters. بقيت IDs وأوقات تشغيل كل الخدمات الأخرى ثابتة. نجح التحقق من Prometheus rules وإعادة تحميلها. Network الخاصة بـproxy تضم proxy وcAdvisor وDocker-state exporter فقط، بلا port منشور على الجهاز.</p>
 <h2>32. اختبارات Smoke tests المعزولة — 2026-11-08</h2>
@@ -1258,7 +1258,7 @@ After:  GET /github/callback HTTP/1.1
 <p><strong>نتائج التجربة المحلية:</strong> نجح Install، ونجحت 583 Tests موزعة على 26 Suites، ونجح Backend build وDocker build. لكن Lint فشل بسبب 1416 Errors و153 Warnings في الكود الحالي، ومنها Formatting issues. لم نعدل Backend code، ولم نعطل الفحص.</p>
 <p><strong>مهم:</strong> شغّلنا الفحوص محلياً بشكل مستقل لمعرفة نتيجة كل واحد. أما Workflow على GitHub فسيتوقف عند Lint حالياً، ويعطي FAIL حتى يعالج فريق Backend الأخطاء. لم نرفع الملفات إلى GitHub ولم ننفذ GitHub-hosted run؛ وجود الملف محلياً لا يفعّل CI بعد.</p>
 <p><strong>المضاف:</strong> <code>.github/workflows/backend-ci.yml</code>.</p>
-<p><strong>المعدل:</strong> <code>docs/deployment/LOCAL_PRODUCTION.md</code> وتقريرا Progress بصيغتي Markdown وHTML.</p>
+<p><strong>المعدل:</strong> <code>docs/deployment/LOCAL.md</code> وتقريرا Progress بصيغتي Markdown وHTML.</p>
 <p>استعملنا نسخة مؤقتة وNode 22 container للاختبار؛ حذف Container نفسه عند الانتهاء. بقيت Logs داخل <code>/tmp/transcendence-ci-tj4bgflj/backend/</code>، وبقيت Image بتاغ <code>transcendence-backend:ci-check-20261108</code> وBuild cache للفحص. لم نعد تشغيل Production أو نغير Secrets أوBackend dependencies.</p>
 
 <h2>35. إضافة Migration verification إلى CI — 2026-11-08</h2>
@@ -1267,7 +1267,7 @@ After:  GET /github/callback HTTP/1.1
 <p><strong>نتيجة التجربة الفعلية:</strong> نجحت Migrations الثلاث على Database جديدة وخاوية. نجح فحص جدول users، ولم تطبق الإعادة أي Migration جديدة. استعملنا Node 22 وخطوات Build وMigration وVerification المستخرجة من Workflow نفسها، مع Dependencies المثبتة في اختبار CI السابق. الاتصال المحلي كان عبر Network معزولة؛ أما GitHub runner فيستعمل Port محلية لخدمة MySQL.</p>
 <p>حذفنا Database التجريبية وContainers وNetwork بعد الاختبار. بقيت Production IDs وأوقات التشغيل كما كانت. لم نعدل Backend code أوDependencies. الاختبار يؤكد إنشاء Schema جديدة؛ لا يثبت سلامة Upgrade لبيانات قديمة أوRollback.</p>
 <p>Job الجديدة مستقلة، لذلك يمكن أن تنجح حتى لو فشل Lint في Job الأخرى. لكن النتيجة العامة لـCI تبقى FAIL بسبب Lint. لم ننفذ Workflow على GitHub، ولم نعمل Commit أوPush.</p>
-<p><strong>الملفات المعدلة:</strong> <code>.github/workflows/backend-ci.yml</code> و<code>docs/deployment/LOCAL_PRODUCTION.md</code> وتقريرا Progress. لم نضف ملفات جديدة داخل المشروع. أدوات التجربة وLogs والنتيجة بقيت مؤقتاً داخل <code>/tmp</code>.</p>
+<p><strong>الملفات المعدلة:</strong> <code>.github/workflows/backend-ci.yml</code> و<code>docs/deployment/LOCAL.md</code> وتقريرا Progress. لم نضف ملفات جديدة داخل المشروع. أدوات التجربة وLogs والنتيجة بقيت مؤقتاً داخل <code>/tmp</code>.</p>
 
 </main></body>
 </html>

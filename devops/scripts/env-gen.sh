@@ -26,7 +26,7 @@ NODE_ENV=production
 APP_PORT=3000
 
 # Docker image
-BACKEND_IMAGE=transcendence-backend:prod
+BACKEND_IMAGE=transcendence-backend:latest
 
 # Database
 DB_HOST=mysql

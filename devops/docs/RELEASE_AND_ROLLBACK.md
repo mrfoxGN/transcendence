@@ -11,7 +11,7 @@ use an agreed maintenance window and do not overlap the backup job.
 ## Selecting an image
 
 Both `backend` and `migrate` use `BACKEND_IMAGE` from the shell or `.env`.
-The default remains `transcendence-backend:prod` for existing installations.
+The default is `transcendence-backend:latest`; explicit release tags in `.env` still take precedence.
 A shell override affects only that command; it does not persist in `.env`.
 After a successful deployment or rollback, update only `BACKEND_IMAGE` in `.env`
 to the verified image, preserving all secrets. Remove stale shell overrides.
@@ -50,7 +50,7 @@ export BACKEND_IMAGE=transcendence-backend:release-REPLACE-WITH-UNIQUE-VERSION
 # If this succeeds, STOP: this release name already exists.
 docker image inspect "$BACKEND_IMAGE" --format '{{.Id}}'
 # Only after confirming the tag is unused:
-docker compose --env-file .env -f devops/docker-compose.prod.yml build backend
+docker compose --env-file .env -f devops/docker-compose.yml build backend
 docker image inspect "$BACKEND_IMAGE" --format '{{.Id}}'
 ```
 
@@ -70,19 +70,19 @@ fails. Do not copy a placeholder as an actual release value.
 4. Run migrations and require exit code 0 before replacing Backend:
 
 ```bash
-docker compose --env-file .env -f devops/docker-compose.prod.yml config --quiet
-docker compose --env-file .env -f devops/docker-compose.prod.yml stop backend
-docker compose --env-file .env -f devops/docker-compose.prod.yml run --rm --no-deps -T migrate
+docker compose --env-file .env -f devops/docker-compose.yml config --quiet
+docker compose --env-file .env -f devops/docker-compose.yml stop backend
+docker compose --env-file .env -f devops/docker-compose.yml run --rm --no-deps -T migrate
 # Continue only after successful migrations:
-docker compose --env-file .env -f devops/docker-compose.prod.yml up -d --no-deps --no-build --pull never --wait --wait-timeout 120 backend
+docker compose --env-file .env -f devops/docker-compose.yml up -d --no-deps --no-build --pull never --wait --wait-timeout 120 backend
 ```
 
 5. Nginx resolves `backend` when loading configuration. Refresh its upstream
    after container replacement, then verify the external HTTPS route:
 
 ```bash
-docker compose --env-file .env -f devops/docker-compose.prod.yml exec -T nginx nginx -t
-docker compose --env-file .env -f devops/docker-compose.prod.yml exec -T nginx nginx -s reload
+docker compose --env-file .env -f devops/docker-compose.yml exec -T nginx nginx -t
+docker compose --env-file .env -f devops/docker-compose.yml exec -T nginx nginx -s reload
 curl --fail --cacert devops/nginx/certs/fullchain.pem https://localhost/health
 ```
 
@@ -101,9 +101,9 @@ ID against the release record, then run:
 
 ```bash
 docker image inspect "$BACKEND_IMAGE" --format '{{.Id}}'
-docker compose --env-file .env -f devops/docker-compose.prod.yml up -d --no-deps --no-build --pull never --wait --wait-timeout 120 backend
-docker compose --env-file .env -f devops/docker-compose.prod.yml exec -T nginx nginx -t
-docker compose --env-file .env -f devops/docker-compose.prod.yml exec -T nginx nginx -s reload
+docker compose --env-file .env -f devops/docker-compose.yml up -d --no-deps --no-build --pull never --wait --wait-timeout 120 backend
+docker compose --env-file .env -f devops/docker-compose.yml exec -T nginx nginx -t
+docker compose --env-file .env -f devops/docker-compose.yml exec -T nginx nginx -s reload
 curl --fail --cacert devops/nginx/certs/fullchain.pem https://localhost/health
 ```
 

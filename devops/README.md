@@ -5,7 +5,7 @@ Run operational commands from the **repository root**. The root Makefile include
 
 ```text
 devops/
-  docker-compose.prod.yml
+  docker-compose.yml
   Makefile
   .env.example
   docker/
@@ -39,7 +39,7 @@ make restart
 make status
 curl --cacert devops/nginx/certs/fullchain.pem https://localhost/health
 make backup
-make restore BACKUP=backups/db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz
+make restore BACKUP=db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz
 make down
 ```
 
@@ -57,7 +57,7 @@ such as `.env`, certificates and `backups/`, and Docker build cache are preserve
 For direct Compose usage, specify both paths from the repository root:
 
 ```sh
-docker compose --env-file .env -f devops/docker-compose.prod.yml ps
+docker compose --env-file .env -f devops/docker-compose.yml ps
 ```
 
 Build the Backend alone:
@@ -73,13 +73,13 @@ docker build -f devops/docker/frontend.Dockerfile -t transcendence-nginx:test ap
 ```
 
 Compose uses application directories as build contexts. Its relative bind mounts
-resolve from `devops/`. The project name remains `transcendence-prod`, so named
-volumes keep their existing names. Moving files does not rename or reset data volumes.
+resolve from `devops/`. The project is named `transcendence`, and Docker prefixes
+its named volumes with `transcendence_`.
 
 `docker-reset.sh` is a legacy **host-wide destructive** utility, not a deployment
 step. It is not called by Make or Compose. Never run it to apply this layout.
 
-See [local production](docs/LOCAL_PRODUCTION.md),
+See [local deployment](docs/LOCAL.md),
 [backup and restore](docs/BACKUP_AND_RESTORE.md) and
 [release/rollback](docs/RELEASE_AND_ROLLBACK.md).
 Dated progress and audit reports describe historical configurations; their old
@@ -94,3 +94,9 @@ GitHub OAuth must use a matching localhost callback registered in the provider.
 
 Nginx reads `/etc/nginx/nginx.conf` directly using the image's default startup.
 No template generation, `envsubst`, or custom Nginx startup command is needed.
+
+Image defaults use `:latest`, and the final Frontend Docker stage is named `runtime`.
+`NODE_ENV=production` and `migration:run:prod` retain their application-defined meanings.
+The Compose project name and matching Grafana filters use `transcendence`.
+During the local rename, data was copied to the new volume names; the old
+`transcendence-prod_*` volumes were kept as a recovery copy and are not used by this stack.

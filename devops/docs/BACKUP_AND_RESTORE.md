@@ -12,7 +12,7 @@ Docker and the host must remain running. Restarting the service takes another
 immediate backup and resets the interval. Check execution and failures with:
 
 ```sh
-docker compose --env-file .env -f devops/docker-compose.prod.yml logs --tail=50 backup
+docker compose --env-file .env -f devops/docker-compose.yml logs --tail=50 backup
 ```
 
 Only the application MySQL database is included, with routines. Trigger backup
@@ -42,10 +42,10 @@ loss of that disk. Check the archive name and successful completion in the outpu
 Start the stack with healthy MySQL, then select an existing new-format archive:
 
 ```sh
-make restore BACKUP=backups/db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz
+make restore BACKUP=db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz
 ```
 
-Use the actual filename from `backups/`. The target requires `BACKUP`, then
+Use only the actual filename from `backups/`, without the `backups/` prefix. The target requires `BACKUP`, then
 immediately stops Backend and scheduled backups and runs the image's native
 restore command. There is no confirmation prompt or separate archive precheck.
 It starts those services again only after a successful import and waits for

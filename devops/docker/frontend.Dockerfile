@@ -8,7 +8,7 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginx:stable-alpine AS production
+FROM nginx:stable-alpine AS runtime
 
 # Compose mounts the shared nginx/nginx.conf directly.
 COPY --from=build /app/dist /usr/share/nginx/html

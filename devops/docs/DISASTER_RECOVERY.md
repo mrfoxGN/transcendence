@@ -22,7 +22,7 @@ If necessary, run `make up` to recreate the stack. This runs migrations and take
 an automatic startup backup; keep using your selected earlier archive.
 
 ```sh
-make restore BACKUP=backups/db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz
+make restore BACKUP=db_backup_YYYY-MM-DDTHH-MM-SSZ.tgz
 curl --cacert devops/nginx/certs/fullchain.pem https://localhost/health
 ```
 

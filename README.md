@@ -20,7 +20,7 @@ Deployment is restricted to localhost with fixed ports 80, 443 and 8443.
 Nginx binds only to `127.0.0.1`.
 MySQL and Backend have no published host ports.
 
-3. Build and start Production:
+3. Build and start the application:
 
 ```sh
 make build
@@ -49,14 +49,14 @@ Application build contexts retain their `.dockerignore` files under `apps/`.
 
 Nginx serves the built Frontend and proxies Backend and Socket.IO on the same HTTPS
 origin. TLS files are stored under ignored `devops/nginx/certs/`; keep the private key
-secret. Backend's production image is shared with the one-shot migration service.
+secret. Backend's runtime image is shared with the one-shot migration service.
 
 Automatic backups and restores use the native `databack/mysql-backup` image
 and cover **MySQL only**. Backups run at startup and every 24 hours, with
 seven-day retention for new `.tgz` archives. Uploaded files remain
 in their persistent volume but are not included in new backups. See the
 [backup guide](devops/docs/BACKUP_AND_RESTORE.md) and
-[local production guide](devops/docs/LOCAL_PRODUCTION.md).
+[local deployment guide](devops/docs/LOCAL.md).
 
 ## Resources
 

@@ -1,11 +1,16 @@
-# Localhost-only production deployment.
+# Localhost-only deployment.
 # Configure credentials in the root .env. Ports are fixed at 80, 443 and 8443.
-name: transcendence-prod
+name: transcendence
 
 services:
   mysql:
     image: mysql:8.4
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       MYSQL_DATABASE: ${DB_NAME}
       MYSQL_USER: ${DB_USER}
@@ -25,7 +30,7 @@ services:
       start_period: 20s
 
   migrate:
-    image: ${BACKEND_IMAGE:-transcendence-backend:prod}
+    image: ${BACKEND_IMAGE:-transcendence-backend:latest}
     build:
       context: ../apps/backend
       dockerfile: ../../devops/docker/backend.Dockerfile
@@ -67,11 +72,16 @@ services:
         condition: service_completed_successfully
 
   backend:
-    image: ${BACKEND_IMAGE:-transcendence-backend:prod}
+    image: ${BACKEND_IMAGE:-transcendence-backend:latest}
     build:
       context: ../apps/backend
       dockerfile: ../../devops/docker/backend.Dockerfile
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       NODE_ENV: production
       APP_PORT: 3000
@@ -222,11 +232,16 @@ services:
         exec /bin/sh /scripts/generate-certs.sh
 
   nginx:
-    image: transcendence-nginx:prod
+    image: transcendence-nginx:latest
     build:
       context: ../apps/frontend
       dockerfile: ../../devops/docker/frontend.Dockerfile
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
       - "127.0.0.1:80:80"
       - "127.0.0.1:443:443"
