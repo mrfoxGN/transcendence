@@ -1,8 +1,12 @@
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
+import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { Button, FormField, IconButton, Input } from '../../../shared/ui';
+import { getLocale } from '../../../shared/i18n/locale';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { Link2, Pencil, Pin, Plus, Search, Trash2 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Select } from '../../../shared/controls/Select';
 import { IllustratedEmptyState } from '../../../shared/illustrations/EmptyIllustration';
-import { Button, FormField, IconButton, Input } from '../../../shared/ui';
 import { Panel } from '../components';
 import { projectAppearance } from '../project-appearance';
 import type { PageHeading, Task } from '../types';
@@ -35,7 +39,7 @@ const NoteRichEditor = lazy(async () => ({
 }));
 const noteIdFromUrl = () => (location.hash.startsWith('#note-') ? location.hash.slice(6) : '');
 const formatTime = (date: string) =>
-  new Date(date).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  new Date(date).toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
 export function NotesPage({
   pageHeading,
@@ -58,6 +62,7 @@ export function NotesPage({
   onOpenTask: (id: string) => void;
   readOnly?: boolean;
 }) {
+  useLanguage();
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('updated');
   const [page, setPage] = useState(1);
@@ -106,12 +111,16 @@ export function NotesPage({
   const queuedSave = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useFeedbackToast(
+    error === 'Enter a title.' ? '' : error,
+    error.startsWith('Copy ') ? 'warning' : 'error',
+  );
   const [notice, setNotice] = useState('');
   const [removing, setRemoving] = useState<Note>();
   const canEdit = (note: Note) => !readOnly && (owner || note.creatorId === profileId);
   const authorName = (note: Note) =>
     note.creatorId === profileId
-      ? 'You'
+      ? i18nText('You')
       : (members.find((member) => member.userId === note.creatorId)?.username ?? 'Unknown author');
 
   useEffect(() => {
@@ -299,7 +308,7 @@ export function NotesPage({
             onClick={() => start()}
           >
             <Plus size={15} aria-hidden="true" />
-            New note
+            {i18nText('New note')}{' '}
           </Button>
         ),
       )}
@@ -309,8 +318,8 @@ export function NotesPage({
             <Search size={16} aria-hidden="true" />
             <Input
               type="search"
-              aria-label="Search notes"
-              placeholder="Search your notes"
+              aria-label={i18nText('Search notes')}
+              placeholder={i18nText('Search your notes')}
               maxLength={200}
               value={search}
               onChange={(event) => {
@@ -321,43 +330,47 @@ export function NotesPage({
           </label>
           <Select
             className="wu-select"
-            aria-label="Sort notes"
+            aria-label={i18nText('Sort notes')}
             value={sort}
             onChange={(event) => {
               setSort(event.target.value);
               setPage(1);
             }}
           >
-            <option value="updated">Recently updated</option>
-            <option value="name">Title A–Z</option>
+            <option value="updated">{i18nText('Recently updated')}</option>
+            <option value="name">{i18nText('Title A–Z')}</option>
           </Select>
           {list.items && (
             <span className="wu-notes-card-count">
-              {filtered.length} {filtered.length === 1 ? 'note' : 'notes'}
+              {filtered.length} {filtered.length === 1 ? i18nLabel('note') : i18nLabel('notes')}
             </span>
           )}
         </div>
         {list.error && (
           <p role="alert">
-            Could not load notes.{' '}
+            {i18nText('Could not load notes.')}{' '}
             <button className="wu-text-button" type="button" onClick={list.retry}>
-              Try again
+              {i18nText('Try again')}{' '}
             </button>
           </p>
         )}
-        {!list.items && !list.error && <LoadingPanel label="Loading workspace notes" />}
-        {error && !editing && !removing && !activeId && <p role="alert">{error}</p>}
+        {!list.items && !list.error && <LoadingPanel label={i18nText('Loading workspace notes')} />}
+        {error && !editing && !removing && !activeId && (
+          <p role={error === 'Enter a title.' ? 'alert' : undefined}>{i18nError(error)}</p>
+        )}
         {list.items && !visible.length && (
           <Panel>
             <IllustratedEmptyState
               kind={search.trim() ? 'search' : 'notes'}
-              title={search.trim() ? 'No matching notes' : 'Room for your next idea'}
+              title={
+                search.trim() ? i18nText('No matching notes') : i18nText('Room for your next idea')
+              }
               detail={
                 search.trim()
-                  ? 'Try another title or a few words from the note.'
-                  : 'Keep decisions, ideas, and next steps together.'
+                  ? i18nText('Try another title or a few words from the note.')
+                  : i18nText('Keep decisions, ideas, and next steps together.')
               }
-              action={!search.trim() && !readOnly ? 'Create note' : undefined}
+              action={!search.trim() && !readOnly ? i18nText('Create note') : undefined}
               onAction={() => start()}
             />
           </Panel>
@@ -377,7 +390,7 @@ export function NotesPage({
                         <IconButton
                           type="button"
                           aria-label={(note.pinnedAt ? 'Unpin note: ' : 'Pin note: ') + note.title}
-                          title={note.pinnedAt ? 'Unpin note' : 'Pin note'}
+                          title={note.pinnedAt ? i18nText('Unpin note') : i18nText('Pin note')}
                           aria-pressed={!!note.pinnedAt}
                           disabled={busy}
                           onClick={() => pin(note)}
@@ -390,8 +403,8 @@ export function NotesPage({
                         </IconButton>
                         <IconButton
                           type="button"
-                          aria-label={'Edit note: ' + note.title}
-                          title="Edit note"
+                          aria-label={i18nText('Edit note:') + ' ' + note.title}
+                          title={i18nText('Edit note')}
                           disabled={busy}
                           onClick={() => start(note)}
                         >
@@ -400,8 +413,8 @@ export function NotesPage({
                         <IconButton
                           type="button"
                           className="wu-note-delete"
-                          aria-label={'Delete note: ' + note.title}
-                          title="Delete note"
+                          aria-label={i18nText('Delete note:') + ' ' + note.title}
+                          title={i18nText('Delete note')}
                           disabled={busy}
                           onClick={() => {
                             setError('');
@@ -412,7 +425,7 @@ export function NotesPage({
                         </IconButton>
                       </>
                     ) : (
-                      <span className="wu-note-readonly">Read only</span>
+                      <span className="wu-note-readonly">{i18nText('Read only')}</span>
                     )}
                   </div>
                   <h2>
@@ -420,18 +433,13 @@ export function NotesPage({
                       {note.title}
                     </button>
                   </h2>
-                  <button
-                    type="button"
-                    className="wu-note-card-read"
-                    aria-label={'Read note: ' + note.title}
-                    onClick={() => showNote(note.id)}
-                  >
+                  <div className="wu-note-card-read">
                     <NoteCardPreview content={note.content ?? ''} />
-                  </button>
+                  </div>
                   <footer>
                     <span>{authorName(note)}</span>
                     <time dateTime={note.updatedAt} title={formatTime(note.updatedAt)}>
-                      {new Date(note.updatedAt).toLocaleDateString(undefined, {
+                      {new Date(note.updatedAt).toLocaleDateString(getLocale(), {
                         month: 'short',
                         day: 'numeric',
                       })}
@@ -443,23 +451,25 @@ export function NotesPage({
           </ul>
         )}
         {(page > 1 || hasNext) && (
-          <nav className="wu-document-pagination" aria-label="Document pages">
+          <nav className="wu-document-pagination" aria-label={i18nText('Document pages')}>
             <Button
               variant="secondary"
               type="button"
               disabled={page === 1}
               onClick={() => setPage(page - 1)}
             >
-              Previous
+              {i18nText('Previous')}{' '}
             </Button>
-            <span aria-live="polite">Page {page}</span>
+            <span aria-live="polite">
+              {i18nText('Page')} {page}
+            </span>
             <Button
               variant="secondary"
               type="button"
               disabled={!hasNext}
               onClick={() => setPage(page + 1)}
             >
-              Next
+              {i18nText('Next')}{' '}
             </Button>
           </nav>
         )}
@@ -468,9 +478,9 @@ export function NotesPage({
         <Drawer
           title={
             editing === 'new'
-              ? 'New note'
+              ? i18nText('New note')
               : editing === 'edit'
-                ? 'Edit note'
+                ? i18nText('Edit note')
                 : (selected?.title ?? 'Note')
           }
           closeDisabled={busy || !!editing}
@@ -480,7 +490,7 @@ export function NotesPage({
           }}
         >
           <div className="wu-note-workbench">
-            <Suspense fallback={<LoadingPanel label="Loading note editor" />}>
+            <Suspense fallback={<LoadingPanel label={i18nText('Loading note editor')} />}>
               {editing ? (
                 <form
                   className="wu-note-writing-form"
@@ -502,7 +512,7 @@ export function NotesPage({
                         }
                   }
                 >
-                  <FormField label="Title" htmlFor="note-title">
+                  <FormField label={i18nText('Title')} htmlFor="note-title">
                     <Input
                       value={draft.title}
                       onChange={(event) =>
@@ -511,7 +521,7 @@ export function NotesPage({
                       required
                       maxLength={200}
                       autoFocus
-                      placeholder="Give your note a title"
+                      placeholder={i18nText('Give your note a title')}
                     />
                   </FormField>
                   <NoteRichEditor
@@ -520,19 +530,25 @@ export function NotesPage({
                     onChange={(content) => updateDraft({ ...draftRef.current, content })}
                   />
                   <p className="wu-note-writing-hint">
-                    Reference a task by its ID to keep your notes connected to your work.
+                    {i18nText(
+                      'Reference a task by its ID to keep your notes connected to your work.',
+                    )}{' '}
                   </p>
-                  {error && <p role="alert">{error}</p>}
+                  {error && (
+                    <p role={error === 'Enter a title.' ? 'alert' : undefined}>
+                      {i18nError(error)}
+                    </p>
+                  )}
                   <div className="wu-note-writing-actions">
                     <span className="wu-muted" role="status">
                       {busy
-                        ? 'Saving…'
+                        ? i18nText('Saving…')
                         : editing === 'new'
-                          ? 'Unsaved draft'
+                          ? i18nText('Unsaved draft')
                           : draft.title.trim() !== baseline.current?.title ||
                               draft.content !== (baseline.current?.content ?? '')
-                            ? 'Unsaved changes'
-                            : notice || 'Changes save automatically'}
+                            ? i18nText('Unsaved changes')
+                            : notice || i18nText('Changes save automatically')}
                     </span>
                     {editing === 'new' ? (
                       <>
@@ -545,32 +561,33 @@ export function NotesPage({
                             showNote('');
                           }}
                         >
-                          Cancel
+                          {i18nText('Cancel')}{' '}
                         </Button>
                         <Button variant="primary" type="submit" disabled={busy}>
-                          {busy ? 'Creating…' : 'Create note'}
+                          {busy ? i18nText('Creating…') : i18nText('Create note')}
                         </Button>
                       </>
                     ) : (
                       <Button variant="primary" type="submit" disabled={busy}>
-                        Done editing
+                        {i18nText('Done editing')}{' '}
                       </Button>
                     )}
                   </div>
                 </form>
               ) : detail.error ? (
                 <p role="alert">
-                  This note could not be opened.{' '}
+                  {i18nText('This note could not be opened.')}{' '}
                   <button className="wu-text-button" type="button" onClick={detail.retry}>
-                    Try again
+                    {i18nText('Try again')}{' '}
                   </button>
                 </p>
               ) : selected ? (
                 <>
                   <div className="wu-note-reading-meta">
                     <span>
-                      {authorName(selected)} · Updated {formatTime(selected.updatedAt)}
-                      {!canEdit(selected) && ' · Read only'}
+                      {authorName(selected)} {i18nText('· Updated')}{' '}
+                      {formatTime(selected.updatedAt)}
+                      {!canEdit(selected) && i18nText(' · Read only')}
                     </span>
                     <div>
                       {canEdit(selected) && (
@@ -582,23 +599,27 @@ export function NotesPage({
                           onClick={() => start(selected)}
                         >
                           <Pencil size={15} aria-hidden="true" />
-                          Edit
+                          {i18nText('Edit')}{' '}
                         </Button>
                       )}
                       <IconButton
                         type="button"
-                        aria-label="Copy note link"
-                        title="Copy note link"
+                        aria-label={i18nText('Copy note link')}
+                        title={i18nText('Copy note link')}
                         onClick={() => void copyLink()}
                       >
                         <Link2 size={16} aria-hidden="true" />
                       </IconButton>
                     </div>
                   </div>
-                  {error && !removing && <p role="alert">{error}</p>}
+                  {error && !removing && (
+                    <p role={error === 'Enter a title.' ? 'alert' : undefined}>
+                      {i18nError(error)}
+                    </p>
+                  )}
                   {notice && (
                     <p className="wu-muted" role="status">
-                      {notice}
+                      {i18nLabel(notice)}
                     </p>
                   )}
                   <NoteRichEditor
@@ -608,7 +629,7 @@ export function NotesPage({
                   />
                   {!!referencedTasks.length && (
                     <section className="wu-note-linked">
-                      <h3>Referenced tasks</h3>
+                      <h3>{i18nText('Referenced tasks')}</h3>
                       {referencedTasks.map((task) => (
                         <button
                           key={task.id}
@@ -626,7 +647,7 @@ export function NotesPage({
                   )}
                 </>
               ) : (
-                <LoadingPanel label="Opening note" />
+                <LoadingPanel label={i18nText('Opening note')} />
               )}
             </Suspense>
           </div>
@@ -634,13 +655,15 @@ export function NotesPage({
       )}
       {removing && (
         <Drawer
-          title={'Delete ' + removing.title + '?'}
+          title={i18nText('Delete ') + removing.title + '?'}
           confirmation
           closeDisabled={busy}
           onClose={() => setRemoving(undefined)}
         >
-          <p>This removes the note from the workspace.</p>
-          {error && <p role="alert">{error}</p>}
+          <p>{i18nText('This removes the note from the workspace.')}</p>
+          {error && (
+            <p role={error === 'Enter a title.' ? 'alert' : undefined}>{i18nError(error)}</p>
+          )}
           <div className="wu-modal-actions">
             <button
               className="wu-button wu-button--secondary"
@@ -648,7 +671,7 @@ export function NotesPage({
               disabled={busy}
               onClick={() => setRemoving(undefined)}
             >
-              Cancel
+              {i18nText('Cancel')}{' '}
             </button>
             <button
               className="wu-button wu-button--primary"
@@ -663,7 +686,7 @@ export function NotesPage({
                 })
               }
             >
-              Delete note
+              {i18nText('Delete note')}{' '}
             </button>
           </div>
         </Drawer>

@@ -3,6 +3,8 @@ import { useHoverDisclosure } from '../../shared/controls/useHoverDisclosure';
 import { useHoverPopover } from '../../shared/controls/useHoverPopover';
 import type { ThemePreference } from '../../shared/design-system/theme';
 import { Avatar } from '../../shared/ui/Avatar';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
+import { LanguageSelector } from '../../shared/i18n/LanguageSelector';
 
 type ProfileMenuProps = {
   profileId: string;
@@ -30,6 +32,7 @@ export function ProfileMenu({
   onLogout,
   onTheme,
 }: ProfileMenuProps) {
+  const { t } = useLanguage();
   const accountMenu = useHoverPopover();
   const themeMenu = useHoverDisclosure();
   const profileInitials = profileName
@@ -45,7 +48,9 @@ export function ProfileMenu({
         {...accountMenu.triggerProps}
         className="wu-user-button wu-profile-trigger"
         type="button"
-        aria-label={'Account menu for ' + profileName}
+        aria-label={t('accountMenu', {
+          name: profileAvatar ? profileName : `${profileInitials}, ${profileName}`,
+        })}
         popoverTarget="wu-profile-menu"
       >
         {profileAvatar ? (
@@ -59,7 +64,7 @@ export function ProfileMenu({
         id="wu-profile-menu"
         popover="auto"
         className="wu-profile-menu"
-        aria-label="Account"
+        aria-label={t('account')}
       >
         <div className="wu-profile-identity">
           {profileAvatar ? (
@@ -75,15 +80,16 @@ export function ProfileMenu({
         <div className="wu-profile-actions">
           <button type="button" onClick={() => onSettings()}>
             <UserRound size={17} aria-hidden="true" />
-            Personal settings
+            {t('personalSettings')}
           </button>
           <details {...themeMenu.detailsProps} className="wu-profile-theme">
             <summary {...themeMenu.summaryProps}>
               <Contrast size={17} aria-hidden="true" />
-              Theme <ChevronRight className="wu-profile-chevron" size={15} aria-hidden="true" />
+              {t('theme')}{' '}
+              <ChevronRight className="wu-profile-chevron" size={15} aria-hidden="true" />
             </summary>
             <fieldset className="wu-theme-picker">
-              <legend className="wu-visually-hidden">Theme</legend>
+              <legend className="wu-visually-hidden">{t('theme')}</legend>
               {(['light', 'dark', 'system'] as const).map((mode) => (
                 <label key={mode} className="wu-theme-option" data-selected={theme === mode}>
                   <input
@@ -97,22 +103,26 @@ export function ProfileMenu({
                     <i />
                     <b />
                   </span>
-                  <span>
-                    {mode === 'light' ? 'Light' : mode === 'dark' ? 'Dark' : 'Match browser'}
-                  </span>
+                  <span>{t(mode)}</span>
                 </label>
               ))}
             </fieldset>
           </details>
         </div>
+        <LanguageSelector
+          onSelected={() => {
+            accountMenu.panelProps.ref.current?.hidePopover();
+            accountMenu.triggerProps.ref.current?.focus({ preventScroll: true });
+          }}
+        />
         <div className="wu-profile-actions wu-profile-footer">
           <button type="button" onClick={() => onSwitchAccount()}>
             <UsersRound size={17} aria-hidden="true" />
-            Switch account
+            {t('switchAccount')}
           </button>
           <button type="button" disabled={loggingOut} onClick={() => void onLogout()}>
             <LogOut size={17} aria-hidden="true" />
-            {loggingOut ? 'Logging out…' : 'Log out'}
+            {loggingOut ? t('loggingOut') : t('logout')}
           </button>
         </div>
       </div>

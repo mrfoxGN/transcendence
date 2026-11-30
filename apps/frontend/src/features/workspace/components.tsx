@@ -1,3 +1,7 @@
+import { formatTaskDue } from './workspace-calendar';
+import { i18nLabel, i18nText } from '../../shared/i18n/ui';
+import { Avatar, Badge as Pill } from '../../shared/ui';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 // Compatibility exports keep existing page imports stable during migration.
 export {
   Avatar,
@@ -7,19 +11,19 @@ export {
   Card as Panel,
   Badge as Pill,
 } from '../../shared/ui';
-import { Avatar, Badge as Pill } from '../../shared/ui';
 import type { Task } from './types';
 
 export function TaskTable({ items, onSelect }: { items: Task[]; onSelect: (task: Task) => void }) {
+  useLanguage();
   return (
-    <table className="wu-table wu-list-table" role="table" aria-label="Backlog tasks">
+    <table className="wu-table wu-list-table" role="table" aria-label={i18nText('Backlog tasks')}>
       <thead role="rowgroup">
         <tr role="row">
-          <th scope="col">Task</th>
-          <th scope="col">Status</th>
-          <th scope="col">Priority</th>
-          <th scope="col">Assignee</th>
-          <th scope="col">Due date</th>
+          <th scope="col">{i18nText('Task')}</th>
+          <th scope="col">{i18nText('Status')}</th>
+          <th scope="col">{i18nText('Priority')}</th>
+          <th scope="col">{i18nText('Assignee')}</th>
+          <th scope="col">{i18nText('Due date')}</th>
         </tr>
       </thead>
       <tbody role="rowgroup">
@@ -37,7 +41,7 @@ export function TaskTable({ items, onSelect }: { items: Task[]; onSelect: (task:
                 {task.title}
               </button>
             </td>
-            <td role="cell" data-label="Status">
+            <td role="cell" data-label="Status" data-label-text={i18nLabel('Status')}>
               <Pill
                 status={task.status}
                 tone={
@@ -52,23 +56,28 @@ export function TaskTable({ items, onSelect }: { items: Task[]; onSelect: (task:
                           : 'neutral'
                 }
               >
-                {task.status}
+                {i18nLabel(task.status)}
               </Pill>
             </td>
-            <td role="cell" data-label="Priority">
+            <td role="cell" data-label="Priority" data-label-text={i18nLabel('Priority')}>
               <span className={`wu-priority wu-priority--${task.priority.toLowerCase()}`}>
                 <i />
-                {task.priority}
+                {i18nLabel(task.priority)}
               </span>
             </td>
-            <td role="cell" data-label="Assignee">
+            <td role="cell" data-label="Assignee" data-label-text={i18nLabel('Assignee')}>
               <span className="wu-person">
                 {task.assigneeId && <Avatar initials={task.initials} preview={false} small />}
                 {task.person}
               </span>
             </td>
-            <td role="cell" data-label="Due date" className="wu-muted">
-              {task.due}
+            <td
+              role="cell"
+              data-label="Due date"
+              data-label-text={i18nLabel('Due date')}
+              className="wu-muted"
+            >
+              {formatTaskDue(task)}
             </td>
           </tr>
         ))}
@@ -84,6 +93,7 @@ export function ActivityList({
   items?: { name: string; action: string; time: string; initials: string; color: string }[];
   compact?: boolean;
 }) {
+  useLanguage();
   return (
     <div className={`wu-activity-list${compact ? ' wu-activity-list--compact' : ''}`}>
       {items.map((item, index) => (

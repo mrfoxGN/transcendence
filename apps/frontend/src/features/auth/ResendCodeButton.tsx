@@ -1,3 +1,4 @@
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -15,9 +16,11 @@ export function ResendCodeButton({
   cooldownSeconds = 60,
   storageKey,
   disabled = false,
-  label = 'Send code',
-  resendLabel = 'Resend code',
+  label = 'authSendCode',
+  resendLabel = 'authResend',
 }: ResendCodeButtonProps) {
+  const { t, message, formatNumber } = useLanguage();
+  const [error, setError] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(() => {
     if (!storageKey) return 0;
     try {
@@ -61,6 +64,7 @@ export function ResendCodeButton({
     if (secondsLeft > 0 || loading || disabled) return;
 
     setLoading(true);
+    setError('');
     try {
       await onResend();
       const expiresAt = Date.now() + cooldownSeconds * 1000;
@@ -72,6 +76,8 @@ export function ResendCodeButton({
           // ignore
         }
       }
+    } catch {
+      setError('authResendFailed');
     } finally {
       setLoading(false);
     }
@@ -81,12 +87,11 @@ export function ResendCodeButton({
 
   return (
     <div className="resend-container">
+      {error && <span role="alert">{message(error)}</span>}
       {isCountingDown ? (
         <span className="resend-countdown" role="timer" aria-live="polite">
           <RefreshCw size={14} className="resend-icon" aria-hidden="true" />
-          <span>
-            Resend code in <strong>{secondsLeft}s</strong>
-          </span>
+          <span>{t('authResendIn', { count: formatNumber(secondsLeft) })}</span>
         </span>
       ) : (
         <button
@@ -100,7 +105,9 @@ export function ResendCodeButton({
             className={`resend-icon ${loading ? 'resend-icon--spinning' : ''}`}
             aria-hidden="true"
           />
-          <span>{loading ? 'Sending…' : secondsLeft === 0 ? resendLabel : label}</span>
+          <span>
+            {loading ? t('authSending') : secondsLeft === 0 ? message(resendLabel) : message(label)}
+          </span>
         </button>
       )}
     </div>

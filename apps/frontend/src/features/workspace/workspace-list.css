@@ -84,6 +84,6 @@
     margin-bottom: 3px;
     color: var(--wu-muted);
     font-size: 12px;
-    content: attr(data-label);
+    content: attr(data-label-text);
   }
 }

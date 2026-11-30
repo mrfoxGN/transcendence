@@ -1,5 +1,9 @@
+import { ToastViewport } from '../../shared/notifications/ToastViewport';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { cacheConfirmedTheme, readCachedTheme } from './theme-cache';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
+import { LanguageSelector } from '../../shared/i18n/LanguageSelector';
 type Theme = 'light' | 'dark' | 'system';
 const key = 'devup.entry-theme';
 const Context = createContext<{ theme: Theme; setTheme: (theme: Theme) => void }>({
@@ -8,6 +12,8 @@ const Context = createContext<{ theme: Theme; setTheme: (theme: Theme) => void }
 });
 function initialTheme(): Theme {
   try {
+    const cached = readCachedTheme(sessionStorage.getItem('devup.access-token'));
+    if (cached) return cached;
     const saved = localStorage.getItem(key);
     return saved === 'light' || saved === 'dark' ? saved : 'system';
   } catch {
@@ -15,6 +21,7 @@ function initialTheme(): Theme {
   }
 }
 export function EntryAppearance({ children }: { children: ReactNode }) {
+  const { language } = useLanguage();
   const [theme, updateTheme] = useState<Theme>(initialTheme);
   const [browserDark, setBrowserDark] = useState(
     () => matchMedia('(prefers-color-scheme: dark)').matches,
@@ -36,8 +43,10 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((profile) => {
-        if (!controller.signal.aborted && ['light', 'dark', 'system'].includes(profile?.theme))
+        if (!controller.signal.aborted && ['light', 'dark', 'system'].includes(profile?.theme)) {
+          cacheConfirmedTheme(token, profile.theme);
           updateTheme(profile.theme);
+        }
       })
       .catch(() => {});
     return () => controller.abort();
@@ -55,37 +64,44 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
     <Context.Provider value={{ theme, setTheme }}>
       <div
         className="entry-experience"
+        lang={language}
+        dir="ltr"
         data-theme={theme === 'system' ? (browserDark ? 'dark' : 'light') : theme}
       >
         {children}
+        <ToastViewport />
       </div>
     </Context.Provider>
   );
 }
 export function EntryThemeControl() {
   const { theme, setTheme } = useContext(Context);
+  const { t } = useLanguage();
   return (
-    <fieldset className="entry-theme-control">
-      <legend className="entry-sr-only">Appearance</legend>
-      {(
-        [
-          { value: 'light', label: 'Light', Icon: Sun },
-          { value: 'dark', label: 'Dark', Icon: Moon },
-          { value: 'system', label: 'System', Icon: Monitor },
-        ] as const
-      ).map(({ value, label, Icon }) => (
-        <label key={value} title={label} data-selected={theme === value}>
-          <input
-            type="radio"
-            name="entry-theme"
-            value={value}
-            checked={theme === value}
-            onChange={() => setTheme(value)}
-          />
-          <Icon size={16} aria-hidden="true" />
-          <span className="entry-sr-only">{label} theme</span>
-        </label>
-      ))}
-    </fieldset>
+    <div className="entry-appearance-controls">
+      <fieldset className="entry-theme-control">
+        <legend className="entry-sr-only">{t('authAppearance')}</legend>
+        {(
+          [
+            { value: 'light', label: t('light'), Icon: Sun },
+            { value: 'dark', label: t('dark'), Icon: Moon },
+            { value: 'system', label: t('authSystem'), Icon: Monitor },
+          ] as const
+        ).map(({ value, label, Icon }) => (
+          <label key={value} title={label} data-selected={theme === value}>
+            <input
+              type="radio"
+              name="entry-theme"
+              value={value}
+              checked={theme === value}
+              onChange={() => setTheme(value)}
+            />
+            <Icon size={16} aria-hidden="true" />
+            <span className="entry-sr-only">{t('authThemeLabel', { theme: label })}</span>
+          </label>
+        ))}
+      </fieldset>
+      <LanguageSelector compact />
+    </div>
   );
 }

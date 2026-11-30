@@ -1,6 +1,11 @@
+import { useFeedbackToast } from '../../shared/notifications/ToastProvider';
+import { formatTaskDue } from './workspace-calendar';
+import { i18nError, i18nLabel, i18nText } from '../../shared/i18n/ui';
+import { Button, Input, Textarea } from '../../shared/ui';
+import { getLocale } from '../../shared/i18n/locale';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
 import { Select } from '../../shared/controls/Select';
-import { Button, Input, Textarea } from '../../shared/ui';
 import { Drawer } from './WorkspaceControls';
 import { finishInputEdit, saveTextOnBlur } from './autosave';
 import { Pill } from './components';
@@ -53,6 +58,7 @@ export function TaskDetails({
   projectSection?: ReactNode;
   readOnly?: boolean;
 }) {
+  useLanguage();
   const path = 'tasks/' + task.id;
   const [watching, setWatching] = useState<boolean>();
   const [watchBusy, setWatchBusy] = useState(false);
@@ -93,6 +99,7 @@ export function TaskDetails({
   const dependencies = useWorkspaceCollection<Dependency>(path + '/dependencies', token);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useFeedbackToast(error);
   const [notice, setNotice] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editingComment, setEditingComment] = useState<string>();
@@ -265,7 +272,7 @@ export function TaskDetails({
         <div className="wu-panel-heading">
           {task.taskKey && <Pill>{task.taskKey}</Pill>}
           <button className="wu-text-button" type="button" onClick={() => void copyTaskLink()}>
-            Copy link
+            {i18nText('Copy link')}{' '}
           </button>
           {watching !== undefined && (
             <button
@@ -274,32 +281,36 @@ export function TaskDetails({
               disabled={watchBusy}
               onClick={() => void toggleWatch()}
             >
-              {watchBusy ? 'Updating…' : watching ? 'Unwatch task' : 'Watch task'}
+              {watchBusy
+                ? i18nText('Updating…')
+                : watching
+                  ? i18nText('Unwatch task')
+                  : i18nText('Watch task')}
             </button>
           )}
           {linkCopied && (
             <span className="wu-muted" role="status">
-              Link copied.
+              {i18nText('Link copied.')}{' '}
             </span>
           )}
         </div>
         {watchError && (
           <p role="alert">
-            {watchError}{' '}
+            {i18nError(watchError)}{' '}
             {watching === undefined && (
               <button
                 className="wu-text-button"
                 type="button"
                 onClick={() => setWatchRetry((value) => value + 1)}
               >
-                Retry
+                {i18nText('Retry')}{' '}
               </button>
             )}
           </p>
         )}
         {linkToCopy && (
           <label className="wu-field-label">
-            Task link
+            {i18nText('Task link')}{' '}
             <Input
               value={linkToCopy}
               readOnly
@@ -310,49 +321,52 @@ export function TaskDetails({
         )}
         {onBack && (
           <button className="wu-text-button" type="button" onClick={onBack}>
-            Back to previous task
+            {i18nText('Back to previous task')}{' '}
           </button>
         )}
         <dl className="wu-task-summary">
           <div>
-            <dt>Column</dt>
+            <dt>{i18nText('Column')}</dt>
             <dd>
               <Pill status={task.status} tone={task.status === 'Done' ? 'mint' : 'neutral'}>
-                {currentColumn?.label ?? task.status}
+                {currentColumn?.label ?? i18nLabel(task.status)}
               </Pill>
-              {task.isBlocked && <Pill tone="red">Blocked</Pill>}
+              {task.isBlocked && <Pill tone="red">{i18nText('Blocked')}</Pill>}
             </dd>
           </div>
           <div>
-            <dt>Assignee</dt>
+            <dt>{i18nText('Assignee')}</dt>
             <dd>{task.person}</dd>
           </div>
           <div>
-            <dt>Priority</dt>
-            <dd>{task.priority === 'None' ? 'No priority' : task.priority}</dd>
+            <dt>{i18nText('Priority')}</dt>
+            <dd>{task.priority === 'None' ? i18nText('No priority') : i18nLabel(task.priority)}</dd>
           </div>
           <div>
-            <dt>Due date</dt>
-            <dd>{task.dueDate ? task.due : 'No due date'}</dd>
+            <dt>{i18nText('Due date')}</dt>
+            <dd>{task.dueDate ? i18nLabel(formatTaskDue(task)) : i18nText('No due date')}</dd>
           </div>
         </dl>
         {projectSection}
-        {error && <p role="alert">{error}</p>}
+        {error && <p>{i18nError(error)}</p>}
         {hasFailedEdits && !busy && (
           <div role="alert">
-            <p>Couldn’t save your changes. {Object.values(failedEdits)[0].message}</p>
+            <p>
+              {i18nText('Couldn’t save your changes.')}{' '}
+              {i18nError(Object.values(failedEdits)[0].message)}
+            </p>
             <button className="wu-text-button" type="button" onClick={retryEdits}>
-              Retry save
+              {i18nText('Retry save')}{' '}
             </button>
           </div>
         )}
         {(busy || (notice && !hasFailedEdits)) && (
-          <p role="status">{busy ? 'Saving changes…' : notice}</p>
+          <p role="status">{busy ? i18nText('Saving changes…') : notice}</p>
         )}
         {editingTask && !readOnly ? (
           <section className="wu-column-form wu-task-editor">
             <div className="wu-panel-heading">
-              <h3>Edit task</h3>
+              <h3>{i18nText('Edit task')}</h3>
               <button
                 className="wu-text-button"
                 type="button"
@@ -363,15 +377,15 @@ export function TaskDetails({
                   setEditingTask(false);
                 }}
               >
-                Done editing
+                {i18nText('Done editing')}{' '}
               </button>
             </div>
             <label className="wu-field-label">
-              Title
+              {i18nText('Title')}{' '}
               <Input
                 name="title"
                 defaultValue={task.title}
-                placeholder="e.g. Fix login form validation"
+                placeholder={i18nText('e.g. Fix login form validation')}
                 required
                 maxLength={200}
                 onBlur={(event) => saveFieldOnBlur(event, 'title', task.title)}
@@ -379,21 +393,21 @@ export function TaskDetails({
               />
             </label>
             <label className="wu-field-label">
-              Description
+              {i18nText('Description')}{' '}
               <Textarea
                 name="description"
                 defaultValue={task.description}
-                placeholder="Describe what needs to change and why"
+                placeholder={i18nText('Describe what needs to change and why')}
                 rows={3}
                 onBlur={(event) => saveFieldOnBlur(event, 'description', task.description, true)}
               />
             </label>
             <label className="wu-field-label">
-              Acceptance criteria
+              {i18nText('Acceptance criteria')}{' '}
               <Textarea
                 name="criteria"
                 defaultValue={task.acceptanceCriteria ?? ''}
-                placeholder="e.g. Invalid passwords show a helpful error"
+                placeholder={i18nText('e.g. Invalid passwords show a helpful error')}
                 rows={3}
                 onBlur={(event) =>
                   saveFieldOnBlur(event, 'acceptanceCriteria', task.acceptanceCriteria ?? '', true)
@@ -401,13 +415,13 @@ export function TaskDetails({
               />
             </label>
             <label className="wu-field-label">
-              Priority
+              {i18nText('Priority')}{' '}
               <Select
                 name="priority"
                 defaultValue={task.priority === 'None' ? '' : task.priority.toUpperCase()}
                 onChange={(event) => save('priority', event.currentTarget.value || null)}
               >
-                <option value="">No priority</option>
+                <option value="">{i18nText('No priority')}</option>
                 {Object.entries(taskPriorities).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
@@ -416,7 +430,7 @@ export function TaskDetails({
               </Select>
             </label>
             <label className="wu-field-label">
-              Due date
+              {i18nText('Due date')}{' '}
               <Input
                 type="date"
                 name="dueDate"
@@ -433,29 +447,29 @@ export function TaskDetails({
         ) : (
           <section className="wu-drawer-section">
             <div className="wu-panel-heading">
-              <h3>Description</h3>
+              <h3>{i18nText('Description')}</h3>
               {!readOnly && (
                 <button
                   className="wu-text-button"
                   type="button"
                   onClick={() => setEditingTask(true)}
                 >
-                  Edit task
+                  {i18nText('Edit task')}{' '}
                 </button>
               )}
             </div>
-            <p className="wu-task-copy">{task.description || 'No description yet.'}</p>
-            <h3>Acceptance criteria</h3>
+            <p className="wu-task-copy">{task.description || i18nText('No description yet.')}</p>
+            <h3>{i18nText('Acceptance criteria')}</h3>
             <p className="wu-task-copy">
-              {task.acceptanceCriteria || 'No acceptance criteria yet.'}
+              {task.acceptanceCriteria || i18nText('No acceptance criteria yet.')}
             </p>
           </section>
         )}
         {!readOnly && !!destinations.length && (
           <section className="wu-drawer-section">
-            <h3>Move task</h3>
+            <h3>{i18nText('Move task')}</h3>
             <label className="wu-field-label">
-              Destination
+              {i18nText('Destination')}{' '}
               <Select
                 name="column"
                 value=""
@@ -466,11 +480,11 @@ export function TaskDetails({
                 }}
               >
                 <option value="" disabled>
-                  Choose a column
+                  {i18nText('Choose a column')}{' '}
                 </option>
                 {destinations.map((column) => (
                   <option key={column.id} value={column.id}>
-                    {column.label}
+                    {i18nLabel(column.label)}
                   </option>
                 ))}
               </Select>
@@ -478,7 +492,7 @@ export function TaskDetails({
           </section>
         )}
         <section className="wu-drawer-section">
-          <h3>Assignee</h3>
+          <h3>{i18nText('Assignee')}</h3>
           {readOnly ? (
             <p>
               {members.find((member) => member.userId === task.assigneeId)?.username ??
@@ -486,7 +500,7 @@ export function TaskDetails({
             </p>
           ) : (
             <label className="wu-field-label">
-              Choose a member
+              {i18nText('Choose a member')}{' '}
               <Select
                 name="member"
                 value={assigneeDraft ?? task.assigneeId ?? ''}
@@ -495,10 +509,10 @@ export function TaskDetails({
                   void updateAssignee(event.currentTarget.value);
                 }}
               >
-                <option value="">Unassigned</option>
+                <option value="">{i18nText('Unassigned')}</option>
                 {task.assigneeId &&
                   !members.some((member) => member.userId === task.assigneeId) && (
-                    <option value={task.assigneeId}>Former member</option>
+                    <option value={task.assigneeId}>{i18nText('Former member')}</option>
                   )}
                 {members.map((member) => (
                   <option key={member.userId} value={member.userId}>
@@ -510,9 +524,11 @@ export function TaskDetails({
           )}
         </section>
         <section className="wu-drawer-section">
-          <h3>Blocker</h3>
+          <h3>{i18nText('Blocker')}</h3>
           {readOnly ? (
-            <p>{task.isBlocked ? task.blockedReason || 'Blocked' : 'No blocker'}</p>
+            <p>
+              {task.isBlocked ? task.blockedReason || i18nText('Blocked') : i18nText('No blocker')}
+            </p>
           ) : task.isBlocked ? (
             <>
               <p>{task.blockedReason}</p>
@@ -521,15 +537,15 @@ export function TaskDetails({
                 disabled={busy}
                 onClick={() => void mutate('/block', 'DELETE')}
               >
-                Unblock task
+                {i18nText('Unblock task')}{' '}
               </button>
             </>
           ) : (
             <label className="wu-field-label">
-              Reason
+              {i18nText('Reason')}{' '}
               <Input
                 name="reason"
-                placeholder="e.g. Waiting for API access"
+                placeholder={i18nText('e.g. Waiting for API access')}
                 onBlur={(event) =>
                   saveTextOnBlur(event, '', (reason) => void mutate('/block', 'POST', { reason }))
                 }
@@ -539,16 +555,16 @@ export function TaskDetails({
           )}
         </section>
         <section className="wu-drawer-section">
-          <h3>Dependencies</h3>
+          <h3>{i18nText('Dependencies')}</h3>
           {dependencies.error ? (
             <p role="alert">
-              Could not load dependencies.{' '}
+              {i18nText('Could not load dependencies.')}{' '}
               <button type="button" onClick={dependencies.retry}>
-                Retry
+                {i18nText('Retry')}{' '}
               </button>
             </p>
           ) : !dependencies.items ? (
-            <p role="status">Loading dependencies…</p>
+            <p role="status">{i18nText('Loading dependencies…')}</p>
           ) : (
             dependencies.items.map((item) => {
               const related = tasks.find((candidate) => candidate.id === item.dependsOnTaskId);
@@ -573,7 +589,7 @@ export function TaskDetails({
                         disabled={busy}
                         onClick={() => void mutate('/dependencies/' + item.id, 'DELETE')}
                       >
-                        Remove
+                        {i18nText('Remove')}{' '}
                       </button>
                     </>
                   )}
@@ -583,7 +599,7 @@ export function TaskDetails({
           )}
           {!readOnly && (
             <label className="wu-field-label">
-              Depends on
+              {i18nText('Depends on')}{' '}
               <Select
                 name="dependency"
                 value=""
@@ -595,7 +611,7 @@ export function TaskDetails({
                 }
               >
                 <option value="" disabled>
-                  Select a task that must finish first
+                  {i18nText('Select a task that must finish first')}{' '}
                 </option>
                 {tasks
                   .filter(
@@ -605,7 +621,7 @@ export function TaskDetails({
                   )
                   .map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.title}
+                      {i18nLabel(item.title)}
                     </option>
                   ))}
               </Select>
@@ -614,7 +630,7 @@ export function TaskDetails({
         </section>
         {!!files.length && (
           <section className="wu-drawer-section">
-            <h3>Related files</h3>
+            <h3>{i18nText('Related files')}</h3>
             <ul className="wu-document-list">
               {files.map((file) => (
                 <li key={file.id}>
@@ -627,31 +643,31 @@ export function TaskDetails({
           </section>
         )}
         <section className="wu-drawer-section">
-          <h3>Comments</h3>
+          <h3>{i18nText('Comments')}</h3>
           {comments.error ? (
             <p role="alert">
-              Could not load comments.{' '}
+              {i18nText('Could not load comments.')}{' '}
               <button type="button" onClick={comments.retry}>
-                Retry
+                {i18nText('Retry')}{' '}
               </button>
             </p>
           ) : !comments.items ? (
-            <p role="status">Loading comments…</p>
+            <p role="status">{i18nText('Loading comments…')}</p>
           ) : (
             comments.items.map((comment) => (
               <div key={comment.id}>
                 <strong>
                   {members.find((member) => member.userId === comment.authorId)?.username ??
-                    'Former member'}
+                    i18nText('Former member')}
                 </strong>
                 {!readOnly && editingComment === comment.id ? (
                   <label className="wu-field-label">
-                    Edit comment
+                    {i18nText('Edit comment')}{' '}
                     <Textarea
                       autoFocus
                       name="content"
                       defaultValue={comment.content}
-                      placeholder="Update your comment"
+                      placeholder={i18nText('Update your comment')}
                       required
                       onBlur={(event) => {
                         const value = event.currentTarget.value.trim();
@@ -668,7 +684,7 @@ export function TaskDetails({
                   <p>{comment.content}</p>
                 )}
                 <time dateTime={comment.createdAt}>
-                  {new Date(comment.createdAt).toLocaleString()}
+                  {new Date(comment.createdAt).toLocaleString(getLocale())}
                 </time>
                 {!readOnly && profileId === comment.authorId && editingComment !== comment.id && (
                   <>
@@ -678,7 +694,7 @@ export function TaskDetails({
                       disabled={busy}
                       onClick={() => setEditingComment(comment.id)}
                     >
-                      Edit comment
+                      {i18nText('Edit comment')}{' '}
                     </button>
                     <button
                       className="wu-text-button"
@@ -686,7 +702,7 @@ export function TaskDetails({
                       disabled={busy}
                       onClick={() => void mutate('/comments/' + comment.id, 'DELETE')}
                     >
-                      Delete comment
+                      {i18nText('Delete comment')}{' '}
                     </button>
                   </>
                 )}
@@ -707,23 +723,31 @@ export function TaskDetails({
               }}
             >
               <label className="wu-field-label">
-                Add a comment
-                <Textarea name="content" rows={2} placeholder="Share an update" required />
+                {i18nText('Add a comment')}{' '}
+                <Textarea
+                  name="content"
+                  rows={2}
+                  placeholder={i18nText('Share an update')}
+                  required
+                />
               </label>
               <button className="wu-button wu-button--secondary" disabled={busy}>
-                Post comment
+                {i18nText('Post comment')}{' '}
               </button>
             </form>
           )}
         </section>
         {!readOnly &&
           (confirmDelete ? (
-            <section className="wu-drawer-section" aria-label="Confirm deletion">
-              <h3>Delete “{task.title}”?</h3>
-              <p>This removes the task from the workspace board and backlog.</p>
+            <section className="wu-drawer-section" aria-label={i18nText('Confirm deletion')}>
+              <h3>
+                {i18nText('Delete “')}
+                {task.title}”?
+              </h3>
+              <p>{i18nText('This removes the task from the workspace board and backlog.')}</p>
               <div className="wu-modal-actions">
                 <Button variant="secondary" type="button" onClick={() => setConfirmDelete(false)}>
-                  Cancel
+                  {i18nText('Cancel')}{' '}
                 </Button>
                 <Button
                   variant="primary"
@@ -733,13 +757,13 @@ export function TaskDetails({
                     if (await mutate('', 'DELETE')) onClose();
                   }}
                 >
-                  Confirm task deletion
+                  {i18nText('Confirm task deletion')}{' '}
                 </Button>
               </div>
             </section>
           ) : (
             <button className="wu-text-button" type="button" onClick={() => setConfirmDelete(true)}>
-              Delete task
+              {i18nText('Delete task')}{' '}
             </button>
           ))}
       </div>

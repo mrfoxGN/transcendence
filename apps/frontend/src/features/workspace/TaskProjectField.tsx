@@ -1,3 +1,5 @@
+import { i18nError, i18nText } from '../../shared/i18n/ui';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { useRef, useState } from 'react';
 import { Select } from '../../shared/controls/Select';
 import { linkProjectTask, type Project } from './workspace-projects';
@@ -21,6 +23,7 @@ export function TaskProjectField({
   readOnly: boolean;
   openProject: (id: string) => void;
 }) {
+  useLanguage();
   const project = projects?.find((item) => item.tasks.some((task) => task.id === taskId));
   const milestoneId = project?.tasks.find((task) => task.id === taskId)?.milestoneId ?? null;
   const [busy, setBusy] = useState(false);
@@ -45,27 +48,27 @@ export function TaskProjectField({
 
   return (
     <section className="wu-drawer-section">
-      <h3>Project</h3>
+      <h3>{i18nText('Project')}</h3>
       {error ? (
         <p role="alert">
-          Could not load projects.{' '}
+          {i18nText('Could not load projects.')}{' '}
           <button className="wu-text-button" type="button" onClick={retry}>
-            Try again
+            {i18nText('Try again')}{' '}
           </button>
         </p>
       ) : !projects ? (
-        <p role="status">Loading projects…</p>
+        <p role="status">{i18nText('Loading projects…')}</p>
       ) : (
         <>
           {!readOnly && !!projects.length && (
             <label className="wu-field-label">
-              Linked project
+              {i18nText('Linked project')}{' '}
               <Select
                 value={project?.id ?? ''}
                 disabled={busy}
                 onChange={(event) => void save(event.target.value || null)}
               >
-                <option value="">No project</option>
+                <option value="">{i18nText('No project')}</option>
                 {projects.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}
@@ -75,19 +78,19 @@ export function TaskProjectField({
             </label>
           )}
           {!project && (readOnly || !projects.length) && (
-            <p className="wu-muted">No linked project.</p>
+            <p className="wu-muted">{i18nText('No linked project.')}</p>
           )}
           {project && (
             <>
               {!readOnly && !!project.milestones.length && (
                 <label className="wu-field-label">
-                  Milestone
+                  {i18nText('Milestone')}{' '}
                   <Select
                     value={milestoneId ?? ''}
                     disabled={busy}
                     onChange={(event) => void save(project.id, event.target.value || null)}
                   >
-                    <option value="">No milestone</option>
+                    <option value="">{i18nText('No milestone')}</option>
                     {project.milestones.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}
@@ -104,13 +107,13 @@ export function TaskProjectField({
                 type="button"
                 onClick={() => openProject(project.id)}
               >
-                Open {project.name}
+                {i18nText('Open')} {project.name}
               </button>
             </>
           )}
         </>
       )}
-      {saveError && <p role="alert">{saveError}</p>}
+      {saveError && <p role="alert">{i18nError(saveError)}</p>}
     </section>
   );
 }

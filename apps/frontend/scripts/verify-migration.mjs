@@ -1,17 +1,24 @@
+import { verifyNotifications } from './notification-checks.mjs';
+import { verifyAssistiveTechnology } from './a11y/assistive.mjs';
+import { verifyDisplayModes } from './a11y/display-modes.mjs';
+import { verifyVisualAccess } from './a11y/visual.mjs';
+import { scanAccessibility, finishAccessibility } from './a11y/scan.mjs';
 import { pickOption } from './select-control.mjs';
 import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import ts from 'typescript';
 // Test-only HTTP fixtures model this branch's API; production imports none of them.
 const browser = await chromium.launch({
   headless: true,
   executablePath: process.env.CHROMIUM_PATH || chromium.executablePath(),
   args: ['--no-sandbox'],
 });
-const page = await browser.newPage({
+const auditContext = await browser.newContext({
   viewport: { width: 1440, height: 950 },
   ignoreHTTPSErrors: process.env.DEVUP_ALLOW_SELF_SIGNED === '1',
 });
+const page = await auditContext.newPage();
 const wid = '11111111-1111-4111-8111-111111111111',
   uid = '22222222-2222-4222-8222-222222222222';
 const stamp = '2026-11-22T12:00:00Z';
@@ -37,6 +44,49 @@ const members = [
   { userId: uid, username: 'Alex Morgan', isOwner: true, avatarUrl: null, joinedAt: stamp },
   { userId: 'u2', username: 'Sarah Kim', isOwner: false, avatarUrl: null, joinedAt: stamp },
 ];
+const friendPeople = {
+  add: { id: '44444444-4444-4444-8444-444444444444', username: 'Maya Chen', avatarUrl: null },
+  incoming: { id: '33333333-3333-4333-8333-333333333333', username: 'Noah Reed', avatarUrl: null },
+  decline: { id: '77777777-7777-4777-8777-777777777777', username: 'Iris Lee', avatarUrl: null },
+  sent: { id: '66666666-6666-4666-8666-666666666666', username: 'Sam Patel', avatarUrl: null },
+  outside: { id: '55555555-5555-4555-8555-555555555555', username: 'Settings', avatarUrl: null },
+  remove: { id: '88888888-8888-4888-8888-888888888888', username: 'Riley Jones', avatarUrl: null },
+};
+let friendRows = [],
+  friendConversations = [],
+  friendshipFailure = '';
+let friendshipReads = 0,
+  friendshipMutationDelay = 0,
+  friendshipRenewal = 0;
+function resetFriendships() {
+  friendRows = [
+    ['outside', 'ACCEPTED', uid],
+    ['remove', 'ACCEPTED', uid],
+    ['incoming', 'PENDING', friendPeople.incoming.id],
+    ['decline', 'PENDING', friendPeople.decline.id],
+    ['sent', 'PENDING', uid],
+  ].map(([key, status, requestedById], index) => ({
+    id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(index).padStart(12, '0')}`,
+    otherUser: friendPeople[key],
+    status,
+    requestedById,
+    requestedAt: stamp,
+    respondedAt: status === 'ACCEPTED' ? stamp : null,
+  }));
+  friendConversations = [];
+}
+if (process.env.FRIENDSHIPS_ONLY || process.env.A11Y_ONLY) {
+  members.push(
+    ...['add', 'incoming', 'decline'].map((key) => ({
+      userId: friendPeople[key].id,
+      username: friendPeople[key].username,
+      isOwner: false,
+      avatarUrl: null,
+      joinedAt: stamp,
+    })),
+  );
+  resetFriendships();
+}
 const statuses = ['BACKLOG', 'TODO', 'READY', 'IN_PROGRESS', 'REVIEW', 'DONE', 'CANCELLED'];
 const tasks = statuses.slice(0, 6).map((status, i) => ({
   id: 't' + i,
@@ -150,15 +200,83 @@ const chatMessages = Array.from({ length: 18 }, (_, i) => ({
 let reportFixtureMode = 'populated',
   activityFixtureMode = 'populated';
 const activityRequests = [];
+const notificationSeed = () =>
+  Array.from({ length: 25 }, (_, i) => ({
+    id: 'notification-' + i,
+    message:
+      i === 2
+        ? 'You were invited to Studio North'
+        : i === 3
+          ? 'A workspace invitation is no longer available'
+          : i === 4
+            ? 'A long task title ' + 'with useful context and readable wrapping '.repeat(7)
+            : [
+                'You were assigned to Release planning',
+                'New comment on Dashboard refinements',
+                'Status changed on Workspace onboarding',
+              ][i % 3],
+    createdAt: new Date(Date.now() - i * 3600000 - 120000).toISOString(),
+    readAt: i % 3 === 0 ? stamp : null,
+    type:
+      i === 2 || i === 3
+        ? 'WORKSPACE_INVITATION'
+        : ['TASK_ASSIGNED', 'WATCHED_TASK_COMMENT', 'WATCHED_TASK_STATUS'][i % 3],
+    workspaceId: wid,
+    relatedResourceType: i === 2 || i === 3 ? 'workspace' : 'task',
+    relatedResourceId: i === 2 ? 'invitation-2' : i === 3 ? 'invitation-3' : 't1',
+    invitationStatus: i === 2 ? 'PENDING' : i === 3 ? 'EXPIRED' : undefined,
+  }));
+let notificationItems = notificationSeed(),
+  notificationFailure = false;
+let notificationPreferences = { assignments: true, comments: true, status: true };
+const notificationCategories = {
+  assignments: ['TASK_ASSIGNED'],
+  comments: ['WATCHED_TASK_COMMENT'],
+  status: ['WATCHED_TASK_STATUS'],
+  invitations: ['WORKSPACE_INVITATION'],
+  messages: ['DIRECT_MESSAGE'],
+};
+const invitationSeed = [
+  {
+    id: '33333333-3333-4333-8333-333333333331',
+    invitedEmail: null,
+    expiresAt: null,
+    status: 'ACCEPTED',
+  },
+  {
+    id: '33333333-3333-4333-8333-333333333332',
+    invitedEmail: 'a.long.recipient.address.for.layout.testing@example.test',
+    expiresAt: '2026-12-10T12:00:00Z',
+    status: 'PENDING',
+  },
+  {
+    id: '33333333-3333-4333-8333-333333333333',
+    invitedEmail: 'expired@example.test',
+    expiresAt: '2026-11-20T12:00:00Z',
+    status: 'EXPIRED',
+  },
+  {
+    id: '33333333-3333-4333-8333-333333333334',
+    invitedEmail: 'declined@example.test',
+    expiresAt: null,
+    status: 'REJECTED',
+  },
+];
+let teamInvitationItems = [];
 const errors = [],
   unknown = [],
   writes = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.addInitScript(() => sessionStorage.setItem('devup.access-token', 'test-contract-token'));
+await page.addInitScript(
+  (token) => sessionStorage.setItem('devup.access-token', token),
+  process.env.THEME_STARTUP_ONLY === '1'
+    ? 'e30.' + Buffer.from(JSON.stringify({ sub: uid })).toString('base64url') + '.fixture'
+    : 'test-contract-token',
+);
 const socketEvents = [];
 let joinedWorkspace = false;
 await page.route('**/socket.io/**', async (route) => {
-  if (!process.env.TOAST_ONLY)
+  if (!process.env.TOAST_ONLY && !process.env.UNIFIED_NOTIFICATIONS_ONLY)
     return route.fulfill({
       body:
         route.request().method() === 'POST'
@@ -207,6 +325,116 @@ const apiFixture = async (route) => {
   const json = (value) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(value) });
   if (method !== 'GET') writes.push({ path, method, body });
+  if (
+    !process.env.FRIENDSHIPS_ONLY &&
+    !process.env.A11Y_ONLY &&
+    path === 'friendships/requests' &&
+    method === 'GET'
+  )
+    return json([]);
+  if ((process.env.FRIENDSHIPS_ONLY || process.env.A11Y_ONLY) && path.startsWith('friendships')) {
+    assert.equal(request.headers().authorization, 'Bearer test-contract-token');
+    const fail = (status) =>
+      route.fulfill({
+        status,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Relationship changed' }),
+      });
+    if (method === 'GET') {
+      if (path === 'friendships/requests') friendshipReads++;
+      if (friendshipFailure === 'rate')
+        return route.fulfill({
+          status: 429,
+          headers: { 'Retry-After': '90' },
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Too many requests' }),
+        });
+      if (friendshipFailure === 'load') return fail(503);
+      assert.ok(path === 'friendships' || path === 'friendships/requests');
+      return json(
+        friendRows.filter(
+          (row) => row.status === (path === 'friendships' ? 'ACCEPTED' : 'PENDING'),
+        ),
+      );
+    }
+    assert.deepEqual(body, {});
+    if (friendshipMutationDelay)
+      await new Promise((resolve) => setTimeout(resolve, friendshipMutationDelay));
+    if (friendshipFailure === 'server') {
+      friendshipFailure = '';
+      return fail(500);
+    }
+    if (friendshipFailure === 'conflict') {
+      friendshipFailure = '';
+      return fail(409);
+    }
+    const parts = path.split('/');
+    if (method === 'POST' && parts[1] === 'requests' && parts.length === 3) {
+      const user = Object.values(friendPeople).find((person) => person.id === parts[2]);
+      assert.ok(user, 'Friend requests use an existing user UUID');
+      if (
+        friendRows.some(
+          (row) => row.otherUser.id === user.id && ['ACCEPTED', 'PENDING'].includes(row.status),
+        )
+      )
+        return fail(409);
+      const row = {
+        id: 'bbbbbbbb-bbbb-4bbb-8bbb-000000000000',
+        otherUser: user,
+        requestedById: uid,
+        status: 'PENDING',
+        requestedAt: stamp,
+        respondedAt: null,
+      };
+      friendRows.push(row);
+      return json(row);
+    }
+    if (parts[1] === 'requests') {
+      const row = friendRows.find((row) => row.id === parts[2]);
+      assert.ok(row);
+      if (row.status !== 'PENDING') return fail(409);
+      if (method === 'DELETE') {
+        assert.equal(row.requestedById, uid);
+        row.status = 'CANCELLED';
+        return route.fulfill({ status: 204 });
+      }
+      assert.equal(method, 'POST');
+      assert.notEqual(row.requestedById, uid);
+      assert.ok(['accept', 'reject'].includes(parts[3]));
+      row.status = parts[3] === 'accept' ? 'ACCEPTED' : 'REJECTED';
+      row.respondedAt = stamp;
+      return json(row);
+    }
+    assert.equal(method, 'DELETE');
+    assert.equal(parts.length, 2);
+    const before = friendRows.length;
+    friendRows = friendRows.filter(
+      (row) => !(row.otherUser.id === parts[1] && row.status === 'ACCEPTED'),
+    );
+    assert.equal(friendRows.length, before - 1);
+    return route.fulfill({ status: 204 });
+  }
+  if (
+    (process.env.FRIENDSHIPS_ONLY || process.env.A11Y_ONLY) &&
+    path.startsWith('direct-conversations')
+  ) {
+    if (path === 'direct-conversations') return json(friendConversations);
+    if (path.endsWith('/unread-count')) return json({ count: 0 });
+    if (method === 'POST') {
+      assert.equal(path, 'direct-conversations/' + friendPeople.outside.id);
+      const item = {
+        id: 'cccccccc-cccc-4ccc-8ccc-000000000000',
+        otherUserId: friendPeople.outside.id,
+        otherUsername: friendPeople.outside.username,
+        lastMessageAt: null,
+        unreadCount: 0,
+      };
+      friendConversations = [item];
+      return json(item);
+    }
+    if (path.endsWith('/read')) return json({});
+    if (path.includes('/messages')) return json([]);
+  }
   if (path === 'auth/profile') return json(profile);
   if (path === 'workspaces') return json([workspace]);
   if (path === `workspaces/${wid}`) {
@@ -428,8 +656,82 @@ const apiFixture = async (route) => {
         ? activity
         : { items: activity, total: activity.length, page: 1, limit: 20 },
     );
+  if (process.env.NOTIFICATIONS_ONLY === '1' && path.startsWith('notifications')) {
+    if (path === 'notifications/unread-count')
+      return json({ count: notificationItems.filter((item) => !item.readAt).length });
+    if (path === 'notifications/preferences') {
+      if (method === 'PATCH') {
+        assert.deepEqual(Object.keys(body).sort(), ['category', 'enabled']);
+        assert.ok(body.category in notificationPreferences);
+        notificationPreferences[body.category] = body.enabled;
+      }
+      return json(notificationPreferences);
+    }
+    if (path === 'notifications/read-all' && method === 'PATCH') {
+      notificationItems.forEach((item) => (item.readAt = stamp));
+      return json({ updated: notificationItems.length });
+    }
+    const mark = /^notifications\/([^/]+)\/read$/.exec(path);
+    if (mark && method === 'PATCH') {
+      const item = notificationItems.find((item) => item.id === mark[1]);
+      assert.ok(item);
+      item.readAt = stamp;
+      return json(item);
+    }
+    assert.equal(path, 'notifications');
+    assert.equal(method, 'GET');
+    if (notificationFailure) {
+      notificationFailure = false;
+      return route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Unavailable' }),
+      });
+    }
+    assert.equal(url.searchParams.get('limit'), '20');
+    const pageNumber = Number(url.searchParams.get('page') ?? 1);
+    assert.ok(pageNumber >= 1);
+    assert.ok(['true', 'false'].includes(url.searchParams.get('unreadOnly')));
+    const category = url.searchParams.get('category');
+    if (category)
+      assert.ok(
+        category in notificationCategories,
+        'Only supported notification categories are sent',
+      );
+    const items = notificationItems.filter(
+      (item) =>
+        (url.searchParams.get('unreadOnly') !== 'true' || !item.readAt) &&
+        (!category || notificationCategories[category].includes(item.type)),
+    );
+    return json(items.slice((pageNumber - 1) * 20, pageNumber * 20));
+  }
+  if (
+    process.env.NOTIFICATIONS_ONLY === '1' &&
+    path.includes('/invitations/') &&
+    method === 'PATCH'
+  ) {
+    const match = /^workspaces\/([^/]+)\/invitations\/([^/]+)\/(accept|reject)$/.exec(path);
+    assert.ok(match);
+    assert.equal(match[1], wid);
+    const item = notificationItems.find((item) => item.relatedResourceId === match[2]);
+    assert.ok(item);
+    item.invitationStatus = match[3] === 'accept' ? 'ACCEPTED' : 'REJECTED';
+    return json({});
+  }
   if (path.endsWith('/unread-count')) return json({ count: 0 });
   if (path.startsWith('notifications')) return json([]);
+  if (process.env.SEPARATORS_ONLY === '1') {
+    if (path.endsWith('/invitations') && method === 'GET') return json(teamInvitationItems);
+    const cancellation = /^workspaces\/([^/]+)\/invitations\/([^/]+)\/cancel$/.exec(path);
+    if (cancellation) {
+      assert.equal(method, 'PATCH');
+      assert.equal(cancellation[1], wid);
+      const invitation = teamInvitationItems.find((item) => item.id === cancellation[2]);
+      assert.ok(invitation);
+      invitation.status = 'CANCELLED';
+      return json({});
+    }
+  }
   if (path.endsWith('/invitations')) return json([]);
   if (path === 'direct-conversations')
     return json(
@@ -523,9 +825,15 @@ const apiFixture = async (route) => {
       files.push(uploaded);
       return json(uploaded);
     }
-    if (method === 'PATCH') {
-      files = files.map((f) => (f.id === id ? { ...f, ...body } : f));
-      return json(files.find((f) => f.id === id));
+    if (method === 'PATCH')
+      return route.fulfill({
+        status: 404,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'File renaming is not exposed by the current API' }),
+      });
+    if (method === 'DELETE') {
+      files = files.filter((file) => file.id !== id);
+      return route.fulfill({ status: 204 });
     }
     if (id) return json(files.find((f) => f.id === id));
     const unsupported = [...url.searchParams.keys()].filter(
@@ -606,6 +914,547 @@ const root =
   (process.env.DEVUP_APP_URL || 'http://localhost:5182') + '/workspaces/' + wid + '?page=';
 await fs.mkdir('/tmp/devup-migration-artifacts', { recursive: true });
 try {
+  if (process.env.SEPARATORS_ONLY === '1') {
+    async function verifyTables() {
+      const tables = page.locator('.workspace-app table');
+      for (const table of await tables.all()) {
+        if (!(await table.isVisible())) continue;
+        const rows = await table.locator('tbody > tr').evaluateAll((rows) =>
+          rows.map((row) => ({
+            display: getComputedStyle(row).display,
+            top: getComputedStyle(row).borderTopWidth,
+            bottom: getComputedStyle(row).borderBottomWidth,
+            cells: [...row.children].map((cell) => ({
+              top: getComputedStyle(cell).borderTopWidth,
+              bottom: getComputedStyle(cell).borderBottomWidth,
+            })),
+          })),
+        );
+        assert.ok(rows.length > 0, 'Populated table fixture');
+        rows.forEach((row, index) => {
+          assert.equal(row.bottom, '0px', 'No trailing row border');
+          assert.ok(
+            row.cells.every((cell) => cell.bottom === '0px'),
+            'No trailing cell borders',
+          );
+          if (row.display === 'grid' || row.display === 'block') {
+            assert.equal(
+              row.top,
+              index === 0 ? '0px' : '1px',
+              'Stacked rows separate only from their previous sibling',
+            );
+            assert.ok(
+              row.cells.every((cell) => cell.top === '0px'),
+              'No dividers between fields inside a stacked row',
+            );
+          } else {
+            assert.equal(row.top, '0px');
+            assert.ok(
+              row.cells.every((cell) => cell.top === (index === 0 ? '0px' : '1px')),
+              'Native cells separate body rows exactly once',
+            );
+          }
+        });
+      }
+    }
+    async function verifyList(selector) {
+      const edges = await page.locator(selector).evaluateAll((items) =>
+        items.map((item) => ({
+          top: getComputedStyle(item).borderTopWidth,
+          bottom: getComputedStyle(item).borderBottomWidth,
+        })),
+      );
+      assert.ok(edges.length > 0, selector + ' has records');
+      edges.forEach((edge, index) => {
+        assert.equal(edge.top, index === 0 ? '0px' : '1px', selector + ' only between records');
+        assert.equal(edge.bottom, '0px', selector + ' has no trailing rule');
+      });
+    }
+    for (const theme of ['light', 'dark'])
+      for (const width of [1440, 390, 320]) {
+        profile.theme = theme;
+        await page.setViewportSize({ width, height: 950 });
+        teamInvitationItems = [{ ...invitationSeed[0] }];
+        await page.goto(root + 'team');
+        await page.locator('.wu-invitation-list li').waitFor();
+        await verifyList('.wu-invitation-list > li');
+        await verifyTables();
+        assert.equal(await page.getByText('DevUP user', { exact: true }).count(), 0);
+        assert.equal(
+          await page
+            .locator('.wu-invitation-list')
+            .getByText('Workspace invitation', { exact: true })
+            .count(),
+          1,
+        );
+        assert.equal(
+          await page.locator('.wu-invitation-list .wu-invitation-actions button').count(),
+          0,
+        );
+        await page.screenshot({
+          path: `/tmp/devup-migration-artifacts/invitation-single-${theme}-${width}.png`,
+        });
+        teamInvitationItems = invitationSeed.map((item) => ({ ...item }));
+        await page.reload();
+        await page.waitForFunction(
+          () => document.querySelectorAll('.wu-invitation-list > li').length === 4,
+        );
+        await verifyList('.wu-invitation-list > li');
+        assert.equal(
+          await page.locator('.wu-invitation-actions > button').count(),
+          2,
+          'Only supported pending/expired actions are available',
+        );
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+          false,
+          'Long invitation identity does not overflow',
+        );
+        await page.screenshot({
+          path: `/tmp/devup-migration-artifacts/invitation-list-${theme}-${width}.png`,
+        });
+        await page.getByRole('searchbox', { name: 'Search members', exact: true }).fill('Sarah');
+        await verifyTables();
+        assert.equal(await page.locator('.wu-team-table tbody tr').count(), 1);
+        for (const name of ['files', 'backlog']) {
+          await page.goto(root + name);
+          await page.locator('table tbody tr').first().waitFor();
+          await verifyTables();
+        }
+        await page.goto(root + 'github');
+        await page.getByRole('tab', { name: 'Branches', exact: true }).click();
+        await page.locator('.wu-gbranches__table tbody tr').first().waitFor();
+        await verifyTables();
+        await page.goto(root + 'analytics');
+        await page.getByRole('button', { name: 'Data table', exact: true }).click();
+        await page.locator('.wu-analytics-table tbody tr').first().waitFor();
+        await verifyTables();
+        await page.goto(root + 'home');
+        await page.locator('.wu-home-task').first().waitFor();
+        await verifyList('.wu-home-task-list > .wu-home-task');
+        await page.goto(root + 'projects');
+        await page.locator('.wu-project-card').first().click();
+        await page.locator('.wu-project-task-list li').first().waitFor();
+        await verifyList('.wu-project-task-list > li');
+        assert.equal(
+          await page
+            .locator('.wu-project-task')
+            .last()
+            .evaluate((e) => getComputedStyle(e).borderBottomWidth),
+          '0px',
+        );
+      }
+    await page.setViewportSize({ width: 1440, height: 950 });
+    await page.goto(root + 'team');
+    const pending = page
+      .locator('.wu-invitation-list li')
+      .filter({ hasText: invitationSeed[1].invitedEmail });
+    await pending.getByRole('button', { name: /Invitation actions/ }).click();
+    await page.getByRole('button', { name: 'Revoke invitation', exact: true }).click();
+    const dialog = page.getByRole('alertdialog', { name: 'Revoke this invitation?' });
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.equal(
+      teamInvitationItems[1].status,
+      'PENDING',
+      'Cancelling confirmation performs no write',
+    );
+    await pending.getByRole('button', { name: /Invitation actions/ }).click();
+    await page.getByRole('button', { name: 'Revoke invitation', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Revoke invitation', exact: true }).click();
+    await pending.getByText('Revoked', { exact: true }).waitFor();
+    await verifyList('.wu-invitation-list > li');
+    workspace.archivedAt = stamp;
+    await page.reload();
+    await page.locator('.wu-invitation-list li').first().waitFor();
+    assert.equal(
+      await page.locator('.wu-invitation-actions > button').count(),
+      0,
+      'Archived workspace exposes no invitation mutations',
+    );
+    workspace.archivedAt = null;
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Separators passed: single/multiple invitation rows, native/stacked Team, Files, Backlog, GitHub and Analytics tables, Home/project lists, long identities, both themes at three widths, revoke confirmation and archived read-only actions.',
+    );
+    process.exit(0);
+  }
+  if (process.env.NOTIFICATIONS_ONLY === '1') {
+    for (const theme of ['light', 'dark'])
+      for (const width of [1440, 390, 320]) {
+        notificationItems = notificationSeed();
+        notificationPreferences = { assignments: true, comments: true, status: true };
+        profile.theme = theme;
+        await page.setViewportSize({ width, height: width === 1440 ? 950 : 640 });
+        await page.goto(root + 'files');
+        await page.locator('.wu-files-table tbody tr').first().waitFor();
+        const bell = page.locator('.wu-inbox-trigger'),
+          inbox = page.locator('.wu-inbox'),
+          rows = inbox.locator('.wu-inbox-row');
+        const before = writes.length;
+        await bell.hover();
+        await inbox.waitFor({ state: 'visible' });
+        assert.equal(writes.length, before, 'Hover opening never marks a notification read');
+        await bell.click();
+        await page.mouse.move(0, 400);
+        await rows.first().waitFor();
+        assert.equal(await rows.count(), 20, 'Show the complete first page rather than two cards');
+        const bounds = await inbox.boundingBox();
+        assert.ok(
+          bounds.x >= 0 &&
+            bounds.x + bounds.width <= width &&
+            bounds.y + bounds.height <= (width === 1440 ? 950 : 640),
+          'Inbox stays inside viewport',
+        );
+        const header = inbox.locator('.wu-inbox-header'),
+          headerTop = (await header.boundingBox()).y;
+        await inbox.locator('.wu-inbox-scroll').evaluate((e) => (e.scrollTop = e.scrollHeight));
+        assert.equal(
+          (await header.boundingBox()).y,
+          headerTop,
+          'Header stays fixed during list scrolling',
+        );
+        await inbox.getByRole('button', { name: 'Load more notifications', exact: true }).click();
+        await page.waitForFunction(() => document.querySelectorAll('.wu-inbox-row').length === 25);
+        await inbox.locator('.wu-inbox-scroll').evaluate((e) => (e.scrollTop = 0));
+        await page.waitForTimeout(180);
+        await page.screenshot({
+          path: `/tmp/devup-migration-artifacts/notification-inbox-${theme}-${width}.png`,
+        });
+        await inbox.getByRole('button', { name: /^Unread/ }).click();
+        await page.waitForFunction(() =>
+          [...document.querySelectorAll('.wu-inbox-row')].every((e) => e.dataset.unread === 'true'),
+        );
+        const unreadBefore = notificationItems.filter((item) => !item.readAt).length;
+        await rows.first().hover();
+        await rows
+          .first()
+          .getByRole('button', { name: /^Mark as read:/ })
+          .click();
+        await page.waitForFunction(
+          (count) => document.querySelectorAll('.wu-inbox-row').length === count,
+          unreadBefore - 1,
+        );
+        await inbox.getByRole('button', { name: 'Mark all as read', exact: true }).click();
+        await inbox.getByRole('heading', { name: 'You’re all caught up' }).waitFor();
+        assert.equal(notificationItems.filter((item) => !item.readAt).length, 0);
+        await inbox.getByRole('button', { name: 'All', exact: true }).click();
+        await rows.first().waitFor();
+        assert.equal(await inbox.locator('.wu-inbox-row[data-unread=true]').count(), 0);
+        await inbox.getByRole('button', { name: 'Notification preferences', exact: true }).click();
+        const preference = inbox.getByRole('checkbox', { name: 'Task assignments', exact: true });
+        await preference.waitFor();
+        await preference.click();
+        await page.waitForFunction(() => !document.querySelector('.wu-inbox-preferences').disabled);
+        assert.equal(notificationPreferences.assignments, false);
+        await pickOption(
+          page,
+          inbox.getByRole('combobox', { name: 'Notification category', exact: true }),
+          'invitations',
+        );
+        await page.waitForFunction(() => document.querySelectorAll('.wu-inbox-row').length === 2);
+        await inbox.getByRole('button', { name: 'Notification preferences', exact: true }).click();
+        await inbox.getByRole('button', { name: 'Decline', exact: true }).click();
+        await inbox.getByText('Invitation declined', { exact: true }).waitFor();
+        assert.equal(notificationItems[2].invitationStatus, 'REJECTED');
+        await page.keyboard.press('Escape');
+        await inbox.waitFor({ state: 'hidden' });
+        assert.equal(
+          await bell.evaluate((e) => e === document.activeElement),
+          true,
+          'Escape restores the bell focus',
+        );
+      }
+    notificationItems = notificationSeed();
+    profile.theme = 'dark';
+    notificationFailure = true;
+    await page.goto(root + 'files');
+    await page.locator('.wu-files-table tbody tr').first().waitFor();
+    await page.locator('.wu-inbox-trigger').click();
+    const inbox = page.locator('.wu-inbox');
+    await inbox.getByRole('alert').waitFor();
+    await inbox.getByRole('button', { name: 'Dismiss notification', exact: true }).click();
+    await inbox.getByRole('button', { name: 'Try again', exact: true }).click();
+    await inbox.locator('.wu-inbox-row').first().waitFor();
+    await inbox.getByRole('button', { name: 'Accept', exact: true }).click();
+    await page.waitForURL('**/workspaces/' + wid);
+    assert.equal(notificationItems[2].invitationStatus, 'ACCEPTED');
+    notificationItems = notificationSeed();
+    const touch = await browser.newContext({
+      viewport: { width: 390, height: 640 },
+      isMobile: true,
+      hasTouch: true,
+      ignoreHTTPSErrors: process.env.DEVUP_ALLOW_SELF_SIGNED === '1',
+    });
+    const mobile = await touch.newPage();
+    mobile.on('pageerror', (error) => errors.push(error.message));
+    await mobile.addInitScript(() =>
+      sessionStorage.setItem('devup.access-token', 'test-contract-token'),
+    );
+    await mobile.route('**/api/**', apiFixture);
+    await mobile.route('**/socket.io/**', (route) =>
+      route.fulfill({
+        body:
+          route.request().method() === 'POST'
+            ? 'ok'
+            : '0' +
+              JSON.stringify({
+                sid: 'notification-touch',
+                upgrades: [],
+                pingInterval: 25000,
+                pingTimeout: 20000,
+              }),
+        contentType: 'text/plain',
+      }),
+    );
+    await mobile.goto(root + 'files');
+    await mobile.locator('.wu-files-table tbody tr').first().waitFor();
+    const touchBell = mobile.locator('.wu-inbox-trigger'),
+      touchInbox = mobile.locator('.wu-inbox');
+    await touchBell.hover();
+    await mobile.waitForTimeout(250);
+    assert.equal(await touchInbox.isVisible(), false, 'Touch devices do not hover-open the inbox');
+    await touchBell.tap();
+    await touchInbox.locator('.wu-inbox-row').first().waitFor();
+    await touchInbox.getByRole('button', { name: /^Unread/ }).tap();
+    const touchUnread = notificationItems.filter((item) => !item.readAt).length;
+    await touchInbox
+      .locator('.wu-inbox-row')
+      .first()
+      .getByRole('button', { name: /^Mark as read:/ })
+      .tap();
+    await mobile.waitForFunction(
+      (count) => document.querySelectorAll('.wu-inbox-row').length === count,
+      touchUnread - 1,
+    );
+    await mobile.touchscreen.tap(1, 500);
+    await touchInbox.waitFor({ state: 'hidden' });
+    await touch.close();
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Notifications passed: full list, pagination, fixed header/internal scroll, viewport containment, hover read safety, unread tabs, individual/all read writes, preferences, supported categories, invitation decline/accept/navigation, retry and Escape in both themes at desktop/mobile widths.',
+    );
+    process.exit(0);
+  }
+  if (process.env.I18N_PAGES_ONLY === '1') {
+    const catalogModule = {};
+    new Function(
+      'exports',
+      ts.transpileModule(
+        await fs.readFile(new URL('../src/shared/i18n/ui-messages.ts', import.meta.url), 'utf8'),
+        { compilerOptions: { module: ts.ModuleKind.CommonJS } },
+      ).outputText,
+    )(catalogModule);
+    const userCopy = new Set([
+      workspace.name,
+      profile.username,
+      ...members.map((person) => person.username),
+      ...tasks.map((task) => task.title),
+      ...notes.flatMap((note) => [note.title, note.content]),
+    ]);
+
+    await page.goto(root + 'home');
+    const views = [
+      'home',
+      'projects',
+      'backlog',
+      'board',
+      'chat',
+      'files',
+      'notes',
+      'team',
+      'analytics',
+      'activity',
+      'github',
+      'settings',
+    ];
+    for (const language of ['fr', 'es', 'en']) {
+      await page.evaluate((code) => localStorage.setItem('devup.language', code), language);
+      for (const theme of ['light', 'dark']) {
+        profile.theme = theme;
+        for (const view of views) {
+          await page.goto(root + view);
+          await page.locator('.workspace-app').waitFor();
+          await page.locator('#main').waitFor();
+          await page.waitForTimeout(200);
+          assert.equal(await page.locator('#main').getAttribute('lang'), language);
+          assert.equal(
+            await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+            false,
+            `${language} ${view} overflow`,
+          );
+          assert.equal(
+            await page.locator('td[data-label]:not([data-label-text])').count(),
+            0,
+            'Mobile table captions have localized display labels',
+          );
+          const text = await page.locator('#main').innerText();
+          if (language !== 'en') {
+            const leaks = text
+              .split(/\n|\t/)
+              .map((line) => line.trim())
+              .filter(
+                (line) =>
+                  !userCopy.has(line) &&
+                  Object.hasOwn(catalogModule.uiMessages, line) &&
+                  catalogModule.uiMessages[line][language === 'fr' ? 0 : 1] !== line,
+              );
+            assert.deepEqual(leaks, [], `${language} ${view}: untranslated fixed UI labels`);
+          }
+          await fs.writeFile(
+            `/tmp/devup-migration-artifacts/copy-${language}-${view}-${theme}.txt`,
+            text,
+          );
+          await page.screenshot({
+            path: `/tmp/devup-migration-artifacts/pages-${language}-${view}-${theme}.png`,
+          });
+        }
+      }
+    }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log('All 12 workspace pages passed in three languages and both themes.');
+    process.exit(0);
+  }
+  if (process.env.I18N_ONLY === '1') {
+    const labels = {
+      en: {
+        files: 'Files',
+        language: 'Language',
+        search: 'Search tasks and pages',
+        close: 'Close search',
+      },
+      es: {
+        files: 'Archivos',
+        language: 'Idioma',
+        search: 'Buscar tareas y páginas',
+        close: 'Cerrar búsqueda',
+      },
+      fr: {
+        files: 'Fichiers',
+        language: 'Langue',
+        search: 'Rechercher des tâches et des pages',
+        close: 'Fermer la recherche',
+      },
+    };
+    for (const theme of ['light', 'dark']) {
+      profile.theme = theme;
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 950 });
+        await page.goto(root + 'files');
+        await page.locator('.wu-files-table tbody tr').first().waitFor();
+        for (const language of ['fr', 'es', 'en']) {
+          const before = writes.length;
+          await page.locator('.wu-profile-trigger').click();
+          await pickOption(page, page.locator('.wu-profile-menu').getByRole('combobox'), language);
+          await page.waitForFunction((code) => document.documentElement.lang === code, language);
+          assert.equal(await page.locator('.workspace-app').getAttribute('dir'), 'ltr');
+          assert.equal(await page.locator('h1').innerText(), labels[language].files);
+
+          assert.equal(
+            writes.length,
+            before,
+            'Language choice does not submit unsupported backend fields',
+          );
+          await page.keyboard.press('Escape');
+          await page.mouse.move(Math.floor(width / 2), 450);
+          if (width < 681) {
+            await page.locator('.wu-mobile-nav-toggle').click();
+            await page.locator('.wu-sidebar').waitFor({ state: 'visible' });
+          }
+          assert.equal(
+            await page.locator('.wu-nav-item[aria-current=page]').innerText(),
+            labels[language].files,
+          );
+          await page.locator('.wu-command-trigger').click();
+          await page.getByRole('dialog').waitFor();
+          await page.getByRole('button', { name: labels[language].close, exact: true }).click();
+          if (width < 681) await page.locator('.wu-nav-item[aria-current=page]').click();
+          assert.equal(
+            await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+            false,
+            'Localized shell has no horizontal overflow',
+          );
+          await page.screenshot({
+            path: `/tmp/devup-migration-artifacts/i18n-${language}-${theme}-${width}.png`,
+          });
+          await page.reload();
+          await page.locator('.wu-files-table tbody tr').first().waitFor();
+          assert.equal(
+            await page.locator('h1').innerText(),
+            labels[language].files,
+            'Language survives refresh',
+          );
+          assert.equal(
+            await page.locator('#main').getAttribute('dir'),
+            'ltr',
+            'Untranslated feature content keeps its reading direction',
+          );
+        }
+      }
+    }
+    await page.evaluate(() => localStorage.setItem('devup.language', 'ar'));
+    await page.reload();
+    await page.locator('.workspace-app').waitFor();
+    assert.equal(await page.locator('.workspace-app').getAttribute('dir'), 'ltr');
+    assert.equal(
+      await page.evaluate(() => document.documentElement.lang),
+      'en',
+      'Removed language falls back safely',
+    );
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Languages passed: English/French/Spanish shell, selection, reload persistence, search, desktop/mobile navigation, no overflow or backend writes, both themes.',
+    );
+    process.exit(0);
+  }
+  if (process.env.THEME_STARTUP_ONLY === '1') {
+    for (const [saved, system] of [
+      ['light', 'dark'],
+      ['dark', 'light'],
+      ['system', 'dark'],
+    ]) {
+      profile.theme = saved;
+      await page.emulateMedia({ colorScheme: system });
+      await page.goto(root + 'files');
+      await page.waitForFunction(
+        ({ uid, saved }) => sessionStorage.getItem('devup.account-theme:' + uid) === saved,
+        { uid, saved },
+      );
+      const expected = saved === 'system' ? system : saved;
+      let release;
+      const gate = new Promise((resolve) => {
+        release = resolve;
+      });
+      const holdProfile = async (route) => {
+        await gate;
+        await route.fallback();
+      };
+      await page.route('**/api/auth/profile', holdProfile);
+      await page.route('**/api/workspaces/' + wid, holdProfile);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.locator('.wu-skeleton').first().waitFor();
+      await page.locator('.workspace-app').waitFor();
+      assert.equal(
+        await page.locator('.workspace-app').getAttribute('data-theme'),
+        expected,
+        'Loading shell uses confirmed account theme before profile arrives',
+      );
+      await page.screenshot({ path: `/tmp/devup-migration-artifacts/theme-startup-${saved}.png` });
+      release();
+      await page.unroute('**/api/auth/profile', holdProfile);
+      await page.unroute('**/api/workspaces/' + wid, holdProfile);
+      await page.locator('.wu-files-table tbody tr').first().waitFor();
+      assert.equal(await page.locator('.workspace-app').getAttribute('data-theme'), expected);
+    }
+    assert.deepEqual(errors, []);
+    console.log(
+      'Theme startup passed: delayed profile responses preserve explicit light/dark preferences and system mode.',
+    );
+    process.exit(0);
+  }
   if (process.env.THEME_CASCADE_ONLY === '1') {
     for (const theme of ['light', 'dark']) {
       profile.theme = theme;
@@ -959,7 +1808,7 @@ try {
         await menu.waitFor();
         assert.equal(
           await menu
-            .getByRole('button', { name: 'Rename file', exact: true })
+            .getByRole('button', { name: 'Delete file', exact: true })
             .evaluate((e) => e === document.activeElement),
           true,
         );
@@ -979,8 +1828,12 @@ try {
         await page.keyboard.press('Escape');
         assert.equal(await action.evaluate((e) => e === document.activeElement), true);
         await action.click();
-        await menu.getByRole('button', { name: 'Rename file', exact: true }).click();
-        await page.getByRole('textbox', { name: 'Filename', exact: true }).waitFor();
+        assert.equal(
+          await menu.getByRole('button', { name: 'Rename file', exact: true }).count(),
+          0,
+        );
+        await menu.getByRole('button', { name: 'Delete file', exact: true }).click();
+        await page.getByRole('alertdialog').waitFor();
         await page.keyboard.press('Escape');
         assert.equal(
           await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
@@ -1100,6 +1953,41 @@ try {
         await page.locator('.wu-analytics-chart').first().waitFor();
         assert.equal(await page.locator('.wu-analytics-bar').count(), 60);
         assert.equal(await page.locator('.wu-analytics-snapshot .wu-metric-card').count(), 3);
+        await page.getByRole('heading', { name: 'Tasks by project', exact: true }).waitFor();
+        await page.locator('.wu-snapshot-groups').first().waitFor();
+        assert.equal(await page.locator('.wu-snapshot-donut').count(), 2);
+        assert.equal(await page.locator('.wu-snapshot-card').count(), 5);
+        assert.equal(await page.locator('.wu-snapshot-center strong').first().innerText(), '17%');
+        assert.equal(await page.locator('.wu-snapshot-center strong').nth(1).innerText(), '5');
+        const completed = page.getByRole('button', {
+          name: 'Completed: 1 task · 17%',
+          exact: true,
+        });
+        await completed.focus();
+        await page.getByRole('tooltip').filter({ hasText: 'Completed' }).waitFor();
+        await completed.press('Enter');
+        await page.getByRole('dialog', { name: 'Completed', exact: true }).waitFor();
+        assert.equal(await page.locator('.wu-analytics-task-list li').count(), 1);
+        await page.keyboard.press('Escape');
+        await page
+          .getByRole('button', { name: 'Workspace experience: 6 tasks', exact: true })
+          .click();
+        await page.getByRole('dialog', { name: 'Workspace experience', exact: true }).waitFor();
+        assert.equal(
+          await page.locator('.wu-analytics-task-list li').count(),
+          6,
+          'Project includes backlog',
+        );
+        await page.keyboard.press('Escape');
+        const workload = page.getByRole('heading', { name: 'Workload by member', exact: true });
+        await workload.scrollIntoViewIfNeeded();
+        await page.screenshot({
+          path: `/tmp/devup-migration-artifacts/analytics-groups-${theme}-${width}.png`,
+        });
+        await page
+          .getByRole('heading', { name: 'Current snapshot', exact: true })
+          .scrollIntoViewIfNeeded();
+
         assert.equal(
           await page
             .locator('.wu-analytics-snapshot .wu-metric-card')
@@ -1124,7 +2012,7 @@ try {
         });
         const point = page.locator('.wu-analytics-bar').first();
         await point.focus();
-        await page.getByRole('tooltip').waitFor();
+        await page.locator('.wu-analytics-grid').getByRole('tooltip').waitFor();
         await point.press('Enter');
         await page.getByRole('dialog').waitFor();
         await page.keyboard.press('Escape');
@@ -1141,6 +2029,17 @@ try {
         await page.getByRole('button', { name: 'Charts', exact: true }).click();
         assert.equal(await page.locator('.wu-analytics-bar').count(), 14);
       }
+    reportFixtureMode = 'empty';
+    const savedTasks = tasks.splice(0);
+    await page.reload();
+    await page.getByRole('heading', { name: 'No tasks to show', exact: true }).first().waitFor();
+    assert.equal(
+      await page.locator('.wu-snapshot-donut').count(),
+      0,
+      'Empty charts do not render invalid rings',
+    );
+    assert.equal(await page.locator('.wu-snapshot-card').count(), 5);
+    tasks.push(...savedTasks);
     reportFixtureMode = 'empty';
     await page.reload();
     await page
@@ -1398,7 +2297,7 @@ try {
             },
           ]),
       );
-    const toast = page.getByRole('region', { name: 'New message notification' });
+    const toast = page.locator('.wu-notification-toast[data-kind=message]');
     await page.goto(root + 'home');
     await page.locator('.wu-page').waitFor();
     for (let i = 0; i < 50 && !joinedWorkspace; i++) await page.waitForTimeout(100);
@@ -1424,6 +2323,10 @@ try {
       /linear-gradient/,
     );
     await toast.hover();
+    await page.waitForFunction(() => {
+      const progress = document.querySelector('.wu-message-toast-progress');
+      return progress && getComputedStyle(progress).animationPlayState === 'paused';
+    });
     const before = await toast
       .locator('.wu-message-toast-progress')
       .evaluate((e) => getComputedStyle(e).transform);
@@ -1436,16 +2339,24 @@ try {
       before,
       'Hover pauses progress',
     );
-    await toast.getByRole('button', { name: 'Dismiss message notification' }).focus();
+    await toast.getByRole('button', { name: 'Dismiss notification' }).focus();
     await page.mouse.move(0, 0);
     await page.waitForTimeout(6200);
     assert.equal(await toast.count(), 1, 'Keyboard focus pauses expiry');
+    emit('notice-3');
+    await toast.getByText('3 messages', { exact: true }).waitFor();
+    assert.ok(
+      await toast
+        .getByRole('button', { name: 'Dismiss notification', exact: true })
+        .evaluate((el) => document.activeElement === el),
+      'Burst update preserves keyboard focus',
+    );
     await page.screenshot({ path: '/tmp/devup-migration-artifacts/message-toast-light.png' });
-    await toast.getByRole('button', { name: 'Dismiss message notification' }).click();
+    await toast.getByRole('button', { name: 'Dismiss notification' }).click();
     assert.equal(await toast.count(), 0);
     emit('direct-1', 'dm1');
     await toast.waitFor();
-    await toast.getByRole('button', { name: 'Open conversation with Sarah Kim' }).click();
+    await toast.locator('.wu-message-toast-open').click();
     await page.waitForURL('**page=chat#dm-dm1');
     await page.locator('.wu-chat-thread').waitFor();
     emit('direct-2', 'dm1');
@@ -1470,7 +2381,7 @@ try {
       await page.screenshot({
         path: `/tmp/devup-migration-artifacts/message-toast-dark-${width}.png`,
       });
-      await toast.getByRole('button', { name: 'Dismiss message notification' }).click();
+      await toast.getByRole('button', { name: 'Dismiss notification' }).click();
     }
     await page.emulateMedia({ reducedMotion: 'reduce' });
     emit('reduced-motion');
@@ -1481,7 +2392,7 @@ try {
         .evaluate((e) => getComputedStyle(e).animationName),
       'none',
     );
-    await toast.getByRole('button', { name: 'Dismiss message notification' }).click();
+    await toast.getByRole('button', { name: 'Dismiss notification' }).click();
     assert.deepEqual(errors, []);
     assert.deepEqual(unknown, []);
     console.log(
@@ -1656,6 +2567,437 @@ try {
     );
     process.exit(0);
   }
+  if (process.env.UNIFIED_NOTIFICATIONS_ONLY === '1') {
+    await verifyNotifications(page, {
+      root,
+      uid,
+      profile,
+      writes,
+      reads: () => friendshipReads,
+      setFailure: (value) => (friendshipFailure = value),
+      setDelay: (value) => (friendshipMutationDelay = value),
+      renew: (key) => {
+        let row = friendRows.find((row) => row.otherUser.id === friendPeople[key].id);
+        if (!row) {
+          row = {
+            id: 'cccccccc-cccc-4ccc-8ccc-' + String(++friendshipRenewal).padStart(12, '0'),
+            otherUser: friendPeople[key],
+            requestedById: friendPeople[key].id,
+          };
+          friendRows.push(row);
+        }
+        row.status = 'PENDING';
+        row.respondedAt = null;
+        row.requestedAt = new Date(Date.now() + ++friendshipRenewal * 1000).toISOString();
+      },
+      emit: (id) =>
+        socketEvents.push(
+          '42' +
+            JSON.stringify([
+              'workspace-message.created',
+              {
+                id,
+                senderId: 'u2',
+                content: 'A new project update is ready for review.',
+                createdAt: new Date().toISOString(),
+                workspaceId: wid,
+              },
+            ]),
+        ),
+    });
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    process.exit(0);
+  }
+  if (process.env.A11Y_ONLY === '1') {
+    if (process.env.A11Y_AT === '1') {
+      await verifyAssistiveTechnology(page, root, uid);
+      assert.deepEqual(errors, []);
+      process.exit(0);
+    }
+    if (process.env.A11Y_MODES === '1') {
+      for (const theme of ['light', 'dark']) {
+        profile.theme = theme;
+        await page.goto(root + 'board');
+        await page.getByRole('button', { name: 'Add task', exact: true }).waitFor();
+        await verifyDisplayModes(page, 'board-' + theme);
+      }
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.goto(root + 'settings');
+      assert.ok(await page.locator('main').isVisible());
+      await page.screenshot({ path: '/tmp/devup-a11y/screenshots/settings-landscape.png' });
+      process.exit(0);
+    }
+    const shared = process.env.A11Y_SCOPE === 'shared';
+    const workflow = process.env.A11Y_SCOPE === 'workflow';
+    const quick = process.env.A11Y_SCOPE === 'quick' || shared || workflow;
+    const languages = (process.env.A11Y_LANGUAGES || 'en').split(',');
+    const views = [
+      'home',
+      'projects',
+      'backlog',
+      'board',
+      'chat',
+      'files',
+      'notes',
+      'team',
+      'analytics',
+      'activity',
+      'github',
+      'settings',
+    ];
+    await page.goto(root + 'home');
+    for (const language of languages)
+      for (const theme of quick ? ['light'] : ['light', 'dark'])
+        for (const width of quick ? [1440] : [1440, 320]) {
+          profile.theme = theme;
+          await page.setViewportSize({ width, height: 950 });
+          await page.evaluate((code) => localStorage.setItem('devup.language', code), language);
+          for (const view of shared ? ['files'] : views) {
+            await page.goto(root + view);
+            await page.locator('#main').waitFor();
+            const scanName = `workspace-${language}-${theme}-${width}-${view}`;
+            await scanAccessibility(page, scanName);
+            if (process.env.A11Y_VISUAL === '1') await verifyVisualAccess(page, scanName);
+          }
+        }
+    if (shared) {
+      await page.goto(root + 'files');
+      await page.locator('.wu-files-table tbody tr').first().waitFor();
+      await page.keyboard.press('Tab');
+      assert.equal(
+        await page.locator('.wu-skip-link').evaluate((el) => el === document.activeElement),
+        true,
+      );
+      await page.keyboard.press('Enter');
+      assert.equal(
+        await page.locator('#main').evaluate((el) => el === document.activeElement),
+        true,
+      );
+      for (const selector of [
+        '.wu-profile-trigger',
+        '.wu-workspace-switcher',
+        '.wu-command-trigger',
+      ]) {
+        await page.locator(selector).click();
+        await scanAccessibility(page, 'shared-' + selector.slice(1));
+        await page.keyboard.press('Escape');
+        await page.mouse.move(700, 600);
+      }
+      await page.getByRole('combobox', { name: 'Sort by', exact: true }).click();
+      await scanAccessibility(page, 'shared-select');
+      await page.keyboard.press('Escape');
+      const opener = page.locator('.wu-list-item-name').first();
+      await opener.click();
+      await page.getByRole('dialog').waitFor();
+      await scanAccessibility(page, 'shared-file-dialog');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() =>
+        document.activeElement?.classList.contains('wu-list-item-name'),
+      );
+    }
+    if (workflow) {
+      await page.goto(root + 'board');
+      await page.getByRole('button', { name: 'Add task', exact: true }).click();
+      const modal = page.getByRole('dialog');
+      await modal.waitFor();
+      assert.equal(
+        await modal.evaluate((el) => el.tagName),
+        'DIALOG',
+        'Task form uses native modal isolation',
+      );
+      for (let i = 0; i < 16; i++) {
+        await page.keyboard.press('Tab');
+        assert.equal(
+          await modal.evaluate((el) => el.contains(document.activeElement)),
+          true,
+          'Task form keeps keyboard focus',
+        );
+      }
+      await scanAccessibility(page, 'workflow-task-create');
+      await page.keyboard.press('Escape');
+      await page.locator('.wu-task-card').first().click();
+      await page.getByRole('dialog').waitFor();
+      await scanAccessibility(page, 'workflow-task-detail');
+      await page.keyboard.press('Escape');
+      await page.goto(root + 'notes');
+      await page.getByRole('button', { name: 'New note', exact: true }).click();
+      await page.getByRole('dialog').waitFor();
+      await scanAccessibility(page, 'workflow-note-editor');
+      await page.keyboard.press('Escape');
+      await page.goto(root + 'projects');
+      await page.getByRole('button', { name: 'New project', exact: true }).click();
+      await page.getByRole('dialog').waitFor();
+      await scanAccessibility(page, 'workflow-project-editor');
+      await page.keyboard.press('Escape');
+      await page.goto(root + 'team');
+      await page.getByRole('button', { name: 'Invite member', exact: true }).first().click();
+      await page.getByRole('dialog').waitFor();
+      await scanAccessibility(page, 'workflow-invitation');
+      await page.keyboard.press('Escape');
+      await page.goto(root + 'files');
+      await page.getByRole('button', { name: 'Actions for Design.pdf', exact: true }).click();
+      await page.getByRole('button', { name: 'Delete file', exact: true }).click();
+      await page.getByRole('alertdialog').waitFor();
+      await scanAccessibility(page, 'workflow-delete-confirmation');
+      await page.keyboard.press('Escape');
+      await page.goto(root + 'chat');
+      await page.getByRole('button', { name: 'People', exact: true }).click();
+      await page.locator('.wu-people-row').first().waitFor();
+      await scanAccessibility(page, 'workflow-people');
+      await page.keyboard.press('Escape');
+      for (const section of [
+        'profile',
+        'security',
+        'appearance',
+        'notifications',
+        'access',
+        'board',
+        'integrations',
+        'archive',
+      ]) {
+        await page.goto(root + 'settings#' + section);
+        await page.locator('#main').waitFor();
+        await scanAccessibility(page, 'workflow-settings-' + section);
+      }
+    }
+    await finishAccessibility();
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    process.exit(0);
+  }
+  if (process.env.FRIENDSHIPS_ONLY === '1') {
+    const labels = {
+      en: {
+        people: 'People',
+        friends: 'Friends',
+        received: 'Received',
+        sent: 'Sent',
+        find: 'Find teammates',
+        add: 'Add friend',
+        accept: 'Accept',
+        decline: 'Decline',
+        cancel: 'Cancel request',
+        remove: 'Remove friend',
+        message: 'Message',
+        close: 'Close people',
+        refresh: 'Refresh people',
+        retry: 'Try again',
+      },
+      fr: {
+        people: 'Contacts',
+        friends: 'Amis',
+        received: 'Reçues',
+        sent: 'Envoyées',
+        find: 'Trouver des collègues',
+        add: 'Ajouter un ami',
+        accept: 'Accepter',
+        decline: 'Refuser',
+        cancel: 'Annuler la demande',
+        remove: 'Retirer cet ami',
+        message: 'Message',
+        close: 'Fermer les contacts',
+        refresh: 'Actualiser les contacts',
+        retry: 'Réessayer',
+      },
+      es: {
+        people: 'Personas',
+        friends: 'Amigos',
+        received: 'Recibidas',
+        sent: 'Enviadas',
+        find: 'Buscar compañeros',
+        add: 'Añadir amigo',
+        accept: 'Aceptar',
+        decline: 'Rechazar',
+        cancel: 'Cancelar solicitud',
+        remove: 'Eliminar amigo',
+        message: 'Mensaje',
+        close: 'Cerrar personas',
+        refresh: 'Actualizar personas',
+        retry: 'Intentar de nuevo',
+      },
+    };
+    await page.goto(root + 'chat');
+    for (const [language, theme, width] of [
+      ['en', 'light', 1440],
+      ['en', 'dark', 390],
+      ['fr', 'light', 1440],
+      ['fr', 'dark', 390],
+      ['es', 'light', 320],
+      ['es', 'dark', 1440],
+    ]) {
+      resetFriendships();
+      profile.theme = theme;
+      const l = labels[language];
+      await page.setViewportSize({ width, height: 950 });
+      await page.evaluate((code) => localStorage.setItem('devup.language', code), language);
+      await page.goto(root + 'chat');
+      const openPeople = async () => {
+        await page.locator('.wu-chat-layout').waitFor();
+        const button = page.getByRole('button', { name: l.people, exact: true });
+        if (!(await button.isVisible())) await page.locator('.wu-chat-back').click();
+        await button.click();
+        await page.locator('.wu-people-row').first().waitFor();
+        await page.waitForFunction(() => {
+          const box = document.querySelector('.wu-people-drawer').getBoundingClientRect();
+          return box.x >= -0.5 && box.right <= innerWidth + 0.5;
+        });
+      };
+      await openPeople();
+      const drawer = page.locator('.wu-people-drawer');
+      const tab = (key) => drawer.getByRole('tab', { name: new RegExp('^' + l[key]) });
+      const row = (key) => drawer.locator(`[data-person-id="${friendPeople[key].id}"]`);
+      assert.equal(await drawer.locator('.wu-people-row').count(), 2);
+      assert.equal(
+        await row('outside').locator('strong').innerText(),
+        'Settings',
+        'User names are not translated',
+      );
+      await page.screenshot({
+        path: `/tmp/devup-migration-artifacts/friends-${language}-${theme}-${width}.png`,
+      });
+      assert.equal(await drawer.evaluate((el) => el.scrollWidth > el.clientWidth), false);
+      await tab('received').click();
+      assert.equal(
+        await row('incoming').getByRole('button', { name: l.cancel, exact: true }).count(),
+        0,
+      );
+      await row('incoming').getByRole('button', { name: l.accept, exact: true }).click();
+      await row('incoming').waitFor({ state: 'hidden' });
+      await row('decline').getByRole('button', { name: l.decline, exact: true }).click();
+      await row('decline').waitFor({ state: 'hidden' });
+      await tab('sent').click();
+      await row('sent').getByRole('button', { name: l.cancel, exact: true }).click();
+      await row('sent').waitFor({ state: 'hidden' });
+      await tab('find').click();
+      assert.equal(await drawer.locator(`[data-person-id="${uid}"]`).count(), 0);
+      friendshipFailure = 'conflict';
+      await row('add').getByRole('button', { name: l.add, exact: true }).click();
+      await drawer.getByRole('alert').waitFor();
+      await row('add').getByRole('button', { name: l.add, exact: true }).click();
+      await row('add').getByRole('button', { name: l.cancel, exact: true }).waitFor();
+      await tab('friends').click();
+      await row('remove')
+        .getByRole('button', { name: new RegExp('^' + l.remove) })
+        .click();
+      await row('remove').getByRole('button', { name: l.remove, exact: true }).click();
+      await row('remove').waitFor({ state: 'hidden' });
+      await drawer.getByRole('button', { name: l.close, exact: true }).click();
+      await page.reload();
+      await openPeople();
+      assert.equal(
+        await drawer.locator('.wu-people-row').count(),
+        2,
+        'Accepted/removal state comes from the API after reload',
+      );
+      await row('outside').getByRole('button', { name: l.message, exact: true }).click();
+      await drawer.waitFor({ state: 'hidden' });
+      assert.match(page.url(), /dm-cccccccc/);
+      await openPeople();
+      friendshipFailure = 'load';
+      await drawer.getByRole('button', { name: l.refresh, exact: true }).click();
+      await drawer.getByRole('alert').waitFor();
+      friendshipFailure = '';
+      await drawer.getByRole('button', { name: l.retry, exact: true }).click();
+      await drawer.getByRole('alert').filter({ hasText: /.+/ }).waitFor({ state: 'hidden' });
+      await drawer.getByRole('button', { name: l.close, exact: true }).click();
+    }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Friendships passed: backend methods/IDs and permissions, send/accept/decline/cancel/remove, conflict/retry, reload persistence, user names preserved, direct messaging outside workspace, three languages, both themes, desktop/mobile.',
+    );
+    process.exit(0);
+  }
+  if (process.env.FILE_ACTIONS_ONLY === '1') {
+    const originalFiles = files.map((file) => ({ ...file }));
+    const copy = {
+      en: {
+        actions: 'Actions for Upload check.txt',
+        download: 'Download Design.pdf',
+        remove: 'Delete file',
+        rename: 'Rename',
+      },
+      fr: {
+        actions: 'Actions pour Upload check.txt',
+        download: 'Télécharger Design.pdf',
+        remove: 'Supprimer le fichier',
+        rename: 'Renommer',
+      },
+      es: {
+        actions: 'Acciones para Upload check.txt',
+        download: 'Descargar Design.pdf',
+        remove: 'Eliminar archivo',
+        rename: 'Cambiar nombre|Renombrar',
+      },
+    };
+    await page.goto(root + 'files');
+    for (const language of ['en', 'fr', 'es'])
+      for (const theme of ['light', 'dark'])
+        for (const width of [1440, 390]) {
+          files = originalFiles.map((file) => ({ ...file }));
+          profile.theme = theme;
+          await page.setViewportSize({ width, height: 950 });
+          await page.evaluate((code) => {
+            localStorage.setItem('devup.language', code);
+            localStorage.setItem('devup:files:view', 'list');
+          }, language);
+          await page.goto(root + 'files');
+          await page.locator('.wu-files-table tbody tr').first().waitFor();
+          const downloaded = page.waitForEvent('download');
+          await page.getByRole('button', { name: copy[language].download, exact: true }).click();
+          assert.equal((await downloaded).suggestedFilename(), 'Design.pdf');
+          await page.locator('input[type=file]').setInputFiles({
+            name: 'Upload check.txt',
+            mimeType: 'text/plain',
+            buffer: Buffer.from('Upload regression'),
+          });
+          const action = page.getByRole('button', { name: copy[language].actions, exact: true });
+          await action.waitFor();
+          await page.locator('.wu-list-item-name').filter({ hasText: 'Upload check.txt' }).click();
+          await page.getByRole('dialog').waitFor();
+          assert.equal(
+            await page
+              .getByRole('dialog')
+              .getByRole('button', { name: new RegExp(copy[language].rename, 'i') })
+              .count(),
+            0,
+          );
+          await page.keyboard.press('Escape');
+          await page.getByRole('dialog').waitFor({ state: 'hidden' });
+          await action.focus();
+          await action.press('ArrowDown');
+          const menu = page.locator('.wu-action-menu:popover-open');
+          assert.equal(await menu.getByRole('button').count(), 1);
+          await menu
+            .getByRole('button', { name: copy[language].remove, exact: true })
+            .press('Enter');
+          await page
+            .getByRole('alertdialog')
+            .getByRole('button', { name: copy[language].remove, exact: true })
+            .click();
+          await page.getByRole('alertdialog').waitFor({ state: 'hidden' });
+          await action.waitFor({ state: 'hidden' });
+          assert.equal(
+            files.some((file) => file.id === 'f3'),
+            false,
+          );
+          assert.equal(
+            await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+            false,
+          );
+        }
+    assert.equal(
+      writes.some((write) => write.path.includes('/files') && write.method === 'PATCH'),
+      false,
+    );
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Supported file actions passed: upload, download, delete, no rename UI or PATCH, three languages, two themes, desktop/mobile.',
+    );
+    process.exit(0);
+  }
   if (process.env.FILES_ONLY === '1') {
     files.push(
       ...Array.from({ length: 103 }, (_, i) => ({
@@ -1689,12 +3031,12 @@ try {
       'Recent files remain independent of filters',
     );
     await page.getByRole('button', { name: 'All files', exact: true }).click();
-    await pickOption(page, page.getByLabel('Sort by'), 'size');
+    await pickOption(page, page.getByRole('combobox', { name: 'Sort by', exact: true }), 'size');
     assert.match(
       await page.locator('.wu-files-table tbody tr').first().innerText(),
       /Beyond first hundred/,
     );
-    await pickOption(page, page.getByLabel('Uploaded by'), 'u2');
+    await pickOption(page, page.getByRole('combobox', { name: 'Uploaded by', exact: true }), 'u2');
     assert.equal(await page.locator('.wu-files-table tbody tr').count(), 1);
     await page.getByRole('button', { name: 'Grid view', exact: true }).click();
     assert.equal(await page.locator('.wu-file-card').count(), 1);

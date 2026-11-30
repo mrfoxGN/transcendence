@@ -45,10 +45,10 @@
   --wu-hover-row: #eceef5;
   --wu-hover-control: #e9ebf3;
   --wu-hover-border: #aeb7c8;
-  --wu-glow-blue: #8aaef0;
-  --wu-glow-violet: #ad91e5;
-  --wu-glow-pink: #dfa0cf;
-  --wu-glow-opacity: 0.5;
+  --wu-glow-blue: #659cf5;
+  --wu-glow-violet: #a374eb;
+  --wu-glow-pink: #eb7fc8;
+  --wu-glow-opacity: 0.65;
   --wu-primary-start: #6748c8;
   --wu-primary-end: #7550bd;
   --wu-primary-edge: #6441b4;
@@ -59,6 +59,10 @@
   --wu-status-review: #936116;
   --wu-status-done: #147751;
   --wu-status-cancelled: #ae3557;
+  --chart-category-blue: #5485ed;
+  --chart-category-violet: #9061df;
+  --chart-category-pink: #df68ac;
+  --chart-category-lavender: #b09be7;
   --chart-todo: #8c9db7;
   --chart-ready: #5f8de5;
   --chart-progress: #9a72df;
@@ -66,7 +70,7 @@
   --chart-done: #39ad85;
   --chart-cancelled: #d77499;
 
-  --wu-mint: #347c68;
+  --wu-mint: #2e715e;
   --wu-mint-soft: #eaf6ef;
   --wu-orange: #9c6a34;
   --wu-orange-soft: #fbf3e8;
@@ -112,6 +116,10 @@
   --wu-hover-row: #2c3039;
   --wu-hover-control: #373c47;
   --wu-hover-border: #6f788b;
+  --chart-category-blue: #78a6ff;
+  --chart-category-violet: #b08afa;
+  --chart-category-pink: #ef8cc8;
+  --chart-category-lavender: #c4b3ee;
   --wu-glow-blue: #3e5da3;
   --wu-glow-violet: #684599;
   --wu-glow-pink: #8e4b7d;

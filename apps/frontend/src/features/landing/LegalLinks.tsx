@@ -1,3 +1,5 @@
+import { i18nLabel, i18nText } from '../../shared/i18n/ui';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import './legal.css';
@@ -56,6 +58,7 @@ const policies = {
 } as const;
 
 export function LegalLinks() {
+  useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const headingId = useId();
   const [policy, setPolicy] = useState<keyof typeof policies>('privacy');
@@ -68,12 +71,12 @@ export function LegalLinks() {
 
   return (
     <>
-      <div className="footer-legal" role="group" aria-label="Legal">
+      <div className="footer-legal" role="group" aria-label={i18nText('Legal')}>
         <button type="button" aria-haspopup="dialog" onClick={() => open('privacy')}>
-          Privacy Policy
+          {i18nText('Privacy Policy')}{' '}
         </button>
         <button type="button" aria-haspopup="dialog" onClick={() => open('terms')}>
-          Terms of Service
+          {i18nText('Terms of Service')}{' '}
         </button>
       </div>
       <dialog
@@ -86,14 +89,18 @@ export function LegalLinks() {
       >
         <header>
           <h2 id={headingId}>{title}</h2>
-          <button type="button" aria-label="Close dialog" onClick={() => dialog.current?.close()}>
+          <button
+            type="button"
+            aria-label={i18nText('Close dialog')}
+            onClick={() => dialog.current?.close()}
+          >
             <X size={20} aria-hidden="true" />
           </button>
         </header>
         {sections.map(([heading, body]) => (
           <section key={heading}>
-            <h3>{heading}</h3>
-            <p>{body}</p>
+            <h3>{i18nLabel(heading)}</h3>
+            <p>{i18nLabel(body)}</p>
           </section>
         ))}
       </dialog>

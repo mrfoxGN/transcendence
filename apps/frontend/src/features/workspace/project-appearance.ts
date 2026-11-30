@@ -12,8 +12,8 @@ export function projectAppearance(id: string): CSSProperties {
   const step = 1 + ((hash >>> 20) % 2);
   const palette = Array.from({ length: 3 }, (_, index) => {
     const hue = hues[(start + index * step) % 3];
-    const saturation = 70 + ((hash >>> (index * 6)) % 9);
-    const lightness = 76 + ((hash >>> (index * 5 + 3)) % 5);
+    const saturation = 84 + ((hash >>> (index * 6)) % 9);
+    const lightness = 70 + ((hash >>> (index * 5 + 3)) % 5);
     return `hsl(${hue} ${saturation}% ${lightness}%)`;
   });
   return {

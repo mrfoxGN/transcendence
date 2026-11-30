@@ -1,3 +1,4 @@
+import { getLocale } from '../../shared/i18n/locale';
 import type { Task } from './types';
 
 export const nextSevenDaysLabel = 'Next 7 days';
@@ -21,7 +22,7 @@ export function addCalendarDays(day: string, days: number) {
 }
 
 export function formatCalendarDate(day: string, options: Intl.DateTimeFormatOptions) {
-  return new Date(day + 'T00:00:00Z').toLocaleDateString(undefined, {
+  return new Date(day + 'T00:00:00Z').toLocaleDateString(getLocale(), {
     ...options,
     timeZone: 'UTC',
   });
@@ -37,4 +38,9 @@ export function isOverdue(task: Task, today: string) {
 
 export function isDueInNextSevenDays(task: Task, today: string, end = addCalendarDays(today, 7)) {
   return isOpenTask(task) && !!task.dueDate && task.dueDate >= today && task.dueDate < end;
+}
+
+/** Format from the canonical date on render, so switching language updates cached tasks too. */
+export function formatTaskDue(task: Pick<Task, 'dueDate'>) {
+  return task.dueDate ? formatCalendarDate(task.dueDate, { month: 'short', day: 'numeric' }) : '—';
 }

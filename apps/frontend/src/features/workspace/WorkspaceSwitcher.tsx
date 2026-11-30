@@ -1,7 +1,8 @@
+import { Input } from '../../shared/ui';
 import { Check, ChevronDown } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useHoverPopover } from '../../shared/controls/useHoverPopover';
-import { Input } from '../../shared/ui';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { SessionExpired, signOut } from '../auth/session';
 import { canSearchWorkspaces, recentWorkspaceIds } from './workspace-history';
 import { listActiveWorkspaces, type Workspace } from './workspace-picker-api';
@@ -31,6 +32,7 @@ export function WorkspaceSwitcher({
   token,
   profileId,
 }: WorkspaceSwitcherProps) {
+  const { t } = useLanguage();
   const popoverId = useId();
   const [workspaces, setWorkspaces] = useState<Workspace[]>();
   const [loading, setLoading] = useState(false);
@@ -85,7 +87,7 @@ export function WorkspaceSwitcher({
                 <span className="wu-workspace-monogram" aria-hidden="true">
                   {initials(workspace.name)}
                 </span>
-                <span>{workspace.name}</span>
+                <bdi>{workspace.name}</bdi>
               </a>
             )}
           </li>
@@ -100,16 +102,17 @@ export function WorkspaceSwitcher({
         {...menu.triggerProps}
         className="wu-workspace-switcher"
         type="button"
-        aria-label={`Switch workspace. Current workspace: ${workspaceName}`}
-        title="Switch workspace"
+        title={t('switchWorkspace')}
         popoverTarget={popoverId}
       >
         <span className="wu-workspace-monogram" aria-hidden="true">
           {initials(workspaceName)}
         </span>
         <span>
-          <strong>{workspaceName}</strong>
-          <small>Developer workspace</small>
+          <strong>
+            <bdi>{workspaceName}</bdi>
+          </strong>{' '}
+          <small>{t('developerWorkspace')}</small>
         </span>
         <ChevronDown size={14} aria-hidden="true" />
       </button>
@@ -118,47 +121,47 @@ export function WorkspaceSwitcher({
         id={popoverId}
         popover="auto"
         className="wu-workspace-popover"
-        aria-label="Switch workspace"
+        aria-label={t('switchWorkspace')}
       >
-        <strong className="wu-workspace-popover-title">Your workspaces</strong>
-        {loading && <p role="status">Loading workspaces…</p>}
+        <strong className="wu-workspace-popover-title">{t('yourWorkspaces')}</strong>
+        {loading && <p role="status">{t('loadingWorkspaces')}</p>}
         {failed && (
           <div>
-            <p role="alert">Couldn’t load workspaces.</p>
+            <p role="alert">{t('workspaceLoadError')}</p>
             <button className="wu-text-button" type="button" onClick={() => void loadWorkspaces()}>
-              Try again
+              {t('retry')}
             </button>
           </div>
         )}
-        {workspaces?.length === 0 && <p>No active workspaces.</p>}
+        {workspaces?.length === 0 && <p>{t('noWorkspaces')}</p>}
         {showSearch && (
           <label className="wu-field-label wu-workspace-search">
-            Search workspaces
+            {t('searchWorkspaces')}
             <Input
               type="search"
-              placeholder="Workspace name"
+              placeholder={t('workspaceName')}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
           </label>
         )}
-        {query && !visible?.length && <p role="status">No matching workspaces.</p>}
+        {query && !visible?.length && <p role="status">{t('noMatchingWorkspaces')}</p>}
         {!!recentWorkspaces.length && (
           <>
-            <strong className="wu-workspace-popover-title">Recently opened</strong>
+            <strong className="wu-workspace-popover-title">{t('recentWorkspaces')}</strong>
             {renderList(recentWorkspaces)}
           </>
         )}
         {!!otherWorkspaces.length && (
           <>
             {!!recentWorkspaces.length && (
-              <strong className="wu-workspace-popover-title">Other workspaces</strong>
+              <strong className="wu-workspace-popover-title">{t('otherWorkspaces')}</strong>
             )}
             {renderList(otherWorkspaces)}
           </>
         )}
         <a className="wu-workspace-manage" href="/workspaces">
-          Manage workspaces
+          {t('manageWorkspaces')}
         </a>
       </nav>
     </>

@@ -1,3 +1,5 @@
+import { i18nText } from '../../../shared/i18n/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { useEffect, useRef, useState } from 'react';
 export function notePreviewText(markdown: string) {
   return markdown
@@ -8,6 +10,7 @@ export function notePreviewText(markdown: string) {
     .replace(/\[([ xX])\]/g, (_, value) => (value.toLowerCase() === 'x' ? '✓' : '□'));
 }
 export function NoteCardPreview({ content }: { content: string }) {
+  useLanguage();
   const ref = useRef<HTMLParagraphElement>(null);
   const [overflow, setOverflow] = useState(false);
   const text = notePreviewText(content);
@@ -22,9 +25,11 @@ export function NoteCardPreview({ content }: { content: string }) {
   }, [text]);
   return (
     <span className="wu-note-card-excerpt" data-overflow={overflow}>
-      <p ref={ref}>{text || 'No content yet.'}</p>
+      <p ref={ref}>{text || i18nText('No content yet.')}</p>
       {overflow && (
-        <span className="wu-visually-hidden">Open this note to read the full content.</span>
+        <span className="wu-visually-hidden">
+          {i18nText('Open this note to read the full content.')}
+        </span>
       )}
     </span>
   );

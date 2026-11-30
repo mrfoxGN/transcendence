@@ -1,3 +1,6 @@
+import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { getLocale } from '../../../shared/i18n/locale';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowRight, Bug, GitCommitHorizontal, GitMerge, Plus, Wrench } from 'lucide-react';
 
 import './github-recent-commits.css';
@@ -42,23 +45,23 @@ const commitLabels = {
 };
 
 export function GithubRecentCommits({ commits, onViewAll }: GithubRecentCommitsProps) {
+  useLanguage();
   return (
     <section className="wu-github-recent">
       <header className="wu-github-recent__heading">
-        <h2>Recent commits</h2>
+        <h2>{i18nText('Recent commits')}</h2>
 
         <button type="button" className="wu-text-button" onClick={onViewAll}>
-          View all
-          <ArrowRight size={15} aria-hidden="true" />
+          {i18nText('View all')} <ArrowRight size={15} aria-hidden="true" />
         </button>
       </header>
 
       {!commits ? (
         <p role="status" className="wu-github-recent__empty">
-          Loading commits…
+          {i18nText('Loading commits…')}{' '}
         </p>
       ) : commits.length === 0 ? (
-        <p className="wu-github-recent__empty">No synchronized commits yet.</p>
+        <p className="wu-github-recent__empty">{i18nText('No synchronized commits yet.')}</p>
       ) : (
         <ol className="wu-github-recent__timeline">
           {commits.slice(0, 4).map((commit) => {
@@ -94,10 +97,10 @@ export function GithubRecentCommits({ commits, onViewAll }: GithubRecentCommitsP
                       )}
 
                       <div className="wu-github-recent__metadata">
-                        <span>{commit.authorName ?? 'Unknown author'}</span>
+                        <span>{commit.authorName ?? i18nText('Unknown author')}</span>
                         <span aria-hidden="true">·</span>
                         <time dateTime={commit.committedAt}>
-                          {new Date(commit.committedAt).toLocaleDateString(undefined, {
+                          {new Date(commit.committedAt).toLocaleDateString(getLocale(), {
                             month: 'short',
                             day: 'numeric',
                           })}
@@ -105,7 +108,7 @@ export function GithubRecentCommits({ commits, onViewAll }: GithubRecentCommitsP
                       </div>
                     </div>
 
-                    <span className="wu-github-recent__badge">{commitLabels[type]}</span>
+                    <span className="wu-github-recent__badge">{i18nLabel(commitLabels[type])}</span>
                   </div>
                 </div>
               </li>

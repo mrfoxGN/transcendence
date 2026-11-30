@@ -1,3 +1,5 @@
+import { i18nLabel } from '../i18n/ui';
+import { useLanguage } from '../i18n/LanguageProvider';
 import { MoreHorizontal } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from './Icon';
@@ -8,6 +10,7 @@ export function ActionMenu({
   label: string;
   actions: { label: string; run: () => void; disabled?: boolean }[];
 }) {
+  useLanguage();
   const id = useId();
   const menu = useRef<HTMLDivElement>(null),
     trigger = useRef<HTMLButtonElement>(null);
@@ -125,7 +128,7 @@ export function ActionMenu({
               action.run();
             }}
           >
-            {action.label}
+            {i18nLabel(action.label)}
           </button>
         ))}
       </div>

@@ -1,3 +1,5 @@
+import { i18nText } from '../../../shared/i18n/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import './github-network.css';
 interface Collaborator {
   login: string;
@@ -18,28 +20,29 @@ export function GithubDevelopmentNetwork({
   onRetry,
   onViewAll,
 }: GithubDevelopmentNetworkProps) {
+  useLanguage();
   const visible = [...(collaborators ?? [])]
     .sort((a, b) => Number(b.isOwner) - Number(a.isOwner))
     .slice(0, 4);
   return (
     <section className="wu-github-network">
       <header className="wu-github-network__heading">
-        <h2>Collaborators</h2>
+        <h2>{i18nText('Collaborators')}</h2>
         <button type="button" className="wu-text-button" onClick={onViewAll}>
-          View all
+          {i18nText('View all')}{' '}
         </button>
       </header>
       {error ? (
         <div role="alert">
-          <p>Could not load collaborators.</p>
+          <p>{i18nText('Could not load collaborators.')}</p>
           <button className="wu-text-button" type="button" onClick={onRetry}>
-            Try again
+            {i18nText('Try again')}{' '}
           </button>
         </div>
       ) : !collaborators ? (
-        <p role="status">Loading collaborators…</p>
+        <p role="status">{i18nText('Loading collaborators…')}</p>
       ) : !visible.length ? (
-        <p>No collaborators found.</p>
+        <p>{i18nText('No collaborators found.')}</p>
       ) : (
         <ul className="wu-github-people-list">
           {visible.map((person) => (
@@ -58,7 +61,7 @@ export function GithubDevelopmentNetwork({
                 </span>
                 <span>
                   {person.login}
-                  <small>{person.isOwner ? 'Owner' : person.role}</small>
+                  <small>{person.isOwner ? i18nText('Owner') : person.role}</small>
                 </span>
               </a>
             </li>
@@ -67,7 +70,7 @@ export function GithubDevelopmentNetwork({
       )}
       {collaborators && (
         <p className="wu-github-network__footer">
-          {collaborators.length} collaborators with repository access
+          {collaborators.length} {i18nText('collaborators with repository access')}{' '}
         </p>
       )}
     </section>

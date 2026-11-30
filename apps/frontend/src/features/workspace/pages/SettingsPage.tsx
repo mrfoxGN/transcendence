@@ -1,3 +1,7 @@
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
+import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { Button, Input, Textarea } from '../../../shared/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import {
   Archive,
   Bell,
@@ -12,7 +16,6 @@ import {
   UsersRound,
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Button, Input, Textarea } from '../../../shared/ui';
 import { finishInputEdit, saveTextOnBlur } from '../autosave';
 import type { PageHeading, PageKey } from '../types';
 import { jsonRequest, workspaceRequest } from '../workspace-api';
@@ -83,6 +86,7 @@ export function SettingsPage({
   onSectionChange: (section: string) => void;
   initialTab?: string;
 }) {
+  useLanguage();
   const [tab, setTab] = useState<string>(
     [...workspaceTabs, ...personalTabs].includes(initialTab) ? initialTab : 'General',
   );
@@ -111,6 +115,7 @@ export function SettingsPage({
   const [attempt, setAttempt] = useState(0);
   const [settingsError, setSettingsError] = useState('');
   const [error, setError] = useState('');
+  useFeedbackToast(error);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -202,13 +207,13 @@ export function SettingsPage({
   }
 
   const sectionNavigation = (
-    <nav className="wu-settings-section-nav" aria-label="Settings sections">
+    <nav className="wu-settings-section-nav" aria-label={i18nText('Settings sections')}>
       {[
         ['Workspace', workspaceTabs],
         ['Personal', personalTabs],
       ].map(([group, items]) => (
         <section key={group as string}>
-          <h2>{group as string}</h2>
+          <h2>{i18nLabel(group as string)}</h2>
           {(items as string[]).map((name) => {
             const Icon = sectionIcons[name as keyof typeof sectionIcons];
             return (
@@ -219,7 +224,7 @@ export function SettingsPage({
                 onClick={() => selectTab(name)}
               >
                 <Icon size={16} aria-hidden="true" />
-                {name}
+                {i18nLabel(name)}
               </button>
             );
           })}
@@ -234,7 +239,7 @@ export function SettingsPage({
         (busy || notice) && (
           <span className="wu-muted" role="status">
             {!busy && <CheckCircle2 size={14} aria-hidden="true" />}
-            {busy ? 'Saving…' : notice}
+            {busy ? i18nText('Saving…') : notice}
           </span>
         ),
       )}
@@ -246,24 +251,22 @@ export function SettingsPage({
           className="wu-settings-mobile-trigger"
           aria-haspopup="dialog"
           aria-expanded={navigationOpen}
-          aria-label={`Settings section: ${tab}`}
           onClick={() => setNavigationOpen(true)}
         >
           <span>
-            <small>Settings section</small>
-            <strong>{tab}</strong>
+            <small>{i18nText('Settings section')}</small> <strong>{i18nLabel(tab)}</strong>
           </span>
           <ChevronDown size={17} aria-hidden="true" />
         </button>
         <section
           ref={contentPanel}
           tabIndex={0}
-          aria-label={tab + ' settings'}
+          aria-label={tab + i18nText(' settings')}
           className={
             'wu-panel wu-settings-panel' + (tab === 'Archive' ? ' wu-settings-panel--danger' : '')
           }
         >
-          {error && !confirm && <p role="alert">{error}</p>}
+          {error && !confirm && <p>{i18nError(error)}</p>}
           {personal ? (
             <PersonalSettings
               key={tab}
@@ -287,16 +290,16 @@ export function SettingsPage({
                         .toUpperCase()}
                     </span>
                     <div>
-                      <h2>Workspace profile</h2>
-                      <p>Workspace details and reporting preferences.</p>
+                      <h2>{i18nText('Workspace profile')}</h2>
+                      <p>{i18nText('Workspace details and reporting preferences.')}</p>
                     </div>
                   </div>
                   <label className="wu-field-label">
-                    Name
+                    {i18nText('Name')}{' '}
                     <Input
                       name="name"
                       defaultValue={workspace.name}
-                      placeholder="e.g. Platform engineering"
+                      placeholder={i18nText('e.g. Platform engineering')}
                       required
                       maxLength={120}
                       readOnly={!editable}
@@ -307,11 +310,11 @@ export function SettingsPage({
                     />
                   </label>
                   <label className="wu-field-label">
-                    Description
+                    {i18nText('Description')}{' '}
                     <Textarea
                       name="description"
                       defaultValue={workspace.description ?? ''}
-                      placeholder="What does this workspace organize?"
+                      placeholder={i18nText('What does this workspace organize?')}
                       rows={3}
                       readOnly={!editable}
                       onBlur={(event) =>
@@ -322,14 +325,14 @@ export function SettingsPage({
                     />
                   </label>
                   <label className="wu-field-label">
-                    Reporting time zone
+                    {i18nText('Reporting time zone')}{' '}
                     <Input
                       name="reportingTimeZone"
                       aria-describedby="settings-timezone-hint"
                       list="wu-workspace-time-zones"
                       maxLength={80}
                       defaultValue={workspace.reportingTimeZone ?? 'Africa/Casablanca'}
-                      placeholder="e.g. Africa/Casablanca"
+                      placeholder={i18nText('e.g. Africa/Casablanca')}
                       readOnly={!editable}
                       onBlur={(event) =>
                         saveTextOnBlur(
@@ -341,7 +344,7 @@ export function SettingsPage({
                       onKeyDown={finishInputEdit}
                     />
                     <span id="settings-timezone-hint" className="wu-field-hint">
-                      Used for reporting periods and relative due-date filters.
+                      {i18nText('Used for reporting periods and relative due-date filters.')}{' '}
                     </span>
                   </label>
                   <datalist id="wu-workspace-time-zones">
@@ -356,18 +359,18 @@ export function SettingsPage({
                     ))}
                   </datalist>
                   <div className="wu-readonly-field">
-                    <span>Owner</span>
-                    <strong>{ownerName ?? 'Workspace owner'}</strong>
+                    <span>{i18nText('Owner')}</span>
+                    <strong>{ownerName ?? i18nText('Workspace owner')}</strong>
                   </div>
                 </>
               )}
               {tab === 'Board settings' && (
                 <>
-                  <h2>Board settings</h2>
+                  <h2>{i18nText('Board settings')}</h2>
                   {settings && <BoardSettingsPreview limit={settings.activeWipLimit} />}
                   {settingsError ? (
                     <p role="alert">
-                      {settingsError}{' '}
+                      {i18nError(settingsError)}{' '}
                       <button
                         type="button"
                         onClick={() => {
@@ -375,15 +378,15 @@ export function SettingsPage({
                           setAttempt((value) => value + 1);
                         }}
                       >
-                        Retry
+                        {i18nText('Retry')}{' '}
                       </button>
                     </p>
                   ) : !settings ? (
-                    <p role="status">Loading board settings…</p>
+                    <p role="status">{i18nText('Loading board settings…')}</p>
                   ) : (
                     <>
                       <label className="wu-field-label">
-                        Active work limit
+                        {i18nText('Active work limit')}{' '}
                         <Input
                           name="limit"
                           aria-describedby="settings-work-limit-hint"
@@ -391,7 +394,7 @@ export function SettingsPage({
                           min={1}
                           required
                           defaultValue={settings.activeWipLimit}
-                          placeholder="e.g. 3"
+                          placeholder={i18nText('e.g. 3')}
                           readOnly={!editable}
                           onBlur={(event) =>
                             saveTextOnBlur(event, String(settings.activeWipLimit), (value) =>
@@ -401,16 +404,16 @@ export function SettingsPage({
                           onKeyDown={finishInputEdit}
                         />
                         <span id="settings-work-limit-hint" className="wu-field-hint">
-                          The limit includes In progress and Review.
+                          {i18nText('The limit includes In progress and Review.')}{' '}
                         </span>
                       </label>
                       <label className="wu-field-label">
-                        Definition of ready
+                        {i18nText('Definition of ready')}{' '}
                         <Textarea
                           name="definitionOfReady"
                           rows={3}
                           defaultValue={definitionText(settings.definitionOfReady)}
-                          placeholder="e.g. Scope and acceptance criteria are clear"
+                          placeholder={i18nText('e.g. Scope and acceptance criteria are clear')}
                           readOnly={!editable}
                           onBlur={(event) =>
                             saveTextOnBlur(
@@ -422,12 +425,12 @@ export function SettingsPage({
                         />
                       </label>
                       <label className="wu-field-label">
-                        Definition of done
+                        {i18nText('Definition of done')}{' '}
                         <Textarea
                           name="definitionOfDone"
                           rows={3}
                           defaultValue={definitionText(settings.definitionOfDone)}
-                          placeholder="e.g. Tests pass and the change has been reviewed"
+                          placeholder={i18nText('e.g. Tests pass and the change has been reviewed')}
                           readOnly={!editable}
                           onBlur={(event) =>
                             saveTextOnBlur(
@@ -444,33 +447,38 @@ export function SettingsPage({
               )}
               {tab === 'Access' && (
                 <>
-                  <h2>Workspace access</h2>
+                  <h2>{i18nText('Workspace access')}</h2>
                   <AccessPreview ownerName={ownerName} />
                   <div className="wu-readonly-field">
-                    <span>Your role</span>
-                    <strong>{isOwner ? 'Owner' : 'Member'}</strong>
+                    <span>{i18nText('Your role')}</span>
+                    <strong>{isOwner ? i18nText('Owner') : i18nText('Member')}</strong>
                   </div>
                   <Button variant="secondary" type="button" onClick={() => navigate('team')}>
                     <workspaceIcons.team size={15} />
-                    {editable ? 'Manage members' : 'View team'}
+                    {editable ? i18nText('Manage members') : i18nText('View team')}
                   </Button>
                 </>
               )}
               {tab === 'Integrations' && (
                 <>
-                  <h2>Integrations</h2>
+                  <h2>{i18nText('Integrations')}</h2>
                   <Button variant="secondary" type="button" onClick={() => navigate('github')}>
                     <workspaceIcons.github size={15} />
-                    View GitHub integration
+                    {i18nText('View GitHub integration')}{' '}
                   </Button>
                 </>
               )}
               {tab === 'Archive' && (
                 <>
-                  <h2>{workspace.archivedAt ? 'Workspace archived' : 'Archive workspace'}</h2>
+                  <h2>
+                    {workspace.archivedAt
+                      ? i18nText('Workspace archived')
+                      : i18nText('Archive workspace')}
+                  </h2>
                   <p className="wu-muted">
-                    Archiving pauses changes to shared work. The workspace owner can restore it at
-                    any time.
+                    {i18nText(
+                      'Archiving pauses changes to shared work. The workspace owner can restore it at any time.',
+                    )}{' '}
                   </p>
                   {isOwner && (
                     <Button
@@ -482,7 +490,9 @@ export function SettingsPage({
                         setConfirm(true);
                       }}
                     >
-                      {workspace.archivedAt ? 'Restore workspace' : 'Archive workspace'}
+                      {workspace.archivedAt
+                        ? i18nText('Restore workspace')
+                        : i18nText('Archive workspace')}
                     </Button>
                   )}
                 </>
@@ -493,7 +503,7 @@ export function SettingsPage({
       </div>
       {navigationOpen && (
         <Drawer
-          title="Settings sections"
+          title={i18nText('Settings sections')}
           className="wu-settings-navigation-drawer"
           closeLabel="Close settings navigation"
           onClose={closeNavigation}
@@ -503,11 +513,13 @@ export function SettingsPage({
       )}
       {confirm && (
         <Drawer
-          title={workspace.archivedAt ? 'Restore workspace?' : 'Archive workspace?'}
+          title={
+            workspace.archivedAt ? i18nText('Restore workspace?') : i18nText('Archive workspace?')
+          }
           confirmation
           onClose={() => setConfirm(false)}
         >
-          {error && <p role="alert">{error}</p>}
+          {error && <p>{i18nError(error)}</p>}
           <div className="wu-modal-actions">
             <button
               className="wu-button wu-button--secondary"
@@ -515,14 +527,14 @@ export function SettingsPage({
               disabled={busy}
               onClick={() => setConfirm(false)}
             >
-              Cancel
+              {i18nText('Cancel')}{' '}
             </button>
             <button
               className="wu-button wu-button--primary"
               disabled={busy}
               onClick={() => void changeArchive()}
             >
-              {workspace.archivedAt ? 'Restore' : 'Archive'}
+              {workspace.archivedAt ? i18nText('Restore') : i18nText('Archive')}
             </button>
           </div>
         </Drawer>

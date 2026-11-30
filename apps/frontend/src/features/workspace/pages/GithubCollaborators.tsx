@@ -1,3 +1,5 @@
+import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowUpRight, Crown, Shield, Users, Wrench } from 'lucide-react';
 
 import './github-collaborators.css';
@@ -18,7 +20,9 @@ function getPermission(role: string) {
   switch (role.toLowerCase()) {
     case 'admin':
       return {
-        label: 'Admin',
+        get label() {
+          return i18nText('Admin');
+        },
         style: 'admin',
         icon: Shield,
       };
@@ -26,7 +30,9 @@ function getPermission(role: string) {
     case 'write':
     case 'push':
       return {
-        label: 'Write',
+        get label() {
+          return i18nText('Write');
+        },
         style: 'write',
         icon: Wrench,
       };
@@ -34,21 +40,27 @@ function getPermission(role: string) {
     case 'read':
     case 'pull':
       return {
-        label: 'Read',
+        get label() {
+          return i18nText('Read');
+        },
         style: 'read',
         icon: Shield,
       };
 
     case 'maintain':
       return {
-        label: 'Maintain',
+        get label() {
+          return i18nText('Maintain');
+        },
         style: 'maintain',
         icon: Shield,
       };
 
     case 'triage':
       return {
-        label: 'Triage',
+        get label() {
+          return i18nText('Triage');
+        },
         style: 'triage',
         icon: Shield,
       };
@@ -63,6 +75,7 @@ function getPermission(role: string) {
 }
 
 export function GithubCollaborators({ collaborators }: GithubCollaboratorsProps) {
+  useLanguage();
   const sorted = [...collaborators].sort((a, b) => {
     if (a.isOwner !== b.isOwner) {
       return Number(b.isOwner) - Number(a.isOwner);
@@ -88,8 +101,8 @@ export function GithubCollaborators({ collaborators }: GithubCollaboratorsProps)
           </span>
 
           <div>
-            <h2>Collaborators</h2>
-            <p>People with access to this repository and their permissions.</p>
+            <h2>{i18nText('Collaborators')}</h2>
+            <p>{i18nText('People with access to this repository and their permissions.')}</p>
           </div>
         </div>
 
@@ -101,7 +114,7 @@ export function GithubCollaborators({ collaborators }: GithubCollaboratorsProps)
 
             <div>
               <strong>{collaborators.length}</strong>
-              <span>Collaborators</span>
+              <span>{i18nText('Collaborators')}</span>
             </div>
           </div>
 
@@ -112,7 +125,7 @@ export function GithubCollaborators({ collaborators }: GithubCollaboratorsProps)
 
             <div>
               <strong>{adminCount}</strong>
-              <span>Admin</span>
+              <span>{i18nText('Admin')}</span>
             </div>
           </div>
 
@@ -123,7 +136,7 @@ export function GithubCollaborators({ collaborators }: GithubCollaboratorsProps)
 
             <div>
               <strong>{writeCount}</strong>
-              <span>Write access</span>
+              <span>{i18nText('Write access')}</span>
             </div>
           </div>
         </div>
@@ -132,8 +145,8 @@ export function GithubCollaborators({ collaborators }: GithubCollaboratorsProps)
       {sorted.length === 0 ? (
         <div className="wu-gcollab__empty">
           <Users size={27} aria-hidden="true" />
-          <strong>No collaborators found</strong>
-          <p>No repository collaborators are currently available.</p>
+          <strong>{i18nText('No collaborators found')}</strong>
+          <p>{i18nText('No repository collaborators are currently available.')}</p>
         </div>
       ) : (
         <div className="wu-gcollab__list">
@@ -150,7 +163,7 @@ export function GithubCollaborators({ collaborators }: GithubCollaboratorsProps)
                     href={collaborator.profileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`View ${collaborator.login} on GitHub`}
+                    aria-label={i18nText('View {v0} on GitHub', { v0: collaborator.login })}
                   >
                     <img
                       src={collaborator.avatarUrl}
@@ -172,12 +185,14 @@ export function GithubCollaborators({ collaborators }: GithubCollaboratorsProps)
                       {collaborator.isOwner && (
                         <span className="wu-gcollab__owner">
                           <Crown size={14} aria-hidden="true" />
-                          Owner
+                          {i18nText('Owner')}{' '}
                         </span>
                       )}
                     </div>
 
-                    <span className="wu-gcollab__description">GitHub repository collaborator</span>
+                    <span className="wu-gcollab__description">
+                      {i18nText('GitHub repository collaborator')}
+                    </span>
                   </div>
                 </div>
 
@@ -189,7 +204,7 @@ export function GithubCollaborators({ collaborators }: GithubCollaboratorsProps)
                   >
                     <PermissionIcon size={15} aria-hidden="true" />
 
-                    {permission.label}
+                    {i18nLabel(permission.label)}
                   </span>
                 </div>
               </article>
@@ -200,8 +215,9 @@ export function GithubCollaborators({ collaborators }: GithubCollaboratorsProps)
 
       <p className="wu-gcollab__footer">
         <Shield size={15} aria-hidden="true" />
-        Collaborator permissions are reported by GitHub. Access can be managed through the
-        repository's GitHub settings.
+        {i18nText(
+          "Collaborator permissions are reported by GitHub. Access can be managed through the repository's GitHub settings.",
+        )}{' '}
       </p>
     </section>
   );

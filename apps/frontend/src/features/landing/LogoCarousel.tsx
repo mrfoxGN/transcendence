@@ -1,3 +1,5 @@
+import { i18nLabel, i18nText } from '../../shared/i18n/ui';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import './logo-carousel.css';
 
 const logos = [
@@ -14,9 +16,10 @@ const logos = [
 ];
 
 export function LogoCarousel() {
+  useLanguage();
   return (
-    <section className="logo-carousel section-wrap" aria-label="Tools developers use">
-      <p className="logo-carousel-caption">Tools developers use</p>
+    <section className="logo-carousel section-wrap" aria-label={i18nText('Tools developers use')}>
+      <p className="logo-carousel-caption">{i18nText('Tools developers use')}</p>
       <div className="logo-carousel-window">
         <div className="logo-carousel-track">
           {[false, true].map((duplicate) => (
@@ -28,7 +31,7 @@ export function LogoCarousel() {
               {logos.map(([slug, label]) => (
                 <li key={slug}>
                   <img src={`/integration-logos/${slug}.svg`} width="22" height="22" alt="" />
-                  <span>{label}</span>
+                  <span>{i18nLabel(label)}</span>
                 </li>
               ))}
             </ul>

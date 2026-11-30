@@ -1,3 +1,9 @@
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
+import { FriendshipsDrawer } from './FriendshipsDrawer';
+import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { Button, IconButton, Input, Textarea } from '../../../shared/ui';
+import { getLocale } from '../../../shared/i18n/locale';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import {
   ArrowLeft,
   ArrowUp,
@@ -11,11 +17,11 @@ import {
   Reply,
   Search,
   SquarePen,
+  UsersRound,
   X,
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { IllustratedEmptyState } from '../../../shared/illustrations/EmptyIllustration';
-import { Button, IconButton, Input, Textarea } from '../../../shared/ui';
 import { Avatar, IconTile, Panel } from '../components';
 import type { ServerMessage, useWorkspaceChat } from '../workspace-chat';
 import { workspaceIcons } from '../workspace-icons';
@@ -26,6 +32,7 @@ import './chat.css';
 type Draft = { text: string; requestId?: string; reply?: { id: string; preview: string } };
 
 type ChatPageProps = {
+  token: string;
   workspaceId: string;
   workspaceName: string;
   chat: ReturnType<typeof useWorkspaceChat>;
@@ -37,19 +44,26 @@ type ChatPageProps = {
   workspaceArchived?: boolean;
 };
 
-const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
-const calendar = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+const clock = {
+  format: (date: Date) =>
+    new Intl.DateTimeFormat(getLocale(), { hour: 'numeric', minute: '2-digit' }).format(date),
+};
+const calendar = {
+  format: (date: Date) =>
+    new Intl.DateTimeFormat(getLocale(), { month: 'short', day: 'numeric' }).format(date),
+};
 const filters = ['All', 'Unread'] as const;
 const sections = ['Details', 'Members', 'Links'] as const;
 
 function dayLabel(date: Date) {
   const today = new Date();
-  if (date.toDateString() === today.toDateString()) return 'Today';
+  if (date.toDateString() === today.toDateString()) return i18nText('Today');
   today.setDate(today.getDate() - 1);
   return date.toDateString() === today.toDateString() ? 'Yesterday' : calendar.format(date);
 }
 
 function Portrait({ name, small, url }: { name: string; small?: boolean; url?: string | null }) {
+  useLanguage();
   const initials = name
     .trim()
     .split(/\s+/)
@@ -75,6 +89,7 @@ function Portrait({ name, small, url }: { name: string; small?: boolean; url?: s
 }
 
 export function ChatPage({
+  token,
   workspaceId,
   workspaceName,
   chat,
@@ -85,9 +100,12 @@ export function ChatPage({
   roster,
   workspaceArchived = false,
 }: ChatPageProps) {
+  useLanguage();
   const [sending, setSending] = useState(false);
   const [sendErrors, setSendErrors] = useState<Record<string, string>>({});
   const [conversationError, setConversationError] = useState('');
+  useFeedbackToast(conversationError);
+  useFeedbackToast(sendErrors[selected]);
   const view = useRef<
     { thread: string; atLatest: boolean; anchor?: { id: string; offset: number } } | undefined
   >(undefined);
@@ -100,6 +118,7 @@ export function ChatPage({
   const [searchPage, setSearchPage] = useState(0);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
+  useFeedbackToast(searchError);
   const [hasMoreResults, setHasMoreResults] = useState(false);
   const searchRequest = useRef<AbortController | undefined>(undefined);
   useEffect(() => () => searchRequest.current?.abort(), [selected]);
@@ -120,7 +139,17 @@ export function ChatPage({
       /* Drafts remain available while this view is open. */
     }
   }, [draftKey, drafts]);
-  const [drawer, setDrawer] = useState<'details' | 'new'>();
+  const [drawer, setDrawer] = useState<'details' | 'new' | 'people'>();
+  const [peopleView, setPeopleView] = useState<'friends' | 'received'>('friends');
+  useEffect(() => {
+    const open = () => {
+      setPeopleView('received');
+      setDrawer('people');
+    };
+    if (window.location.hash === '#people-received') open();
+    window.addEventListener('devup:open-people', open);
+    return () => window.removeEventListener('devup:open-people', open);
+  }, []);
   const [showList, setShowList] = useState(false);
   const [detailsCollapsed, setDetailsCollapsed] = useState(true);
   const messageList = useRef<HTMLDivElement>(null);
@@ -363,9 +392,9 @@ export function ChatPage({
           </IconTile>
         )}
         <h3>{thread.title}</h3>
-        <p>{isDirect ? 'Direct conversation' : 'Workspace conversation'}</p>
+        <p>{isDirect ? i18nText('Direct conversation') : i18nText('Workspace conversation')}</p>
       </div>
-      <div className="wu-chat-tabs" role="group" aria-label="Conversation details">
+      <div className="wu-chat-tabs" role="group" aria-label={i18nText('Conversation details')}>
         {sections.map((item) => (
           <button
             key={item}
@@ -373,30 +402,33 @@ export function ChatPage({
             aria-pressed={section === item}
             onClick={() => setSection(item)}
           >
-            {item}
+            {i18nLabel(item)}
           </button>
         ))}
       </div>
       {section === 'Details' && (
         <section className="wu-chat-description">
-          <h3>Description</h3>
+          <h3>{i18nText('Description')}</h3>
           <p>
             {thread.member
-              ? 'Private conversation with ' + thread.member + '.'
-              : 'Share project updates, ask questions, and keep the team in the loop.'}
+              ? i18nText('Private conversation with ') + thread.member + '.'
+              : i18nText('Share project updates, ask questions, and keep the team in the loop.')}
           </p>
         </section>
       )}
       {(section === 'Details' || section === 'Members') && (
         <section>
-          <h3>Members ({members.length})</h3>
+          <h3>
+            {i18nText('Members (')}
+            {members.length})
+          </h3>
           <ul className="wu-chat-members">
             {members.map((member) => (
               <li key={member.id}>
                 <Portrait name={member.name} url={portraitUrl(member.id)} small />
                 <span>
                   <strong>{member.name}</strong>
-                  <small>{member.role}</small>
+                  <small>{i18nLabel(member.role)}</small>
                 </span>
               </li>
             ))}
@@ -405,7 +437,7 @@ export function ChatPage({
       )}
       {section === 'Links' && (
         <section>
-          <h3>Links in loaded messages</h3>
+          <h3>{i18nText('Links in loaded messages')}</h3>
           {links.length ? (
             <ul className="wu-chat-links">
               {links.map((link) => {
@@ -421,14 +453,14 @@ export function ChatPage({
                         <small>{address.pathname + address.search + address.hash}</small>
                       </span>
                       <ExternalLink size={14} aria-hidden="true" />
-                      <span className="wu-sr-only"> (opens in a new tab)</span>
+                      <span className="wu-sr-only"> {i18nText('(opens in a new tab)')}</span>
                     </a>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <p>No links in the loaded messages.</p>
+            <p>{i18nText('No links in the loaded messages.')}</p>
           )}
         </section>
       )}
@@ -437,20 +469,46 @@ export function ChatPage({
 
   return (
     <>
+      {drawer === 'people' && (
+        <FriendshipsDrawer
+          token={token}
+          profileId={profileId}
+          roster={roster}
+          initialView={peopleView}
+          onClose={() => {
+            setDrawer(undefined);
+            if (window.location.hash === '#people-received') {
+              const url = new URL(window.location.href);
+              url.hash = '';
+              history.replaceState(history.state, '', url);
+            }
+          }}
+          onMessage={async (person) => {
+            const id = await chat.openConversation(person.id, person.username);
+            setFilter('All');
+            setQuery('');
+            selectThread(id);
+            setDrawer(undefined);
+          }}
+        />
+      )}
       <div
         className={`wu-chat-layout${showList ? ' is-list-open' : ''}${detailsCollapsed ? ' is-details-collapsed' : ''}`}
       >
         <Panel className="wu-conversation-panel">
           <div className="wu-chat-list-heading">
-            <h2>Messages</h2>
-            <span>{threads.length} conversations</span>
+            <h2>{i18nText('Messages')}</h2>
+            <span>
+              {threads.length}{' '}
+              {threads.length === 1 ? i18nText('conversation') : i18nText('conversations')}
+            </span>
           </div>
           <div className="wu-chat-search-row">
             <IconButton
               type="button"
               className="wu-chat-list-close"
-              aria-label="Hide conversations"
-              title="Hide conversations"
+              aria-label={i18nText('Hide conversations')}
+              title={i18nText('Hide conversations')}
               onClick={() => setShowList(false)}
             >
               <ArrowLeft size={19} />
@@ -459,14 +517,14 @@ export function ChatPage({
               <Search size={17} aria-hidden="true" />
               <Input
                 type="search"
-                aria-label="Search conversations"
-                placeholder="Search conversations"
+                aria-label={i18nText('Search conversations')}
+                placeholder={i18nText('Search conversations')}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
             </label>
           </div>
-          <div className="wu-chat-tabs" role="group" aria-label="Filter conversations">
+          <div className="wu-chat-tabs" role="group" aria-label={i18nText('Filter conversations')}>
             {filters.map((item) => (
               <button
                 key={item}
@@ -474,12 +532,16 @@ export function ChatPage({
                 aria-pressed={filter === item}
                 onClick={() => setFilter(item)}
               >
-                {item}
+                {i18nLabel(item)}
                 {item === 'Unread' && !!unreadCount && <span>{unreadCount}</span>}
               </button>
             ))}
           </div>
-          <div className="wu-chat-conversations" aria-label="Conversations" tabIndex={0}>
+          <div
+            className="wu-chat-conversations"
+            aria-label={i18nText('Conversations')}
+            tabIndex={0}
+          >
             {visibleThreads.map((item) => {
               const latest = item.messages.at(-1);
               return (
@@ -487,7 +549,7 @@ export function ChatPage({
                   {(item.id === 'team' ||
                     visibleThreads.find((entry) => entry.id !== 'team')?.id === item.id) && (
                     <p className="wu-chat-group-label">
-                      {item.id === 'team' ? 'Workspace' : 'Direct messages'}
+                      {item.id === 'team' ? i18nText('Workspace') : i18nText('Direct messages')}
                     </p>
                   )}
                   <button
@@ -520,8 +582,8 @@ export function ChatPage({
                                 ? latest.author.split(' ')[0] + ': '
                                 : '') + latest.text
                           : item.lastMessageAt
-                            ? 'Open conversation'
-                            : 'No messages yet'}
+                            ? i18nText('Open conversation')
+                            : i18nText('No messages yet')}
                       </small>
                     </span>
                     <span className="wu-conversation-meta">
@@ -534,7 +596,10 @@ export function ChatPage({
                         </time>
                       )}
                       {!!item.unread && (
-                        <span className="wu-chat-unread" aria-label={item.unread + ' unread'}>
+                        <span
+                          className="wu-chat-unread"
+                          aria-label={item.unread + i18nText('unread')}
+                        >
                           {item.unread}
                         </span>
                       )}
@@ -546,15 +611,25 @@ export function ChatPage({
             {!visibleThreads.length && (
               <p className="wu-chat-empty">
                 {search
-                  ? 'No conversations match your search.'
-                  : 'No ' + filter.toLowerCase() + ' conversations.'}
+                  ? i18nText('No conversations match your search.')
+                  : i18nText('No ') + filter.toLowerCase() + i18nText(' conversations.')}
               </p>
             )}
           </div>
           <footer className="wu-chat-list-footer">
+            <Button
+              type="button"
+              onClick={() => {
+                setPeopleView('friends');
+                setDrawer('people');
+              }}
+            >
+              <UsersRound size={17} />
+              {i18nText('People')}
+            </Button>
             <Button variant="primary" type="button" onClick={() => setDrawer('new')}>
               <SquarePen size={17} />
-              New message
+              {i18nText('New message')}{' '}
             </Button>
           </footer>
         </Panel>
@@ -564,7 +639,7 @@ export function ChatPage({
             <IconButton
               type="button"
               className="wu-chat-back"
-              aria-label="Show conversations"
+              aria-label={i18nText('Show conversations')}
               onClick={() => setShowList(true)}
             >
               <PanelLeftOpen size={19} />
@@ -580,15 +655,17 @@ export function ChatPage({
               <h2>{thread.title}</h2>
               <p>
                 {thread.member
-                  ? 'Direct message'
-                  : members.length + ' members · General discussion'}
+                  ? i18nText('Direct message')
+                  : members.length + i18nText(' members · General discussion')}
               </p>
             </div>
             <IconButton
               type="button"
               className="wu-chat-search-toggle"
-              aria-label="Search loaded messages"
-              title={searchOpen ? 'Close message search' : 'Search loaded messages'}
+              aria-label={i18nText('Search loaded messages')}
+              title={
+                searchOpen ? i18nText('Close message search') : i18nText('Search loaded messages')
+              }
               aria-controls="chat-message-search"
               aria-expanded={searchOpen}
               onClick={() => setSearchOpen((value) => !value)}
@@ -598,8 +675,8 @@ export function ChatPage({
             <IconButton
               type="button"
               className="wu-chat-details-toggle"
-              aria-label={detailsCollapsed ? 'Show details' : 'Hide details'}
-              title={detailsCollapsed ? 'Show details' : 'Hide details'}
+              aria-label={detailsCollapsed ? i18nText('Show details') : i18nText('Hide details')}
+              title={detailsCollapsed ? i18nText('Show details') : i18nText('Hide details')}
               aria-controls="chat-details"
               aria-expanded={!detailsCollapsed}
               onClick={() => setDetailsCollapsed((value) => !value)}
@@ -613,8 +690,8 @@ export function ChatPage({
             <IconButton
               type="button"
               className="wu-chat-info"
-              aria-label="Show conversation details"
-              title="Show conversation details"
+              aria-label={i18nText('Show conversation details')}
+              title={i18nText('Show conversation details')}
               onClick={() => setDrawer('details')}
             >
               <Info size={19} />
@@ -624,11 +701,12 @@ export function ChatPage({
             <section
               id="chat-message-search"
               className="wu-chat-search-results"
-              aria-label="Search conversation"
+              aria-label={i18nText('Search conversation')}
             >
               <p className="wu-chat-search-hint">
-                Search messages loaded in this conversation. Load older messages to include more
-                history.
+                {i18nText(
+                  'Search messages loaded in this conversation. Load older messages to include more history.',
+                )}{' '}
               </p>
               <form
                 onSubmit={(event) => {
@@ -638,8 +716,8 @@ export function ChatPage({
               >
                 <Input
                   type="search"
-                  aria-label="Search this conversation"
-                  placeholder="Search this conversation…"
+                  aria-label={i18nText('Search this conversation')}
+                  placeholder={i18nText('Search this conversation…')}
                   autoFocus
                   value={searchTerm}
                   maxLength={200}
@@ -650,26 +728,28 @@ export function ChatPage({
                   type="submit"
                   disabled={searching || !searchTerm.trim()}
                 >
-                  Search
+                  {i18nText('Search')}{' '}
                 </button>
               </form>
-              {searching && <p role="status">Searching…</p>}
-              {searchError && <p role="alert">{searchError}</p>}
+              {searching && <p role="status">{i18nText('Searching…')}</p>}
+              {searchError && <p>{i18nError(searchError)}</p>}
               {!searching && searchPage > 0 && !results.length && (
                 <IllustratedEmptyState
                   compact
                   kind="search"
-                  title="No matching messages"
-                  detail="Try a different word or phrase."
+                  title={i18nText('No matching messages')}
+                  detail={i18nText('Try a different word or phrase.')}
                 />
               )}
               {results.map((message) => (
                 <article key={message.id}>
                   <strong>
-                    {message.senderId === profileId ? 'You' : teammateName(message.senderId)}
+                    {message.senderId === profileId
+                      ? i18nText('You')
+                      : teammateName(message.senderId)}
                   </strong>{' '}
                   <time dateTime={message.createdAt}>
-                    {new Date(message.createdAt).toLocaleString()}
+                    {new Date(message.createdAt).toLocaleString(getLocale())}
                   </time>
                   {message.reply && <blockquote>{message.reply.preview.slice(0, 100)}</blockquote>}
                   {message.content && <p>{message.content}</p>}
@@ -691,7 +771,7 @@ export function ChatPage({
                         composer.current?.focus();
                       }}
                     >
-                      Reply
+                      {i18nText('Reply')}{' '}
                     </button>
                   )}
                 </article>
@@ -703,7 +783,7 @@ export function ChatPage({
                   disabled={searching}
                   onClick={() => void searchHistory(searchPage + 1)}
                 >
-                  More results
+                  {i18nText('More results')}{' '}
                 </button>
               )}
             </section>
@@ -711,11 +791,13 @@ export function ChatPage({
           {chat.connection !== 'connected' && (
             <div className="wu-chat-connection">
               <span role="status">
-                {chat.connection === 'connecting' ? 'Connecting to chat…' : 'Reconnecting to chat…'}
+                {chat.connection === 'connecting'
+                  ? i18nText('Connecting to chat…')
+                  : i18nText('Reconnecting to chat…')}
               </span>
               {chat.connection === 'reconnecting' && (
                 <button className="wu-text-button" type="button" onClick={chat.reconnect}>
-                  Retry connection
+                  {i18nText('Retry connection')}{' '}
                 </button>
               )}
             </div>
@@ -725,14 +807,17 @@ export function ChatPage({
             onScroll={recordPosition}
             className="wu-messages"
             role="log"
-            aria-label={thread.title + ' messages'}
+            aria-live={chat.loading || chat.loadingOlder ? 'off' : 'polite'}
+            aria-relevant="additions text"
+            aria-atomic="false"
+            aria-label={thread.title + i18nText(' messages')}
             tabIndex={0}
           >
             {chat.error && (
               <p role="alert">
-                {chat.error}{' '}
+                {i18nError(chat.error)}{' '}
                 <button className="wu-text-button" type="button" onClick={chat.retry}>
-                  Try again
+                  {i18nText('Try again')}{' '}
                 </button>
               </p>
             )}
@@ -743,10 +828,12 @@ export function ChatPage({
                 disabled={chat.loading || chat.loadingOlder}
                 onClick={() => void chat.loadOlder()}
               >
-                {chat.loadingOlder ? 'Loading older messages…' : 'Load older messages'}
+                {chat.loadingOlder
+                  ? i18nText('Loading older messages…')
+                  : i18nText('Load older messages')}
               </button>
             )}
-            {chat.loading && <p role="status">Loading messages…</p>}
+            {chat.loading && <p role="status">{i18nText('Loading messages…')}</p>}
             {!chat.loading && !chat.error && !thread.messages.length && (
               <div className="wu-chat-empty-conversation">
                 <IllustratedEmptyState
@@ -754,10 +841,12 @@ export function ChatPage({
                   title={thread.title}
                   detail={
                     readOnly
-                      ? 'No messages in this conversation.'
+                      ? i18nText('No messages in this conversation.')
                       : isDirect
-                        ? 'Start with a hello or share an update.'
-                        : 'Your team conversation starts here. Share an update or ask a question.'
+                        ? i18nText('Start with a hello or share an update.')
+                        : i18nText(
+                            'Your team conversation starts here. Share an update or ask a question.',
+                          )
                   }
                 />
               </div>
@@ -794,7 +883,9 @@ export function ChatPage({
                     )}
                     <div className="wu-message-content">
                       <div className="wu-message-meta">
-                        {!grouped && <strong>{message.own ? 'You' : message.author}</strong>}
+                        {!grouped && (
+                          <strong>{message.own ? i18nText('You') : message.author}</strong>
+                        )}
                         <time dateTime={message.sentAt}>{clock.format(date)}</time>
                       </div>
                       <div className="wu-message-bubble">
@@ -802,9 +893,9 @@ export function ChatPage({
                           <blockquote className="wu-chat-quote">
                             <strong>
                               {message.reply.unavailable
-                                ? 'Original message'
+                                ? i18nText('Original message')
                                 : message.reply.senderId === profileId
-                                  ? 'You'
+                                  ? i18nText('You')
                                   : teammateName(message.reply.senderId)}
                             </strong>
                             <p>{message.reply.preview.slice(0, 100)}</p>
@@ -830,7 +921,7 @@ export function ChatPage({
                             composer.current?.focus();
                           }}
                         >
-                          <Reply size={14} /> Reply
+                          <Reply size={14} /> {i18nText('Reply')}{' '}
                         </button>
                       )}
                     </div>
@@ -849,29 +940,31 @@ export function ChatPage({
                 recordPosition();
               }}
             >
-              Jump to latest
+              {i18nText('Jump to latest')}{' '}
             </button>
           )}
           {readOnly ? (
             <p className="wu-chat-archive-note">
-              Team chat is read-only while this workspace is archived.
+              {i18nText('Team chat is read-only while this workspace is archived.')}{' '}
             </p>
           ) : (
             <form className="wu-message-form" onSubmit={submitMessage}>
               {sendError && (
-                <p role="alert">
-                  {sendError}{' '}
+                <p>
+                  {i18nError(sendError)}{' '}
                   <button className="wu-text-button" type="submit" disabled={sending || !canSend}>
-                    Retry send
+                    {i18nText('Retry send')}{' '}
                   </button>
                 </p>
               )}
               {draft.reply && (
                 <div className="wu-chat-draft-chip">
-                  <span>Replying to {draft.reply.preview.slice(0, 100)}</span>
+                  <span>
+                    {i18nText('Replying to')} {draft.reply.preview.slice(0, 100)}
+                  </span>
                   <IconButton
                     type="button"
-                    aria-label="Remove reply"
+                    aria-label={i18nText('Remove reply')}
                     disabled={sending}
                     onClick={() =>
                       setDrafts((current) => ({ ...current, [thread.id]: { text: draft.text } }))
@@ -885,9 +978,11 @@ export function ChatPage({
                 <Textarea
                   ref={composer}
                   rows={1}
-                  aria-label="Message"
+                  aria-label={i18nText('Message')}
                   placeholder={
-                    thread.id === 'team' ? 'Message the team…' : `Message ${thread.title}…`
+                    thread.id === 'team'
+                      ? i18nText('Message the team…')
+                      : `Message ${thread.title}…`
                   }
                   value={draft.text}
                   disabled={sending}
@@ -912,15 +1007,16 @@ export function ChatPage({
                   type="submit"
                   variant="primary"
                   className="wu-chat-square"
-                  aria-label="Send message"
-                  title="Send message"
+                  aria-label={i18nText('Send message')}
+                  title={i18nText('Send message')}
                   disabled={sending || !canSend}
                 >
                   <ArrowUp size={20} />
                 </Button>
               </div>
               <p className="wu-chat-composer-hint">
-                Enter to send <span>·</span> Shift + Enter for a new line
+                {i18nText('Enter to send')} <span>·</span>{' '}
+                {i18nText('Shift + Enter for a new line')}{' '}
               </p>
             </form>
           )}
@@ -928,26 +1024,28 @@ export function ChatPage({
         <section
           className="wu-panel wu-chat-details"
           id="chat-details"
-          aria-label="Conversation details"
+          aria-label={i18nText('Conversation details')}
         >
           {details}
         </section>
       </div>
-      {drawer && (
+      {(drawer === 'details' || drawer === 'new') && (
         <Drawer
-          title={drawer === 'details' ? 'Conversation details' : 'New message'}
+          title={drawer === 'details' ? i18nText('Conversation details') : i18nText('New message')}
           onClose={() => setDrawer(undefined)}
         >
           {drawer === 'details' && <div className="wu-chat-details-body">{details}</div>}
           {drawer === 'new' && (
             <div className="wu-chat-picker">
-              {conversationError && <p role="alert">{conversationError}</p>}
+              {conversationError && <p>{i18nError(conversationError)}</p>}
               {!teammates.length && (
                 <IllustratedEmptyState
                   compact
                   kind="team"
-                  title="No teammates yet"
-                  detail="Invite someone from the Team page to start a direct conversation."
+                  title={i18nText('No teammates yet')}
+                  detail={i18nText(
+                    'Invite someone from the Team page to start a direct conversation.',
+                  )}
                 />
               )}
               {teammates.map((person) => (

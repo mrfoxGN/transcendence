@@ -1,19 +1,23 @@
+import { useFriendRequestNotices } from './workspace/useFriendRequestNotices';
+import { useFeedbackToast, useToasts } from '../shared/notifications/ToastProvider';
+import { ToastViewport } from '../shared/notifications/ToastViewport';
+import { i18nError, i18nLabel, i18nText } from '../shared/i18n/ui';
+import { Button, IconButton, Input, Textarea } from '../shared/ui';
 import {
   Archive,
   ArrowLeft,
   ArrowRight,
-  CheckCircle2,
   ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
-  X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Select } from '../shared/controls/Select';
+import { useLanguage } from '../shared/i18n/LanguageProvider';
 import { IllustratedEmptyState } from '../shared/illustrations/EmptyIllustration';
-import { Button, IconButton, Input, Textarea } from '../shared/ui';
 import { sessionKey, signOut, switchAccount } from './auth/session';
+import { cacheConfirmedTheme, readCachedTheme } from './auth/theme-cache';
 import './workspace-app.css';
 import { MessageToast } from './workspace/MessageToast';
 import { NotificationInbox } from './workspace/NotificationInbox';
@@ -22,7 +26,7 @@ import { TaskDetails } from './workspace/TaskDetails';
 import { TaskFacets, emptyFacets, matchesTaskFacets } from './workspace/TaskFacets';
 import { TaskProjectField } from './workspace/TaskProjectField';
 import { WorkspaceCommand } from './workspace/WorkspaceCommand';
-import { LoadingPanel } from './workspace/WorkspaceControls';
+import { Drawer, LoadingPanel } from './workspace/WorkspaceControls';
 import { WorkspaceSwitcher } from './workspace/WorkspaceSwitcher';
 import { ActivityPage, type ActivityEvent } from './workspace/pages/ActivityPage';
 import { AnalyticsPage } from './workspace/pages/AnalyticsPage';
@@ -56,6 +60,7 @@ import {
 import { useWorkspaceChat } from './workspace/workspace-chat';
 import { rememberWorkspace } from './workspace/workspace-history';
 import { workspaceIcons } from './workspace/workspace-icons';
+import { useWorkspaceSync } from './workspace/workspace-sync';
 import './workspace/workspace-navigation.css';
 import type { Project } from './workspace/workspace-projects';
 import {
@@ -66,24 +71,90 @@ import {
   type Member,
 } from './workspace/workspace-tasks';
 
-const navigation: { key: PageKey; label: string; icon: typeof workspaceIcons.home }[] = [
+const navigationItems: { key: PageKey; label: string; icon: typeof workspaceIcons.home }[] = [
   { key: 'home', label: 'Home', icon: workspaceIcons.home },
-  { key: 'projects', label: 'Projects', icon: workspaceIcons.projects },
-  { key: 'backlog', label: 'Backlog', icon: workspaceIcons.backlog },
-  { key: 'board', label: 'Board', icon: workspaceIcons.board },
-  { key: 'github', label: 'GitHub', icon: workspaceIcons.github },
-  { key: 'activity', label: 'Activity', icon: workspaceIcons.activity },
-  { key: 'team', label: 'Team', icon: workspaceIcons.team },
-  { key: 'chat', label: 'Chat', icon: workspaceIcons.chat },
-  { key: 'files', label: 'Files', icon: workspaceIcons.files },
-  { key: 'notes', label: 'Notes', icon: workspaceIcons.notes },
-  { key: 'analytics', label: 'Analytics', icon: workspaceIcons.analytics },
-  { key: 'settings', label: 'Settings', icon: workspaceIcons.settings },
+  {
+    key: 'projects',
+    get label() {
+      return i18nText('Projects');
+    },
+    icon: workspaceIcons.projects,
+  },
+  {
+    key: 'backlog',
+    get label() {
+      return i18nText('Backlog');
+    },
+    icon: workspaceIcons.backlog,
+  },
+  {
+    key: 'board',
+    get label() {
+      return i18nText('Board');
+    },
+    icon: workspaceIcons.board,
+  },
+  {
+    key: 'github',
+    get label() {
+      return i18nText('GitHub');
+    },
+    icon: workspaceIcons.github,
+  },
+  {
+    key: 'activity',
+    get label() {
+      return i18nText('Activity');
+    },
+    icon: workspaceIcons.activity,
+  },
+  {
+    key: 'team',
+    get label() {
+      return i18nText('Team');
+    },
+    icon: workspaceIcons.team,
+  },
+  {
+    key: 'chat',
+    get label() {
+      return i18nText('Chat');
+    },
+    icon: workspaceIcons.chat,
+  },
+  {
+    key: 'files',
+    get label() {
+      return i18nText('Files');
+    },
+    icon: workspaceIcons.files,
+  },
+  {
+    key: 'notes',
+    get label() {
+      return i18nText('Notes');
+    },
+    icon: workspaceIcons.notes,
+  },
+  {
+    key: 'analytics',
+    get label() {
+      return i18nText('Analytics');
+    },
+    icon: workspaceIcons.analytics,
+  },
+  {
+    key: 'settings',
+    get label() {
+      return i18nText('Settings');
+    },
+    icon: workspaceIcons.settings,
+  },
 ];
 
 function getPageFromUrl(): PageKey {
   const value = new URLSearchParams(window.location.search).get('page');
-  return navigation.some((item) => item.key === value) ? (value as PageKey) : 'home';
+  return navigationItems.some((item) => item.key === value) ? (value as PageKey) : 'home';
 }
 
 function getChatThreadFromUrl() {
@@ -91,6 +162,8 @@ function getChatThreadFromUrl() {
 }
 
 export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
+  const { language, direction, t, formatNumber } = useLanguage();
+  const navigation = navigationItems.map((item) => ({ ...item, label: t(item.key) }));
   const [sidebarPreference, setSidebarPreference] = useState(() =>
     localStorage.getItem('devup-sidebar'),
   );
@@ -116,6 +189,13 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
   const token = sessionStorage.getItem(sessionKey);
   const [page, setPage] = useState<PageKey>(getPageFromUrl);
   const workspaceHistory = useWorkspaceHistory(workspaceId);
+  const previousPage = useRef(page);
+  useEffect(() => {
+    if (previousPage.current !== page) {
+      previousPage.current = page;
+      document.getElementById('main')?.focus({ preventScroll: true });
+    }
+  }, [page]);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   useEffect(() => {
     if (!mobileSidebarOpen) return;
@@ -162,11 +242,12 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
   const [workspaceError, setWorkspaceError] = useState('');
   const [workspaceAttempt, setWorkspaceAttempt] = useState(0);
   const workspaceName = workspace?.name ?? 'Workspace';
-  const [profile, setProfile] = useState<PersonalProfile>({
+  const [profile, setProfile] = useState<PersonalProfile>(() => ({
     id: '',
     username: 'Workspace member',
     email: '',
-  });
+    theme: readCachedTheme(token) ?? 'system',
+  }));
   const {
     id: profileId,
     username: profileName,
@@ -197,16 +278,26 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     new URLSearchParams(location.search).get('task'),
   );
   const [modal, setModal] = useState<'task' | 'invite' | null>(null);
-  const [toast, setToast] = useState('');
+  const { notify, dismiss: dismissToast } = useToasts();
+  useFriendRequestNotices(token, profileId, () => {
+    navigate('chat', 'people-received');
+    window.dispatchEvent(new Event('devup:open-people'));
+  });
+  useFeedbackToast(columnError);
+  useFeedbackToast(taskError);
   const [inviteDelivery, setInviteDelivery] = useState<TeamInvitation>();
   const workspacePath = 'workspaces/' + encodeURIComponent(workspaceId);
+  useWorkspaceSync(workspacePath, !!token, () => {
+    setBoardAttempt((value) => value + 1);
+    setWorkspaceAttempt((value) => value + 1);
+  });
   const filePath = workspacePath + '/files';
   const workspaceFiles = useWorkspaceCollection<WorkspaceFile>(filePath, token);
   const members = useWorkspaceCollection<Member>(workspacePath + '/members', token);
   const projectsPath = workspacePath + '/projects';
   const projects = useWorkspaceCollection<Project>(
     projectsPath,
-    page === 'projects' || page === 'home' || selectedTaskId ? token : null,
+    page === 'projects' || page === 'home' || page === 'analytics' || selectedTaskId ? token : null,
   );
   const invitations = useWorkspaceCollection<TeamInvitation>(
     workspacePath + '/invitations',
@@ -271,7 +362,10 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         }
         if (!response.ok) return;
         const profile = (await response.json()) as PersonalProfile;
-        if (!controller.signal.aborted) setProfile(profile);
+        if (!controller.signal.aborted) {
+          cacheConfirmedTheme(token, profile.theme);
+          setProfile(profile);
+        }
       })
       .catch(() => {});
     return () => controller.abort();
@@ -292,7 +386,11 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         if (controller.signal.aborted) return;
         if (error instanceof WorkspaceRequestError && [403, 404].includes(error.status))
           setWorkspace(undefined);
-        setWorkspaceError(error.message);
+        if (
+          !workspace ||
+          (error instanceof WorkspaceRequestError && [403, 404].includes(error.status))
+        )
+          setWorkspaceError(error.message);
       });
     return () => controller.abort();
   }, [token, workspacePath, workspaceAttempt]);
@@ -326,7 +424,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         }
       })
       .catch((error) => {
-        if (!controller.signal.aborted) setBoardError(error.message);
+        if (!controller.signal.aborted && !board) setBoardError(error.message);
       });
     return () => controller.abort();
   }, [workspacePath, token, boardAttempt]);
@@ -346,7 +444,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [page]);
+  }, [page, language]);
 
   useEffect(() => {
     const preference = matchMedia('(prefers-color-scheme: dark)');
@@ -355,21 +453,6 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     sync();
     return () => preference.removeEventListener('change', sync);
   }, []);
-
-  useEffect(() => {
-    if (!toast) return;
-    const id = window.setTimeout(() => setToast(''), 2800);
-    return () => window.clearTimeout(id);
-  }, [toast]);
-
-  useEffect(() => {
-    if (!modal) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !submittingModal.current) setModal(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [modal]);
 
   const pageLabel = navigation.find((item) => item.key === page)?.label ?? 'Home';
   const reportingTimeZone =
@@ -444,7 +527,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       setBoardAttempt((value) => value + 1);
       recentActivity.retry();
       setModal(null);
-      setToast('Task added to the backlog.');
+      notify({ kind: 'success', message: 'Task added to the backlog.' });
     } catch (error) {
       setTaskError(
         error instanceof WorkspaceRequestError
@@ -523,13 +606,19 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             jsonRequest('PATCH', { position: targetPosition }),
           ).catch(() => {});
         }
-        setToast(`Moved “${task.title}” to ${column.label}.`);
+        notify({
+          kind: 'success',
+          message: i18nText('Moved “{v0}” to {v1}.', {
+            v0: task.title,
+            v1: i18nLabel(column.label),
+          }),
+        });
         recentActivity.retry();
       }
       return true;
     } catch (error) {
       setColumnError(
-        `Could not move “${task.title}” to ${column.label}. ${error instanceof Error ? error.message : 'Try again.'}`,
+        `Could not move “${task.title}” to ${i18nLabel(column.label)}. ${error instanceof Error ? error.message : 'Try again.'}`,
       );
       return false;
     } finally {
@@ -551,7 +640,12 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       await workspaceRequest('auth/logout', token, { method: 'POST' });
       signOut();
     } catch {
-      setToast('Could not log out. Try again.');
+      notify({
+        id: 'logout-error',
+        kind: 'error',
+        message: 'Could not log out. Try again.',
+        version: String(Date.now()),
+      });
       setLoggingOut(false);
     }
   }
@@ -566,10 +660,18 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     themeSaving.current = true;
     try {
       await workspaceRequest('users/' + profileId, token, jsonRequest('PATCH', { theme }));
+      cacheConfirmedTheme(token, theme);
+      dismissToast('theme-error', false);
       setProfile((current) => ({ ...current, theme }));
       return true;
     } catch {
-      setToast('Could not save the theme. Try again.');
+      notify({
+        id: 'theme-error',
+        kind: 'error',
+        message: 'Could not save the theme. Try again.',
+        version: String(Date.now()),
+        actions: [{ label: 'Try again', primary: true, run: () => saveTheme(theme) }],
+      });
       return false;
     } finally {
       themeSaving.current = false;
@@ -631,14 +733,14 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         onClick={() => openTaskForm()}
       >
         <Plus size={15} aria-hidden="true" />
-        {label}
+        {i18nLabel(label)}
       </Button>
     );
   }
 
   function pageHeading(action?: ReactNode) {
     return (
-      <header className="wu-page-heading">
+      <header className="wu-page-heading" dir={direction} lang={language}>
         <div className="wu-page-heading-copy">
           <h1>{pageLabel}</h1>
         </div>
@@ -681,7 +783,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         setBoardAttempt((value) => value + 1);
         return true;
       }
-      setToast('This task is unavailable.');
+      notify({ kind: 'warning', message: 'This task is unavailable.' });
       return false;
     }
     if (!event.resourceId) return false;
@@ -728,16 +830,16 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
               }
               title={
                 /access|private|permission/i.test(workspaceError)
-                  ? 'This space is private'
+                  ? i18nText('This space is private')
                   : /offline|connection/i.test(workspaceError)
-                    ? 'You’re offline'
-                    : 'Could not load this workspace'
+                    ? i18nText('You’re offline')
+                    : i18nText('Could not load this workspace')
               }
               detail={workspaceError}
               action={
                 /access|private|permission/i.test(workspaceError)
-                  ? 'Back to workspaces'
-                  : 'Try again'
+                  ? i18nText('Back to workspaces')
+                  : i18nText('Try again')
               }
               onAction={() => {
                 if (/access|private|permission/i.test(workspaceError))
@@ -749,7 +851,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
               }}
             />
           ) : (
-            <LoadingPanel label="Checking workspace access" />
+            <LoadingPanel label={i18nText('Checking workspace access')} />
           )}
         </>
       );
@@ -759,7 +861,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
           {pageHeading()}
           {boardError ? (
             <p role="alert">
-              {boardError}{' '}
+              {i18nError(boardError)}{' '}
               <button
                 type="button"
                 className="wu-text-button"
@@ -768,11 +870,11 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                   setBoardAttempt((value) => value + 1);
                 }}
               >
-                Try again
+                {i18nText('Try again')}{' '}
               </button>
             </p>
           ) : (
-            <LoadingPanel label="Loading workspace tasks" />
+            <LoadingPanel label={i18nText('Loading workspace tasks')} />
           )}
         </>
       );
@@ -921,6 +1023,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         return (
           token && (
             <ChatPage
+              token={token}
               key={profileId + ':' + workspaceId}
               workspaceId={workspaceId}
               workspaceName={workspace.name}
@@ -955,11 +1058,6 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
               workspaceFiles.setItems((current) => current?.filter((file) => file.id !== id));
               recentActivity.retry();
             }}
-            onRename={(updated) =>
-              workspaceFiles.setItems((current) =>
-                current?.map((file) => (file.id === updated.id ? updated : file)),
-              )
-            }
             onOpenTask={openTaskById}
           />
         );
@@ -986,7 +1084,11 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             setAnalyticsPeriod={setAnalyticsPeriod}
             today={today}
             reportingTimeZone={reportingTimeZone}
-            tasks={tasks}
+            tasks={allTasks}
+            projects={projects.items}
+            members={members.items ?? []}
+            projectError={projects.error}
+            retryProjects={projects.retry}
             activeWipLimit={board?.activeWipLimit ?? 0}
             path={workspacePath + '/analytics'}
             token={token}
@@ -1040,28 +1142,30 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       className={page === 'chat' ? 'workspace-app workspace-app--chat' : 'workspace-app'}
       data-sidebar={sidebarCollapsed ? 'collapsed' : 'expanded'}
       data-mobile-sidebar={mobileSidebarOpen ? 'open' : 'closed'}
+      dir={direction}
+      lang={language}
       data-theme={theme === 'system' ? (browserDark ? 'dark' : 'light') : theme}
     >
       {mobileSidebarOpen && (
         <button
           className="wu-sidebar-backdrop"
-          aria-label="Close navigation"
+          aria-label={t('closeNavigation')}
           onClick={() => setMobileSidebarOpen(false)}
         />
       )}
       <aside className="wu-sidebar" id="workspace-sidebar">
         <div className="wu-sidebar-header">
-          <a className="wu-brand" href="/" aria-label="DevUP home">
+          <a className="wu-brand" href="/" aria-label={t('brandHome')}>
             <img src="/devup.svg" alt="" width="30" height="30" />
-            <strong>DevUP</strong>
+            <strong>{i18nText('DevUP')}</strong>
           </a>
           <IconButton
             className="wu-sidebar-toggle"
             type="button"
             aria-controls="workspace-sidebar"
             aria-expanded={!sidebarCollapsed}
-            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={sidebarCollapsed ? t('expandSidebar') : t('collapseSidebar')}
+            title={sidebarCollapsed ? t('expandSidebar') : t('collapseSidebar')}
             onClick={() => {
               if (matchMedia('(max-width:680px)').matches) setMobileSidebarOpen(false);
               else toggleSidebar();
@@ -1086,7 +1190,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             }}
           />
         </div>
-        <nav className="wu-nav" aria-label="Workspace navigation">
+        <nav className="wu-nav" aria-label={t('navigation')}>
           {navigation.map((item) => {
             const Icon = item.icon;
             return (
@@ -1095,8 +1199,8 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                 type="button"
                 aria-label={
                   item.key === 'chat' && chat.unreadTotal > 0
-                    ? 'Chat, ' + chat.unreadTotal + ' unread messages'
-                    : item.label
+                    ? t('chatUnread', { count: formatNumber(chat.unreadTotal) })
+                    : i18nLabel(item.label)
                 }
                 data-nav-tooltip={item.label}
                 className={`wu-nav-item${page === item.key ? ' is-active' : ''}`}
@@ -1104,7 +1208,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                 onClick={() => navigate(item.key)}
               >
                 <Icon size={17} />
-                <span>{item.label}</span>
+                <span>{i18nLabel(item.label)}</span>
                 {item.key === 'chat' && chat.unreadTotal > 0 && (
                   <b aria-hidden="true">{chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}</b>
                 )}
@@ -1127,18 +1231,18 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             <IconButton
               className="wu-mobile-nav-toggle"
               type="button"
-              aria-label="Open navigation"
+              aria-label={t('openNavigation')}
               aria-controls="workspace-sidebar"
               aria-expanded={mobileSidebarOpen}
               onClick={() => setMobileSidebarOpen(true)}
             >
               <PanelLeftOpen size={18} aria-hidden="true" />
             </IconButton>
-            <div className="wu-history-controls" role="group" aria-label="Page history">
+            <div className="wu-history-controls" role="group" aria-label={t('history')}>
               <IconButton
                 type="button"
-                aria-label="Go back"
-                title="Go back"
+                aria-label={t('back')}
+                title={t('back')}
                 disabled={!workspaceHistory.canBack}
                 onClick={() => history.back()}
               >
@@ -1146,15 +1250,15 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
               </IconButton>
               <IconButton
                 type="button"
-                aria-label="Go forward"
-                title="Go forward"
+                aria-label={t('forward')}
+                title={t('forward')}
                 disabled={!workspaceHistory.canForward}
                 onClick={() => history.forward()}
               >
                 <ArrowRight size={17} aria-hidden="true" />
               </IconButton>
             </div>
-            <nav className="wu-breadcrumbs" aria-label="Breadcrumb">
+            <nav className="wu-breadcrumbs" aria-label={t('breadcrumb')}>
               <button type="button" onClick={() => navigate('home')} title={workspaceName}>
                 {workspaceName}
               </button>
@@ -1162,12 +1266,12 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
               {page === 'projects' && projectSection.startsWith('project-') ? (
                 <>
                   <button type="button" onClick={() => navigate('projects')}>
-                    Projects
+                    {t('projects')}
                   </button>
                   <ChevronRight size={13} aria-hidden="true" />
                   <span aria-current="page">
                     {projects.items?.find((project) => project.id === projectSection.slice(8))
-                      ?.name ?? 'Project'}
+                      ?.name ?? t('project')}
                   </span>
                 </>
               ) : (
@@ -1204,13 +1308,16 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                 : 'wu-page'
           }
           id="main"
+          tabIndex={-1}
+          dir="ltr"
+          lang={language}
           data-archived={archived || undefined}
-          aria-label={page === 'chat' ? 'Chat' : undefined}
+          aria-label={pageLabel}
         >
           {archived && (
             <div className="wu-archive-banner" role="status">
               <Archive size={17} aria-hidden="true" />
-              <span>Archived workspace</span>
+              <span>{t('archived')}</span>
               {workspace?.ownerId === profileId &&
                 (page !== 'settings' || settingsSection !== '#archive') && (
                   <button
@@ -1218,7 +1325,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                     type="button"
                     onClick={() => navigate('settings', 'archive')}
                   >
-                    Restore options
+                    {t('restoreOptions')}
                   </button>
                 )}
             </div>
@@ -1256,148 +1363,127 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         />
       )}
       {!archived && modal && (
-        <div
-          className="wu-overlay"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !submittingModal.current) setModal(null);
-          }}
+        <Drawer
+          variant="modal"
+          className="wu-workspace-form-modal"
+          closeDisabled={taskSaving}
+          onClose={() => setModal(null)}
+          title={modal === 'task' ? i18nText('Create a task') : i18nText('Invite a team member')}
+          description={
+            modal === 'task'
+              ? i18nText('Add a piece of work to the workspace backlog.')
+              : i18nText('Send an invitation to collaborate in this workspace.')
+          }
         >
-          <section
-            className="wu-modal wu-workspace-form-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="modal-title"
-          >
-            <div className="wu-modal-head">
-              <div>
-                <h2 id="modal-title">
-                  {modal === 'task' ? 'Create a task' : 'Invite a team member'}
-                </h2>
-                <p>
-                  {modal === 'task'
-                    ? 'Add a piece of work to the workspace backlog.'
-                    : 'Send an invitation to collaborate in this workspace.'}
-                </p>
+          {modal === 'task' ? (
+            <form onSubmit={submitTask}>
+              <label className="wu-field-label">
+                {i18nText('Task title')}{' '}
+                <Input
+                  autoFocus
+                  name="title"
+                  placeholder={i18nText('What needs to get done?')}
+                  required
+                  maxLength={200}
+                  readOnly={taskSaving}
+                />
+              </label>
+              <label className="wu-field-label">
+                {i18nText('Description')}{' '}
+                <Textarea
+                  name="description"
+                  rows={3}
+                  placeholder={i18nText('Add details for your team')}
+                  readOnly={taskSaving}
+                />
+              </label>
+              <div className="wu-task-create-fields">
+                <label className="wu-field-label">
+                  {i18nText('Assignee')}{' '}
+                  <Select name="assigneeId" disabled={taskSaving}>
+                    <option value="">{i18nText('Unassigned')}</option>
+                    {(members.items ?? []).map((member) => (
+                      <option key={member.userId} value={member.userId}>
+                        {member.username}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+                <label className="wu-field-label">
+                  {i18nText('Priority')}{' '}
+                  <Select name="priority" disabled={taskSaving}>
+                    <option value="">{i18nText('No priority')}</option>
+                    {Object.entries(taskPriorities).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {i18nLabel(label)}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+                <label className="wu-field-label">
+                  {i18nText('Due date')}{' '}
+                  <Input
+                    name="dueDate"
+                    type="date"
+                    min="1000-01-01"
+                    max="9999-12-31"
+                    readOnly={taskSaving}
+                  />
+                </label>
               </div>
-              <IconButton
-                type="button"
-                aria-label="Close dialog"
-                disabled={taskSaving}
-                onClick={() => setModal(null)}
-              >
-                <X size={18} />
-              </IconButton>
-            </div>
-            {modal === 'task' ? (
-              <form onSubmit={submitTask}>
-                <label className="wu-field-label">
-                  Task title
-                  <Input
-                    autoFocus
-                    name="title"
-                    placeholder="What needs to get done?"
-                    required
-                    maxLength={200}
-                    readOnly={taskSaving}
-                  />
-                </label>
-                <label className="wu-field-label">
-                  Description
-                  <Textarea
-                    name="description"
-                    rows={3}
-                    placeholder="Add details for your team"
-                    readOnly={taskSaving}
-                  />
-                </label>
-                <div className="wu-task-create-fields">
-                  <label className="wu-field-label">
-                    Assignee
-                    <Select name="assigneeId" disabled={taskSaving}>
-                      <option value="">Unassigned</option>
-                      {(members.items ?? []).map((member) => (
-                        <option key={member.userId} value={member.userId}>
-                          {member.username}
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
-                  <label className="wu-field-label">
-                    Priority
-                    <Select name="priority" disabled={taskSaving}>
-                      <option value="">No priority</option>
-                      {Object.entries(taskPriorities).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
-                  <label className="wu-field-label">
-                    Due date
-                    <Input
-                      name="dueDate"
-                      type="date"
-                      min="1000-01-01"
-                      max="9999-12-31"
-                      readOnly={taskSaving}
-                    />
-                  </label>
-                </div>
-                {taskError && <p role="alert">{taskError}</p>}
-                <div className="wu-modal-actions">
-                  <Button
-                    variant="secondary"
-                    type="button"
-                    disabled={taskSaving}
-                    onClick={() => setModal(null)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button variant="primary" type="submit" disabled={taskSaving}>
-                    <Plus size={15} />
-                    {taskSaving ? 'Creating…' : 'Create task'}
-                  </Button>
-                </div>
-              </form>
-            ) : (
-              <form onSubmit={submitInvite}>
-                <label className="wu-field-label">
-                  Username or email address
-                  <Input
-                    autoFocus
-                    name="identifier"
-                    type="text"
-                    placeholder="Enter username or email"
-                    required
-                    readOnly={taskSaving}
-                    aria-describedby="invite-email-help"
-                  />
-                </label>
-                <p id="invite-email-help" className="wu-muted">
-                  Enter the email of an existing DevUP user. They'll receive an in-app invitation
-                  and can accept or decline.
-                </p>
-                {taskError && <p role="alert">{taskError}</p>}
-                <div className="wu-modal-actions">
-                  <Button
-                    variant="secondary"
-                    type="button"
-                    disabled={taskSaving}
-                    onClick={() => setModal(null)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button variant="primary" type="submit" disabled={taskSaving}>
-                    <Plus size={15} />
-                    {taskSaving ? 'Sending…' : 'Invite member'}
-                  </Button>
-                </div>
-              </form>
-            )}
-          </section>
-        </div>
+              {taskError && <p>{i18nError(taskError)}</p>}
+              <div className="wu-modal-actions">
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={taskSaving}
+                  onClick={() => setModal(null)}
+                >
+                  {i18nText('Cancel')}{' '}
+                </Button>
+                <Button variant="primary" type="submit" disabled={taskSaving}>
+                  <Plus size={15} />
+                  {taskSaving ? i18nText('Creating…') : i18nText('Create task')}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={submitInvite}>
+              <label className="wu-field-label">
+                {i18nText('Username or email address')}{' '}
+                <Input
+                  autoFocus
+                  name="identifier"
+                  type="text"
+                  placeholder={i18nText('Enter username or email')}
+                  required
+                  readOnly={taskSaving}
+                  aria-describedby="invite-email-help"
+                />
+              </label>
+              <p id="invite-email-help" className="wu-muted">
+                {i18nText(
+                  "Enter the email of an existing DevUP user. They'll receive an in-app invitation and can accept or decline.",
+                )}{' '}
+              </p>
+              {taskError && <p>{i18nError(taskError)}</p>}
+              <div className="wu-modal-actions">
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={taskSaving}
+                  onClick={() => setModal(null)}
+                >
+                  {i18nText('Cancel')}{' '}
+                </Button>
+                <Button variant="primary" type="submit" disabled={taskSaving}>
+                  <Plus size={15} />
+                  {taskSaving ? i18nText('Sending…') : i18nText('Invite member')}
+                </Button>
+              </div>
+            </form>
+          )}
+        </Drawer>
       )}
       {chat.notices[0] && (
         <MessageToast
@@ -1413,15 +1499,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
           onDismiss={() => chat.dismissNotice(chat.notices[0].message.id)}
         />
       )}
-      {toast && (
-        <div className="wu-toast" role="status">
-          <CheckCircle2 size={17} />
-          {toast}
-          <button type="button" aria-label="Dismiss notification" onClick={() => setToast('')}>
-            <X size={15} />
-          </button>
-        </div>
-      )}
+      <ToastViewport />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { workspaceRequest } from './workspace-api';
+import { useWorkspaceSync } from './workspace-sync';
 
 /** Files and Notes APIs support page/limit only. Collect metadata before local search/filter/sort. */
 export function useWorkspaceDocumentCollection<T>(path: string, token: string | null) {
@@ -9,6 +10,7 @@ export function useWorkspaceDocumentCollection<T>(path: string, token: string | 
   const [errorMessage, setErrorMessage] = useState('');
   const [attempt, setAttempt] = useState(0);
   const key = path + '|' + token;
+  useWorkspaceSync(path, !!token, () => setAttempt((value) => value + 1));
   useEffect(() => {
     if (!token) return;
     const controller = new AbortController();
@@ -32,6 +34,7 @@ export function useWorkspaceDocumentCollection<T>(path: string, token: string | 
         setErrorMessage('');
       } catch (error) {
         if (!controller.signal.aborted) {
+          if (loaded === key) return;
           setFailed(key);
           setErrorMessage(error instanceof Error ? error.message : 'Could not load documents.');
         }

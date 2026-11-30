@@ -1,3 +1,5 @@
+import { useMotionPaused } from './motion-preference';
+import { i18nLabel } from '../../shared/i18n/ui';
 import {
   motion,
   useMotionValueEvent,
@@ -12,7 +14,9 @@ import { useRef, useState, type ReactNode } from 'react';
 // GodUI Container Scroll adapted to frame the live board at its natural height.
 export function ContainerScroll({ children }: { children: (ready: boolean) => ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
+  const deviceReduced = useReducedMotion();
+  const paused = useMotionPaused();
+  const reduced = deviceReduced || paused;
   const [settled, setSettled] = useState(false);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 86%', 'start 36%'] });
   const rotateX = useSpring(useTransform(scrollYProgress, [0, 1], [24, 0]), {
@@ -55,24 +59,27 @@ function RevealWord({
   start: number;
   end: number;
 }) {
-  const opacity = useTransform(progress, [start, end], [0.55, 1]);
+  const opacity = useTransform(progress, [start, end], [0.7, 1]);
   return <motion.span style={{ opacity }}>{word}</motion.span>;
 }
 
 // GodUI Scroll Text Reveal adapted for a single paragraph.
 export function ScrollTextReveal({ text }: { text: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
-  const reduced = useReducedMotion();
+  const deviceReduced = useReducedMotion();
+  const paused = useMotionPaused();
+  const reduced = deviceReduced || paused;
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 93%', 'end 55%'] });
-  const words = text.split(' ');
+  const localizedText = i18nLabel(text);
+  const words = localizedText.split(' ');
 
   return (
     <p ref={ref} className="landing-scroll-text section-wrap" data-slot="scroll-text-reveal">
       {reduced ? (
-        text
+        localizedText
       ) : (
         <>
-          <span className="sr-only">{text}</span>
+          <span className="sr-only">{localizedText}</span>
           <span aria-hidden="true">
             {words.map((word, index) => (
               <RevealWord

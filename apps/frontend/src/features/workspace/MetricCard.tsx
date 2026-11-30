@@ -1,3 +1,4 @@
+import { i18nLabel } from '../../shared/i18n/ui';
 import './metric-card.css';
 
 type MetricCardProps = {
@@ -19,8 +20,8 @@ export function MetricCard({ label, value, note, tone, onClick }: MetricCardProp
     >
       <span className="wu-metric-card-copy">
         <strong>{value}</strong>
-        <span>{label}</span>
-        <small>{note}</small>
+        <span>{i18nLabel(label)}</span>
+        <small>{i18nLabel(note)}</small>
       </span>
     </Card>
   );

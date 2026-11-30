@@ -1,27 +1,31 @@
+import { useLanguage } from '../shared/i18n/LanguageProvider';
 import { Check, Plus, Upload } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-
 const portraits = [
-  { path: '/team/board.jpg', label: 'Portrait 1' },
-  { path: '/team/chat.jpg', label: 'Portrait 2' },
-  { path: '/team/team.jpg', label: 'Portrait 3' },
-  { path: '/team/files.jpg', label: 'Portrait 4' },
-  { path: '/team/github.jpg', label: 'Portrait 5' },
+  { path: '/team/board.jpg', label: 'authPortrait1' },
+  { path: '/team/chat.jpg', label: 'authPortrait2' },
+  { path: '/team/team.jpg', label: 'authPortrait3' },
+  { path: '/team/files.jpg', label: 'authPortrait4' },
+  { path: '/team/github.jpg', label: 'authPortrait5' },
 ];
 const inputTypes = ['image/jpeg', 'image/png', 'image/webp'];
-
-export type AvatarSelection = { avatarUrl: string } | { avatarImage: string };
-
+export type AvatarSelection =
+  | {
+      avatarUrl: string;
+    }
+  | {
+      avatarImage: string;
+    };
 async function prepareAvatar(file: File) {
   if (!inputTypes.includes(file.type) || file.size > 8 * 1024 * 1024) {
-    throw new Error('Choose a JPEG, PNG, or WebP image up to 8 MB.');
+    throw new Error('authImageType');
   }
   const image = await createImageBitmap(file);
   try {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 128;
     const context = canvas.getContext('2d');
-    if (!context) throw new Error('Could not prepare the image.');
+    if (!context) throw new Error('authImagePrepareFailed');
     const side = Math.min(image.width, image.height);
     context.fillStyle = '#fff';
     context.fillRect(0, 0, 128, 128);
@@ -41,14 +45,13 @@ async function prepareAvatar(file: File) {
     image.close();
   }
 }
-
 export function AvatarPicker({
   onSave,
   onSkip,
   saving,
   error,
-  saveLabel = 'Save and continue',
-  skipLabel = 'Skip for now',
+  saveLabel = 'authSaveContinue',
+  skipLabel = 'authSkip',
   showPreview = false,
 }: {
   onSave: (avatar: AvatarSelection) => void;
@@ -59,6 +62,7 @@ export function AvatarPicker({
   skipLabel?: string;
   showPreview?: boolean;
 }) {
+  const { t, message } = useLanguage();
   const [selection, setSelection] = useState('');
   const [image, setImage] = useState('');
   const [url, setUrl] = useState('');
@@ -68,7 +72,6 @@ export function AvatarPicker({
   const [inputError, setInputError] = useState('');
   const custom = selection === 'custom';
   const busy = saving || processing;
-
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selection || busy) return;
@@ -77,13 +80,12 @@ export function AvatarPicker({
     else {
       const address = url.trim();
       if (!/^https:\/\//i.test(address)) {
-        setInputError('Enter an HTTPS image URL.');
+        setInputError('authImageHttps');
         return;
       }
       onSave({ avatarUrl: address });
     }
   }
-
   async function pickFile(file: File) {
     setProcessing(true);
     setInputError('');
@@ -93,42 +95,46 @@ export function AvatarPicker({
       setPreviewUrl('');
       setPreviewError(false);
     } catch (error) {
-      setInputError(error instanceof Error ? error.message : 'Could not open that image.');
+      setInputError(
+        error instanceof Error &&
+          ['authImageType', 'authImagePrepareFailed'].includes(error.message)
+          ? error.message
+          : 'authImageOpenFailed',
+      );
     } finally {
       setProcessing(false);
     }
   }
-
   return (
     <form className="auth-form" onSubmit={submit}>
       {showPreview && (
         <div className="entry-avatar-preview" aria-live="polite">
           <span className="entry-avatar-preview__image">
             {selection && !custom ? (
-              <img src={selection} alt="Selected avatar" />
+              <img src={selection} alt={t('authSelectedAvatar')} />
             ) : custom && (image || (previewUrl && !previewError)) ? (
               <img
                 src={image || previewUrl}
-                alt="Selected avatar"
+                alt={t('authSelectedAvatar')}
                 onError={() => setPreviewError(true)}
               />
             ) : (
-              <span aria-hidden="true">You</span>
+              <span aria-hidden="true">{t('authYou')}</span>
             )}
           </span>
           <span>
-            {selection ? 'Your new look' : 'Make it yours'}
-            <small>{selection ? 'Ready for your workspace' : 'Choose a portrait below'}</small>
+            {selection ? t('authNewLook') : t('authMakeYours')}
+            <small>{selection ? t('authAvatarReady') : t('authChoosePortrait')}</small>
           </span>
         </div>
       )}
-      <div className="avatar-picker-grid" role="group" aria-label="Avatar choices">
+      <div className="avatar-picker-grid" role="group" aria-label={t('authAvatarChoices')}>
         {portraits.map((portrait) => (
           <button
             key={portrait.path}
             type="button"
             className="avatar-choice"
-            aria-label={portrait.label}
+            aria-label={message(portrait.label)}
             aria-pressed={selection === portrait.path}
             disabled={busy}
             onClick={() => {
@@ -147,7 +153,7 @@ export function AvatarPicker({
         <button
           type="button"
           className="avatar-choice avatar-choice--custom"
-          aria-label="Use your own image"
+          aria-label={t('authOwnImage')}
           aria-pressed={custom}
           aria-expanded={custom}
           aria-controls="avatar-custom-options"
@@ -174,7 +180,7 @@ export function AvatarPicker({
         <div id="avatar-custom-options" className="avatar-custom-options">
           <label className="avatar-upload">
             <Upload size={17} aria-hidden="true" />{' '}
-            {processing ? 'Preparing image…' : 'Upload from computer'}
+            {processing ? t('authPreparingImage') : t('authUploadComputer')}
             <input
               type="file"
               accept={inputTypes.join(',')}
@@ -187,7 +193,7 @@ export function AvatarPicker({
             />
           </label>
           <label>
-            Image URL
+            {t('authImageUrl')}
             <input
               type="url"
               maxLength={500}
@@ -208,16 +214,12 @@ export function AvatarPicker({
               }}
             />
           </label>
-          {previewError && (
-            <p className="auth-description">
-              The image preview couldn’t load. Check the URL or choose a file.
-            </p>
-          )}
+          {previewError && <p className="auth-description">{t('authImagePreviewFailed')}</p>}
         </div>
       )}
       {(inputError || error) && (
         <p className="auth-error" role="alert">
-          {inputError || error}
+          {message(inputError || error)}
         </p>
       )}
       <button
@@ -225,10 +227,10 @@ export function AvatarPicker({
         type="submit"
         disabled={busy || !selection || (custom && !image && !url.trim())}
       >
-        {saving ? 'Saving…' : saveLabel}
+        {saving ? t('authSaving') : message(saveLabel)}
       </button>
       <button className="button button--secondary" type="button" disabled={saving} onClick={onSkip}>
-        {skipLabel}
+        {message(skipLabel)}
       </button>
     </form>
   );

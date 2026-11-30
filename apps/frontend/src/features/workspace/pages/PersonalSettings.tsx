@@ -1,3 +1,7 @@
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
+import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { Button, Input, Switch } from '../../../shared/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import {
   AlertCircle,
   ArrowRight,
@@ -20,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { EmptyIllustration } from '../../../shared/illustrations/EmptyIllustration';
-import { Button, Input, Switch } from '../../../shared/ui';
+import { LanguageSelector } from '../../../shared/i18n/LanguageSelector';
 import { EmailVerificationForm } from '../../AccountPages';
 import { AvatarPicker, type AvatarSelection } from '../../AvatarPicker';
 import { accountRequest, authRoute } from '../../auth-routing';
@@ -59,10 +63,12 @@ export function PersonalSettings({
   onProfile: (profile: PersonalProfile) => void;
   onTheme: (theme: Theme) => Promise<boolean>;
 }) {
+  useLanguage();
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  useFeedbackToast(error === 'The passwords must match.' ? '' : error);
   const working = useRef(false);
 
   // Username local edit state
@@ -198,21 +204,24 @@ export function PersonalSettings({
   return (
     <>
       {!avatarOpen && error && (
-        <div className="wu-settings-banner wu-settings-banner--error" role="alert">
+        <div
+          className="wu-settings-banner wu-settings-banner--error"
+          role={error === 'The passwords must match.' ? 'alert' : undefined}
+        >
           <AlertCircle size={18} />
-          <span>{error}</span>
+          <span>{i18nError(error)}</span>
         </div>
       )}
       {!avatarOpen && notice && !busy && (
         <div className="wu-settings-banner wu-settings-banner--success" role="status">
           <CheckCircle2 size={18} />
-          <span>{notice}</span>
+          <span>{i18nLabel(notice)}</span>
         </div>
       )}
       {!avatarOpen && busy && (
         <div className="wu-settings-banner wu-settings-banner--loading" role="status">
           <RefreshCw size={18} className="wu-spin" />
-          <span>Saving your changes…</span>
+          <span>{i18nText('Saving your changes…')}</span>
         </div>
       )}
 
@@ -221,9 +230,9 @@ export function PersonalSettings({
           <>
             <div className="wu-settings-header">
               <h2>
-                <User size={20} /> Your profile
+                <User size={20} /> {i18nText('Your profile')}{' '}
               </h2>
-              <p>Manage your public identity, display avatar, and username handle.</p>
+              <p>{i18nText('Manage your public identity, display avatar, and username handle.')}</p>
             </div>
 
             {/* Profile Hero Card */}
@@ -245,11 +254,11 @@ export function PersonalSettings({
                   <span>{profile.email}</span>
                   {profile.emailVerified ? (
                     <span className="wu-pill--mint">
-                      <ShieldCheck size={12} /> Verified
+                      <ShieldCheck size={12} /> {i18nText('Verified')}{' '}
                     </span>
                   ) : (
                     <span className="wu-pill--orange">
-                      <AlertCircle size={12} /> Unverified
+                      <AlertCircle size={12} /> {i18nText('Unverified')}{' '}
                     </span>
                   )}
                 </div>
@@ -263,7 +272,7 @@ export function PersonalSettings({
                       setAvatarOpen(true);
                     }}
                   >
-                    <Camera size={14} /> Change avatar
+                    <Camera size={14} /> {i18nText('Change avatar')}{' '}
                   </Button>
                   {profile.avatarUrl && (
                     <Button
@@ -272,7 +281,7 @@ export function PersonalSettings({
                       disabled={busy}
                       onClick={() => void save({ avatarUrl: null })}
                     >
-                      <Trash2 size={14} /> Remove avatar
+                      <Trash2 size={14} /> {i18nText('Remove avatar')}{' '}
                     </Button>
                   )}
                 </div>
@@ -283,20 +292,20 @@ export function PersonalSettings({
             <div className="wu-settings-card">
               <div className="wu-settings-card-head">
                 <h4 className="wu-settings-card-title">
-                  <User size={16} /> Identity details
+                  <User size={16} /> {i18nText('Identity details')}{' '}
                 </h4>
               </div>
 
               <form onSubmit={handleUsernameSubmit}>
                 <div className="wu-field-label wu-field-group--action">
-                  <label htmlFor="settings-username">Username</label>
+                  <label htmlFor="settings-username">{i18nText('Username')}</label>
                   <div className="wu-input-row">
                     <Input
                       id="settings-username"
                       aria-describedby="settings-username-hint"
                       value={usernameInput}
                       onChange={(e) => setUsernameInput(e.target.value)}
-                      placeholder="e.g. nourdev"
+                      placeholder={i18nText('e.g. nourdev')}
                       minLength={3}
                       maxLength={30}
                       required
@@ -307,22 +316,24 @@ export function PersonalSettings({
                       variant="secondary"
                       disabled={busy || !profile.id || !isUsernameDirty}
                     >
-                      Save username
+                      {i18nText('Save username')}{' '}
                     </Button>
                   </div>
                   <p id="settings-username-hint" className="wu-field-hint">
-                    Must be between 3 and 30 characters. Your handle is visible to teammates in task
-                    assignments and workspace discussions.
+                    {i18nText(
+                      'Must be between 3 and 30 characters. Your handle is visible to teammates in task assignments and workspace discussions.',
+                    )}{' '}
                   </p>
                 </div>
               </form>
 
               <div className="wu-readonly-field">
-                <span>Email address</span>
+                <span>{i18nText('Email address')}</span>
                 <strong>{profile.email}</strong>
                 <p className="wu-field-hint">
-                  Your primary login and notification email. To manage authentication, see the
-                  Security section.
+                  {i18nText(
+                    'Your primary login and notification email. To manage authentication, see the Security section.',
+                  )}{' '}
                 </p>
               </div>
             </div>
@@ -333,18 +344,23 @@ export function PersonalSettings({
           <>
             <div className="wu-settings-header">
               <h2>
-                <Shield size={20} /> Account security
+                <Shield size={20} /> {i18nText('Account security')}{' '}
               </h2>
-              <p>Manage your password, email verification, and two-factor authentication.</p>
+              <p>
+                {i18nText(
+                  'Manage your password, email verification, and two-factor authentication.',
+                )}
+              </p>
             </div>
 
             <div className="wu-settings-security-visual">
               <EmptyIllustration kind="restricted" size={104} />
               <div>
-                <strong>Protect your account</strong>
+                <strong>{i18nText('Protect your account')}</strong>
                 <p>
-                  Keep your account protected with a strong password, a verified email, and
-                  two-factor authentication.
+                  {i18nText(
+                    'Keep your account protected with a strong password, a verified email, and two-factor authentication.',
+                  )}{' '}
                 </p>
               </div>
             </div>
@@ -353,34 +369,36 @@ export function PersonalSettings({
             <div className="wu-settings-card">
               <div className="wu-settings-card-head">
                 <h4 className="wu-settings-card-title">
-                  <Mail size={16} /> Email verification
+                  <Mail size={16} /> {i18nText('Email verification')}{' '}
                 </h4>
                 {profile.emailVerified ? (
                   <span className="wu-pill--mint">
-                    <ShieldCheck size={12} /> Verified
+                    <ShieldCheck size={12} /> {i18nText('Verified')}{' '}
                   </span>
                 ) : (
                   <span className="wu-pill--orange">
-                    <AlertCircle size={12} /> Unverified
+                    <AlertCircle size={12} /> {i18nText('Unverified')}{' '}
                   </span>
                 )}
               </div>
 
               <div className="wu-readonly-field">
-                <span>Registered email</span>
+                <span>{i18nText('Registered email')}</span>
                 <strong>{profile.email}</strong>
               </div>
 
               {profile.emailVerified ? (
                 <p className="wu-field-hint" style={{ color: 'var(--wu-mint)' }}>
-                  ✓ Your email is verified. All security alerts and one-time codes will be sent
-                  here.
+                  {i18nText(
+                    '✓ Your email is verified. All security alerts and one-time codes will be sent here.',
+                  )}{' '}
                 </p>
               ) : token ? (
                 <div>
                   <p className="wu-field-hint" style={{ marginBottom: '12px' }}>
-                    Verify your email address to enable two-factor authentication and ensure account
-                    recovery.
+                    {i18nText(
+                      'Verify your email address to enable two-factor authentication and ensure account recovery.',
+                    )}{' '}
                   </p>
                   <EmailVerificationForm
                     token={token}
@@ -394,21 +412,23 @@ export function PersonalSettings({
             <div className="wu-settings-card">
               <div className="wu-settings-card-head">
                 <h4 className="wu-settings-card-title">
-                  <ShieldCheck size={16} /> Two-factor authentication (Email 2FA)
+                  <ShieldCheck size={16} /> {i18nText('Two-factor authentication (Email 2FA)')}{' '}
                 </h4>
                 <span className={profile.isTwoFactorEnabled ? 'wu-pill--mint' : 'wu-pill--neutral'}>
-                  {profile.isTwoFactorEnabled ? '● Enabled' : '○ Disabled'}
+                  {profile.isTwoFactorEnabled ? i18nText('● Enabled') : i18nText('○ Disabled')}
                 </span>
               </div>
               <p className="wu-settings-card-desc">
-                Add an extra layer of protection. When enabled, signing in requires a 6-digit
-                one-time code sent to your email.
+                {i18nText(
+                  'Add an extra layer of protection. When enabled, signing in requires a 6-digit one-time code sent to your email.',
+                )}{' '}
               </p>
 
               {profile.isTwoFactorEnabled ? (
                 <div style={{ display: 'grid', gap: '12px' }}>
                   <p className="wu-field-hint" style={{ color: 'var(--wu-mint)' }}>
-                    ✓ Two-factor authentication is active on <strong>{profile.email}</strong>.
+                    {i18nText('✓ Two-factor authentication is active on')}{' '}
+                    <strong>{profile.email}</strong>.
                   </p>
                   <Button
                     variant="secondary"
@@ -417,17 +437,19 @@ export function PersonalSettings({
                     onClick={() => void disableTwoFactor()}
                     style={{ justifySelf: 'start' }}
                   >
-                    <ShieldAlert size={15} /> Disable 2FA
+                    <ShieldAlert size={15} /> {i18nText('Disable 2FA')}{' '}
                   </Button>
                 </div>
               ) : !profile.emailVerified ? (
                 <p className="wu-muted" style={{ fontStyle: 'italic', fontSize: '13px' }}>
-                  Please verify your email address above before enabling two-factor authentication.
+                  {i18nText(
+                    'Please verify your email address above before enabling two-factor authentication.',
+                  )}{' '}
                 </p>
               ) : twoFactorPrompt ? (
                 <div className="two-factor-setup-box">
                   <p style={{ margin: 0, fontWeight: 600, fontSize: '14px' }}>
-                    Enter the 6-digit verification code sent to {profile.email}:
+                    {i18nText('Enter the 6-digit verification code sent to')} {profile.email}:
                   </p>
                   {twoFactorError && (
                     <div
@@ -436,7 +458,7 @@ export function PersonalSettings({
                       role="alert"
                     >
                       <AlertCircle size={16} />
-                      <span>{twoFactorError}</span>
+                      <span>{i18nError(twoFactorError)}</span>
                     </div>
                   )}
                   <OtpCodeInput
@@ -461,7 +483,7 @@ export function PersonalSettings({
                       disabled={twoFactorBusy || twoFactorCode.length !== 6}
                       onClick={() => void confirmEnableTwoFactor(twoFactorCode)}
                     >
-                      {twoFactorBusy ? 'Verifying…' : 'Confirm & Enable 2FA'}
+                      {twoFactorBusy ? i18nText('Verifying…') : i18nText('Confirm & Enable 2FA')}
                     </Button>
                     <ResendCodeButton
                       cooldownSeconds={60}
@@ -480,7 +502,7 @@ export function PersonalSettings({
                         setTwoFactorError('');
                       }}
                     >
-                      Cancel
+                      {i18nText('Cancel')}{' '}
                     </button>
                   </div>
                 </div>
@@ -492,7 +514,7 @@ export function PersonalSettings({
                   onClick={() => void requestEnableTwoFactor()}
                   style={{ justifySelf: 'start' }}
                 >
-                  <ShieldCheck size={15} /> Enable 2FA
+                  <ShieldCheck size={15} /> {i18nText('Enable 2FA')}{' '}
                 </Button>
               )}
             </div>
@@ -501,16 +523,18 @@ export function PersonalSettings({
             <div className="wu-settings-card">
               <div className="wu-settings-card-head">
                 <h4 className="wu-settings-card-title">
-                  <Key size={16} /> Change password
+                  <Key size={16} /> {i18nText('Change password')}{' '}
                 </h4>
               </div>
               <p className="wu-settings-card-desc">
-                Ensure your account uses a secure password of at least 8 characters.
+                {i18nText(
+                  'Ensure your account uses a secure password of at least 8 characters.',
+                )}{' '}
               </p>
 
               <form className="auth-form wu-form-stack" onSubmit={changePassword}>
                 <label className="wu-field-label">
-                  Current password
+                  {i18nText('Current password')}{' '}
                   <div className="wu-password-wrap">
                     <input
                       name="currentPassword"
@@ -522,7 +546,9 @@ export function PersonalSettings({
                     <button
                       type="button"
                       className="wu-password-toggle"
-                      aria-label={showCurrentPassword ? 'Hide password' : 'Show password'}
+                      aria-label={
+                        showCurrentPassword ? i18nText('Hide password') : i18nText('Show password')
+                      }
                       onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                     >
                       {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -531,7 +557,7 @@ export function PersonalSettings({
                 </label>
 
                 <label className="wu-field-label">
-                  New password
+                  {i18nText('New password')}{' '}
                   <div className="wu-password-wrap">
                     <input
                       name="newPassword"
@@ -544,7 +570,9 @@ export function PersonalSettings({
                     <button
                       type="button"
                       className="wu-password-toggle"
-                      aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                      aria-label={
+                        showNewPassword ? i18nText('Hide password') : i18nText('Show password')
+                      }
                       onClick={() => setShowNewPassword(!showNewPassword)}
                     >
                       {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -553,7 +581,7 @@ export function PersonalSettings({
                 </label>
 
                 <label className="wu-field-label">
-                  Confirm new password
+                  {i18nText('Confirm new password')}{' '}
                   <div className="wu-password-wrap">
                     <input
                       name="confirmPassword"
@@ -566,7 +594,9 @@ export function PersonalSettings({
                     <button
                       type="button"
                       className="wu-password-toggle"
-                      aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                      aria-label={
+                        showConfirmPassword ? i18nText('Hide password') : i18nText('Show password')
+                      }
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     >
                       {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -575,14 +605,16 @@ export function PersonalSettings({
                 </label>
 
                 <p className="wu-field-hint">
-                  Changing your password signs you out of all other active browser sessions.
+                  {i18nText(
+                    'Changing your password signs you out of all other active browser sessions.',
+                  )}{' '}
                 </p>
 
                 <div
                   style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}
                 >
                   <Button variant="primary" type="submit" disabled={busy || !token}>
-                    <Lock size={14} /> Update password
+                    <Lock size={14} /> {i18nText('Update password')}{' '}
                   </Button>
                   <a
                     className="wu-text-button"
@@ -592,7 +624,7 @@ export function PersonalSettings({
                     )}
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                   >
-                    Forgot current password? <ArrowRight size={13} />
+                    {i18nText('Forgot current password?')} <ArrowRight size={13} />
                   </a>
                 </div>
               </form>
@@ -602,21 +634,26 @@ export function PersonalSettings({
 
         {tab === 'Appearance' && (
           <>
+            <div className="wu-settings-card">
+              <LanguageSelector hint />
+            </div>
             <div className="wu-settings-header">
               <h2>
-                <Palette size={20} /> Appearance
+                <Palette size={20} /> {i18nText('Appearance')}{' '}
               </h2>
-              <p>Customize how DevUP looks on your device and monitor.</p>
+              <p>{i18nText('Customize how DevUP looks on your device and monitor.')}</p>
             </div>
 
             <div className="wu-settings-card">
               <div className="wu-settings-card-head">
                 <h4 className="wu-settings-card-title">
-                  <Palette size={16} /> Interface theme
+                  <Palette size={16} /> {i18nText('Interface theme')}{' '}
                 </h4>
               </div>
               <p className="wu-settings-card-desc">
-                Select a visual theme or sync with your system display preferences.
+                {i18nText(
+                  'Select a visual theme or sync with your system display preferences.',
+                )}{' '}
               </p>
 
               <div className="wu-theme-grid">
@@ -627,7 +664,6 @@ export function PersonalSettings({
                     className={
                       'wu-theme-tile' + ((profile.theme ?? 'system') === mode ? ' is-active' : '')
                     }
-                    aria-label={'Use ' + mode + ' theme'}
                     aria-pressed={(profile.theme ?? 'system') === mode}
                     disabled={busy || !profile.id}
                     onClick={() => {
@@ -637,13 +673,15 @@ export function PersonalSettings({
                         },
                         mode === 'system'
                           ? 'Theme set to match system.'
-                          : mode[0].toUpperCase() + mode.slice(1) + ' theme activated.',
+                          : mode === 'light'
+                            ? 'Light theme activated.'
+                            : 'Dark theme activated.',
                       );
                     }}
                   >
                     <ThemePreview mode={mode} />
                     <span className="wu-theme-option-caption">
-                      <strong>{mode[0].toUpperCase() + mode.slice(1)}</strong>
+                      <strong>{i18nLabel(mode[0].toUpperCase() + mode.slice(1))}</strong>
                       {(profile.theme ?? 'system') === mode && (
                         <span className="wu-theme-tile-check">
                           <Check size={12} aria-hidden="true" />
@@ -652,10 +690,10 @@ export function PersonalSettings({
                     </span>
                     <span className="wu-theme-tile-desc">
                       {mode === 'light'
-                        ? 'Bright, clear surfaces'
+                        ? i18nText('Bright, clear surfaces')
                         : mode === 'dark'
-                          ? 'A calm charcoal workspace'
-                          : 'Follow your device'}
+                          ? i18nText('A calm charcoal workspace')
+                          : i18nText('Follow your device')}
                     </span>
                   </button>
                 ))}
@@ -668,29 +706,30 @@ export function PersonalSettings({
           <>
             <div className="wu-settings-header">
               <h2>
-                <Bell size={20} /> Notifications
+                <Bell size={20} /> {i18nText('Notifications')}{' '}
               </h2>
-              <p>Configure how updates, invites, and task activities alert you.</p>
+              <p>{i18nText('Configure how updates, invites, and task activities alert you.')}</p>
             </div>
 
             <div className="wu-settings-card">
               <div className="wu-settings-card-head">
                 <h4 className="wu-settings-card-title">
-                  <Bell size={16} /> Notification alerts
+                  <Bell size={16} /> {i18nText('Notification alerts')}{' '}
                 </h4>
               </div>
 
               <NotificationPreview badge={profile.notificationBadge ?? true} />
               <div className="wu-toggle-card">
                 <div className="wu-toggle-card-meta">
-                  <h5 className="wu-toggle-card-title">Unread badge counter</h5>
+                  <h5 className="wu-toggle-card-title">{i18nText('Unread badge counter')}</h5>
                   <p className="wu-toggle-card-desc">
-                    Display a numerical badge with your unread count on the notification bell in the
-                    top navigation bar.
+                    {i18nText(
+                      'Display a numerical badge with your unread count on the notification bell in the top navigation bar.',
+                    )}{' '}
                   </p>
                 </div>
                 <Switch
-                  aria-label="Show unread notification badge"
+                  aria-label={i18nText('Show unread notification badge')}
                   checked={profile.notificationBadge ?? true}
                   disabled={busy || !profile.id}
                   onChange={(event) => void save({ notificationBadge: event.target.checked })}
@@ -703,14 +742,14 @@ export function PersonalSettings({
 
       {avatarOpen && (
         <Drawer
-          title="Change avatar"
+          title={i18nText('Change avatar')}
           onClose={() => {
             if (!working.current) setAvatarOpen(false);
           }}
         >
           <AvatarPicker
             saving={busy}
-            error={error}
+            error={i18nError(error)}
             saveLabel="Save avatar"
             skipLabel="Cancel"
             onSkip={() => setAvatarOpen(false)}

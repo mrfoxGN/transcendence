@@ -1,3 +1,6 @@
+import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { Button, Input } from '../../../shared/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import Placeholder from '@tiptap/extension-placeholder';
 import TaskItem from '@tiptap/extension-task-item';
 import TaskList from '@tiptap/extension-task-list';
@@ -19,7 +22,6 @@ import {
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Select } from '../../../shared/controls/Select';
-import { Button, Input } from '../../../shared/ui';
 
 export function NoteRichEditor({
   value,
@@ -30,6 +32,7 @@ export function NoteRichEditor({
   onChange?: (value: string) => void;
   editable?: boolean;
 }) {
+  useLanguage();
   const callback = useRef(onChange);
   callback.current = onChange;
   const [linkOpen, setLinkOpen] = useState(false);
@@ -48,7 +51,9 @@ export function NoteRichEditor({
       }),
       Markdown,
       Placeholder.configure({
-        placeholder: 'Start writing. Use the toolbar or Markdown shortcuts to format your note…',
+        placeholder: i18nText(
+          'Start writing. Use the toolbar or Markdown shortcuts to format your note…',
+        ),
       }),
       TaskList,
       TaskItem.configure({ nested: true }),
@@ -61,7 +66,7 @@ export function NoteRichEditor({
       attributes: {
         class: 'wu-note-prose',
         role: 'textbox',
-        'aria-label': editable ? 'Note content' : 'Note text',
+        'aria-label': editable ? i18nText('Note content') : i18nText('Note text'),
         'aria-multiline': 'true',
         'aria-readonly': String(!editable),
         spellcheck: 'true',
@@ -103,7 +108,7 @@ export function NoteRichEditor({
   if (!editor)
     return (
       <p role="status" className="wu-muted">
-        Loading editor…
+        {i18nText('Loading editor…')}{' '}
       </p>
     );
   const text = state?.text ?? editor.getText();
@@ -129,9 +134,9 @@ export function NoteRichEditor({
     <div className={'wu-note-rich-editor' + (!editable ? ' wu-note-rich-editor--reading' : '')}>
       {editable && (
         <>
-          <div className="wu-note-formatbar" role="group" aria-label="Text formatting">
+          <div className="wu-note-formatbar" role="group" aria-label={i18nText('Text formatting')}>
             <Select
-              aria-label="Text style"
+              aria-label={i18nText('Text style')}
               value={state?.block ?? 'paragraph'}
               onChange={(event) => {
                 const value = event.target.value;
@@ -145,51 +150,65 @@ export function NoteRichEditor({
                     .run();
               }}
             >
-              <option value="paragraph">Normal text</option>
-              <option value="h1">Heading 1</option>
-              <option value="h2">Heading 2</option>
-              <option value="h3">Heading 3</option>
-              <option value="code">Code block</option>
+              <option value="paragraph">{i18nText('Normal text')}</option>
+              <option value="h1">{i18nText('Heading 1')}</option>
+              <option value="h2">{i18nText('Heading 2')}</option>
+              <option value="h3">{i18nText('Heading 3')}</option>
+              <option value="code">{i18nText('Code block')}</option>
             </Select>
             {[
               {
-                label: 'Bold',
+                get label() {
+                  return i18nText('Bold');
+                },
                 Icon: Bold,
                 active: state?.bold,
                 run: () => editor.chain().focus().toggleBold().run(),
               },
               {
-                label: 'Italic',
+                get label() {
+                  return i18nText('Italic');
+                },
                 Icon: Italic,
                 active: state?.italic,
                 run: () => editor.chain().focus().toggleItalic().run(),
               },
               {
-                label: 'Bulleted list',
+                get label() {
+                  return i18nText('Bulleted list');
+                },
                 Icon: List,
                 active: state?.bullet,
                 run: () => editor.chain().focus().toggleBulletList().run(),
               },
               {
-                label: 'Numbered list',
+                get label() {
+                  return i18nText('Numbered list');
+                },
                 Icon: ListOrdered,
                 active: state?.ordered,
                 run: () => editor.chain().focus().toggleOrderedList().run(),
               },
               {
-                label: 'Checklist',
+                get label() {
+                  return i18nText('Checklist');
+                },
                 Icon: ListTodo,
                 active: state?.task,
                 run: () => editor.chain().focus().toggleTaskList().run(),
               },
               {
-                label: 'Quote',
+                get label() {
+                  return i18nText('Quote');
+                },
                 Icon: Quote,
                 active: state?.quote,
                 run: () => editor.chain().focus().toggleBlockquote().run(),
               },
               {
-                label: 'Inline code',
+                get label() {
+                  return i18nText('Inline code');
+                },
                 Icon: Code,
                 active: state?.code,
                 run: () => editor.chain().focus().toggleCode().run(),
@@ -209,8 +228,8 @@ export function NoteRichEditor({
             ))}
             <button
               type="button"
-              aria-label="Insert link"
-              title="Insert link"
+              aria-label={i18nText('Insert link')}
+              title={i18nText('Insert link')}
               aria-expanded={linkOpen}
               aria-controls={linkId}
               aria-pressed={!!state?.link}
@@ -225,8 +244,8 @@ export function NoteRichEditor({
             </button>
             <button
               type="button"
-              aria-label="Horizontal rule"
-              title="Horizontal rule"
+              aria-label={i18nText('Horizontal rule')}
+              title={i18nText('Horizontal rule')}
               onClick={() => editor.chain().focus().setHorizontalRule().run()}
             >
               <Minus size={16} aria-hidden="true" />
@@ -234,8 +253,8 @@ export function NoteRichEditor({
             <span className="wu-note-formatbar-spacer" />
             <button
               type="button"
-              aria-label="Undo"
-              title="Undo"
+              aria-label={i18nText('Undo')}
+              title={i18nText('Undo')}
               disabled={!state?.canUndo}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => editor.chain().focus().undo().run()}
@@ -244,8 +263,8 @@ export function NoteRichEditor({
             </button>
             <button
               type="button"
-              aria-label="Redo"
-              title="Redo"
+              aria-label={i18nText('Redo')}
+              title={i18nText('Redo')}
               disabled={!state?.canRedo}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => editor.chain().focus().redo().run()}
@@ -254,9 +273,14 @@ export function NoteRichEditor({
             </button>
           </div>
           {linkOpen && (
-            <div className="wu-note-link-input" id={linkId} role="group" aria-label="Link options">
+            <div
+              className="wu-note-link-input"
+              id={linkId}
+              role="group"
+              aria-label={i18nText('Link options')}
+            >
               <label>
-                Link URL
+                {i18nText('Link URL')}{' '}
                 <Input
                   ref={linkInput}
                   type="url"
@@ -272,20 +296,22 @@ export function NoteRichEditor({
                 />
               </label>
               <Button type="button" variant="secondary" onClick={applyLink}>
-                Apply link
+                {i18nText('Apply link')}{' '}
               </Button>
               <button type="button" className="wu-text-button" onClick={() => setLinkOpen(false)}>
-                Cancel
+                {i18nText('Cancel')}{' '}
               </button>
-              {linkError && <p role="alert">{linkError}</p>}
+              {linkError && <p role="alert">{i18nLabel(linkError)}</p>}
             </div>
           )}
         </>
       )}
       <EditorContent editor={editor} />
       <div className="wu-note-editor-count">
-        {words} {words === 1 ? 'word' : 'words'}
-        <span>{text.length} characters</span>
+        {words} {words === 1 ? i18nLabel('word') : i18nLabel('words')}
+        <span>
+          {text.length} {i18nText('characters')}
+        </span>
       </div>
     </div>
   );
