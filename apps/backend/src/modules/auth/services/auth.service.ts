@@ -15,7 +15,6 @@ import { UsersService } from '../../users/services/users.service';
 import { LoginDto } from '../dto/login.dto';
 import { LoginResponseDto } from '../dto/login-response.dto';
 import { WorkspaceChatGateway } from '../../chat/gateways/workspace-chat.gateway';
-import { DirectChatGateway } from '../../social/gateways/direct-chat.gateway';
 import { ChangePasswordDto } from '../dto/change-password.dto';
 import { ConfirmTwoFactorDto } from '../dto/confirm-two-factor.dto';
 import { ResendTwoFactorDto } from '../dto/resend-two-factor.dto';
@@ -27,7 +26,6 @@ export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
-    private readonly directChatGateway: DirectChatGateway,
     private readonly workspaceChatGateway: WorkspaceChatGateway,
   ) {}
 
@@ -202,7 +200,6 @@ export class AuthService {
   async logout(userId: string): Promise<void> {
     await this.usersService.revokeTokens(userId);
 
-    this.directChatGateway.disconnectUser(userId);
     this.workspaceChatGateway.disconnectUser(userId);
   }
 
@@ -213,7 +210,6 @@ export class AuthService {
       dto.newPassword,
     );
 
-    this.directChatGateway.disconnectUser(userId);
     this.workspaceChatGateway.disconnectUser(userId);
   }
 
@@ -262,7 +258,6 @@ export class AuthService {
       newPassword,
     );
 
-    this.directChatGateway.disconnectUser(userId);
     this.workspaceChatGateway.disconnectUser(userId);
   }
 

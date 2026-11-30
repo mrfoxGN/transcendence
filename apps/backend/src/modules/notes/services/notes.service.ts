@@ -8,6 +8,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { IsNull, Repository } from 'typeorm';
 
+import {
+  ActivitiesService,
+  recordActivity,
+} from '../../activities/services/activities.service';
 import { WorkspacesService } from '../../workspaces/services/workspaces.service';
 import { CreateNoteDto } from '../dto/create-note.dto';
 import { ListNotesDto } from '../dto/list-notes.dto';
@@ -22,6 +26,7 @@ export class NotesService {
     @InjectRepository(Note)
     private readonly notesRepository: Repository<Note>,
     private readonly workspacesService: WorkspacesService,
+    private readonly activitiesService: ActivitiesService,
   ) {}
 
   async create(
@@ -52,6 +57,8 @@ export class NotesService {
     });
 
     const savedNote = await this.notesRepository.save(note);
+
+    await this.recordNoteActivity(savedNote, userId, 'NOTE_CREATED');
 
     return NoteMapper.toResponse(savedNote);
   }
@@ -176,6 +183,18 @@ export class NotesService {
       throw new NotFoundException('Note not found');
     }
 
+    if (
+      (changes.title !== undefined && changes.title !== note.title) ||
+      (changes.content !== undefined && changes.content !== note.content)
+    ) {
+      await this.recordNoteActivity(updatedNote, userId, 'NOTE_UPDATED');
+    }
+
+    if (dto.pinned !== undefined && dto.pinned !== Boolean(note.pinnedAt)) {
+      const actionType = dto.pinned ? 'NOTE_PINNED' : 'NOTE_UNPINNED';
+      await this.recordNoteActivity(updatedNote, userId, actionType);
+    }
+
     return NoteMapper.toResponse(updatedNote);
   }
 
@@ -209,5 +228,18 @@ export class NotesService {
     if (!result.affected) {
       throw new NotFoundException('Note not found');
     }
+
+    await this.recordNoteActivity(note, userId, 'NOTE_DELETED');
+  }
+
+  private recordNoteActivity(note: Note, userId: string, actionType: string) {
+    return recordActivity(this.activitiesService, {
+      workspaceId: note.workspaceId,
+      actorUserId: userId,
+      actionType,
+      resourceType: 'note',
+      resourceId: note.id,
+      metadata: { title: note.title },
+    });
   }
 }

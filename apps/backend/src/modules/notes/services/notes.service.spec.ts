@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -35,7 +34,6 @@ function makeNote(overrides: Partial<Note> = {}): Note {
     createdAt: date,
     updatedAt: date,
     deletedAt: null,
-    revision: 1,
     pinnedAt: null,
     ...overrides,
   });
@@ -67,17 +65,20 @@ describe('NotesService', () => {
   let service: NotesService;
   let repository: ReturnType<typeof makeRepository>;
   let findOneForUser: jest.Mock;
+  let createActivity: jest.Mock;
 
   beforeEach(() => {
     repository = makeRepository();
     findOneForUser = jest.fn().mockResolvedValue({ ownerId });
+
+    createActivity = jest.fn().mockResolvedValue(undefined);
 
     service = new NotesService(
       repository as unknown as Repository<Note>,
       {
         findOneForUser,
       } as unknown as WorkspacesService,
-      { create: jest.fn().mockResolvedValue({}) } as never,
+      { create: createActivity } as never,
     );
   });
 
@@ -100,6 +101,14 @@ describe('NotesService', () => {
     expect(repository.save).toHaveBeenCalledTimes(1);
     expect(result.title).toBe('Meeting notes');
     expect(result).not.toHaveProperty('deletedAt');
+    expect(createActivity).toHaveBeenCalledWith({
+      workspaceId,
+      actorUserId: creatorId,
+      actionType: 'NOTE_CREATED',
+      resourceType: 'note',
+      resourceId: result.id,
+      metadata: { title: 'Meeting notes' },
+    });
   });
 
   it('rejects a blank title', async () => {
@@ -178,7 +187,7 @@ describe('NotesService', () => {
 
   it('rejects an empty update', async () => {
     await expect(
-      service.update(workspaceId, noteId, creatorId, { revision: 1 }),
+      service.update(workspaceId, noteId, creatorId, {}),
     ).rejects.toThrow(BadRequestException);
 
     expect(repository.update).not.toHaveBeenCalled();
@@ -189,7 +198,6 @@ describe('NotesService', () => {
 
     await expect(
       service.update(workspaceId, noteId, memberId, {
-        revision: 1,
         title: 'Changed',
       }),
     ).rejects.toThrow(ForbiddenException);
@@ -203,7 +211,6 @@ describe('NotesService', () => {
       .mockResolvedValueOnce(makeNote({ title: 'Changed' }));
 
     const result = await service.update(workspaceId, noteId, creatorId, {
-      revision: 1,
       title: '  Changed  ',
     });
 
@@ -212,6 +219,14 @@ describe('NotesService', () => {
       expect.objectContaining({ title: 'Changed' }),
     );
     expect(result.title).toBe('Changed');
+    expect(createActivity).toHaveBeenCalledWith({
+      workspaceId,
+      actorUserId: creatorId,
+      actionType: 'NOTE_UPDATED',
+      resourceType: 'note',
+      resourceId: noteId,
+      metadata: { title: 'Changed' },
+    });
   });
 
   it('lets the workspace owner clear the content', async () => {
@@ -220,7 +235,6 @@ describe('NotesService', () => {
       .mockResolvedValueOnce(makeNote({ content: null }));
 
     const result = await service.update(workspaceId, noteId, ownerId, {
-      revision: 1,
       content: null,
     });
 
@@ -259,6 +273,11 @@ describe('NotesService', () => {
       expect.objectContaining({ pinnedAt: null }),
     );
     expect(unpinned.pinnedAt).toBeNull();
+    expect(
+      createActivity.mock.calls.map(
+        ([activity]) => (activity as { actionType: string }).actionType,
+      ),
+    ).toEqual(['NOTE_PINNED', 'NOTE_UNPINNED']);
   });
 
   it('returns 404 if the note disappears during update', async () => {
@@ -267,10 +286,10 @@ describe('NotesService', () => {
 
     await expect(
       service.update(workspaceId, noteId, creatorId, {
-        revision: 1,
         title: 'Changed',
       }),
     ).rejects.toThrow(NotFoundException);
+    expect(createActivity).not.toHaveBeenCalled();
   });
 
   it('soft deletes a note for its creator', async () => {
@@ -282,6 +301,14 @@ describe('NotesService', () => {
       expect.objectContaining({ id: noteId, workspaceId }),
       { deletedAt: expect.any(Date) as unknown },
     );
+    expect(createActivity).toHaveBeenCalledWith({
+      workspaceId,
+      actorUserId: creatorId,
+      actionType: 'NOTE_DELETED',
+      resourceType: 'note',
+      resourceId: noteId,
+      metadata: { title: 'Meeting notes' },
+    });
   });
 
   it('rejects deletion by a member who is not creator or owner', async () => {
