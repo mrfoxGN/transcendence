@@ -23,9 +23,6 @@ body.devup-design :is(.wu-people-tabs,.wu-file-type-tabs,.wu-chips) { flex-wrap:
   body.devup-design *, body.devup-design *::before, body.devup-design *::after { animation-duration:0.01ms!important; animation-iteration-count:1!important; transition-duration:0.01ms!important; scroll-behavior:auto!important; }
 }
 
-.landing-motion-control { display:flex; justify-content:flex-end; padding-top:8px; padding-bottom:8px; }
-.landing-motion-control .button { display:inline-flex; align-items:center; gap:8px; font-size:12px; }
-.landing-motion-control p { margin:0; font-size:12px; }
 .landing[data-motion=paused] *, .landing[data-motion=paused] *::before, .landing[data-motion=paused] *::after { animation-play-state:paused!important; scroll-behavior:auto!important; }
 .landing[data-motion=paused] [data-demo-motion] { animation:none!important; clip-path:none!important; opacity:1!important; translate:none!important; }
 

@@ -24,3 +24,7 @@
 
 @import './shared/notifications/toast-base.css';
 @import './shared/notifications/toasts.css';
+
+@import './features/landing/hero-mobile.css';
+
+@import './features/landing/preview-design.css';

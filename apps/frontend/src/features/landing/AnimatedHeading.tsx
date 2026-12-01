@@ -1,6 +1,6 @@
 import { i18nLabel } from '../../shared/i18n/ui';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
-import type { CSSProperties } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 
 // GodUI Text Animate's staggered word entrance on a native heading element.
 export function AnimatedHeading({
@@ -22,13 +22,15 @@ export function AnimatedHeading({
         {translatedLines.map((line, lineIndex) => (
           <span key={line} className="animated-heading-line">
             {line.split(' ').map((word, wordIndex) => (
-              <span
-                key={wordIndex}
-                className="animated-heading-word"
-                style={{ '--word-index': index++ } as CSSProperties}
-              >
-                {word}{' '}
-              </span>
+              <Fragment key={wordIndex}>
+                {wordIndex > 0 && ' '}
+                <span
+                  className="animated-heading-word"
+                  style={{ '--word-index': index++ } as CSSProperties}
+                >
+                  {word}
+                </span>
+              </Fragment>
             ))}
             {lineIndex < translatedLines.length - 1 && <br />}
           </span>

@@ -1,7 +1,8 @@
+import HeroFlow from './HeroFlow';
 import { MotionPreference } from './motion-preference';
 import { i18nText } from '../../shared/i18n/ui';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
-import { ArrowUp, Pause, Play } from 'lucide-react';
+import { ArrowUp, Menu, X } from 'lucide-react';
 import { useEffect, useState, type PointerEvent } from 'react';
 import { sessionKey } from '../auth/session';
 import { AnimatedHeading } from './AnimatedHeading';
@@ -55,22 +56,24 @@ function moveHeroGlow(event: PointerEvent<HTMLElement>) {
 
 export function LandingPage() {
   useLanguage();
-  const [manualPaused, setManualPaused] = useState(() => {
-    try {
-      return localStorage.getItem('devup.motion-paused') === 'true';
-    } catch {
-      return false;
-    }
-  });
   const [systemReduced, setSystemReduced] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
-  const paused = manualPaused || systemReduced;
+  const paused = systemReduced;
   useEffect(() => {
     const media = matchMedia('(prefers-reduced-motion: reduce)');
     const update = () => setSystemReduced(media.matches);
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    const mobile = matchMedia('(max-width: 700px)');
+    const closeOnDesktop = () => {
+      if (!mobile.matches) document.getElementById('landing-mobile-menu')?.hidePopover();
+    };
+    mobile.addEventListener('change', closeOnDesktop);
+    return () => mobile.removeEventListener('change', closeOnDesktop);
   }, []);
 
   const [signedIn, setSignedIn] = useState(() => Boolean(sessionStorage.getItem(sessionKey)));
@@ -113,6 +116,14 @@ export function LandingPage() {
         <header className="landing-navbar">
           <div className="landing-header section-wrap">
             <Brand />
+            <button
+              type="button"
+              className="landing-menu-trigger"
+              popoverTarget="landing-mobile-menu"
+              aria-label={i18nText('Open navigation')}
+            >
+              <Menu size={22} aria-hidden="true" />
+            </button>
             <nav aria-label={i18nText('Main navigation')}>
               <a href="#preview">{i18nText('The board')}</a>
               <a href="#features">{i18nText('Workspace')}</a>
@@ -135,33 +146,48 @@ export function LandingPage() {
               )}
             </div>
           </div>
-        </header>
-        <main id="main" tabIndex={-1}>
-          <div className="landing-motion-control section-wrap">
-            {systemReduced ? (
-              <p>{i18nText('Animations paused by your device settings')}</p>
-            ) : (
+          <div id="landing-mobile-menu" className="landing-mobile-menu" popover="auto">
+            <div className="landing-mobile-menu-heading">
+              <strong>{i18nText('DevUP')}</strong>
               <button
                 type="button"
-                className="button button--secondary"
-                onClick={() => {
-                  setManualPaused(!manualPaused);
-                  try {
-                    localStorage.setItem('devup.motion-paused', String(!manualPaused));
-                  } catch {
-                    /* Optional preference storage. */
-                  }
-                }}
+                popoverTarget="landing-mobile-menu"
+                popoverTargetAction="hide"
+                aria-label={i18nText('Close navigation')}
               >
-                {paused ? (
-                  <Play size={15} aria-hidden="true" />
-                ) : (
-                  <Pause size={15} aria-hidden="true" />
-                )}
-                {paused ? i18nText('Resume animations') : i18nText('Pause animations')}
+                <X size={20} aria-hidden="true" />
               </button>
-            )}
+            </div>
+            <nav
+              aria-label={i18nText('Main navigation')}
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest('a'))
+                  document.getElementById('landing-mobile-menu')?.hidePopover();
+              }}
+            >
+              <a href="#preview">{i18nText('The board')}</a>
+              <a href="#features">{i18nText('Workspace')}</a>
+              <a href="#github">{i18nText('GitHub')}</a>
+            </nav>
+            <div className="landing-mobile-menu-actions">
+              {signedIn ? (
+                <a className="button button--primary" href="/workspaces">
+                  {i18nText('Open workspace')}
+                </a>
+              ) : (
+                <>
+                  <a className="button button--secondary" href="/login">
+                    {i18nText('Log in')}
+                  </a>
+                  <a className="button button--primary" href="/register">
+                    {i18nText('Sign up')}
+                  </a>
+                </>
+              )}
+            </div>
           </div>
+        </header>
+        <main id="main" tabIndex={-1}>
           <section
             className="landing-hero"
             aria-labelledby="hero-heading"
@@ -190,33 +216,7 @@ export function LandingPage() {
                 </MagicButton>
               </div>
             </div>
-            <picture className="hero-workflow" aria-hidden="true">
-              <source
-                media="(max-width: 600px)"
-                srcSet="/illustrations/workflow-phone.png"
-                width="1254"
-                height="1254"
-              />
-              <source
-                media="(max-width: 1024px)"
-                srcSet="/illustrations/workflow-tablet.png"
-                width="1536"
-                height="1024"
-              />
-              <img
-                src="/illustrations/workflow-wide.png"
-                width="2400"
-                height="834"
-                alt=""
-                fetchPriority="high"
-                onError={(event) => {
-                  event.currentTarget.closest('picture')?.setAttribute('hidden', '');
-                }}
-              />
-            </picture>
-            <div className="hero-footnote">
-              {i18nText('One workspace. Every part of the work.')}
-            </div>
+            <HeroFlow />
           </section>
           <LogoCarousel />
           <section id="preview" className="board-showcase" aria-labelledby="board-heading">
