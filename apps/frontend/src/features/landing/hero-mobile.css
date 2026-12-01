@@ -7,7 +7,7 @@
   .landing .landing-header { width: calc(100% - 32px); min-height: 64px; flex-wrap: nowrap; padding-block: 8px; gap: 16px; }
   .landing .landing-header > nav, .landing .landing-header > .navbar-actions { display: none; }
   .landing .landing-header .brand { font-size: 22px; gap: 8px; }
-  .landing .landing-header .brand svg { width: 32px; height: 32px; }
+  .landing .landing-header .brand img { width: 32px; height: 32px; }
   .landing-menu-trigger, .landing-mobile-menu-heading button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #dce1ee; border-radius: 12px; color: #172238; background: #fff; cursor: pointer; }
   .landing-menu-trigger { margin-left: auto; }
   .landing-mobile-menu:popover-open { display: block; position: fixed; inset: 72px 12px auto; width: auto; max-width: none; margin: 0; padding: 16px; border: 1px solid #dce1ee; border-radius: 18px; background: #fff; color: #172238; box-shadow: 0 16px 40px #17223825; }

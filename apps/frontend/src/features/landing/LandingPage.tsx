@@ -20,17 +20,7 @@ function Brand() {
   useLanguage();
   return (
     <a className="brand" href="/" aria-label={i18nText('DevUP home')}>
-      <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true">
-        <rect width="48" height="48" rx="13" fill="#245bc9" />
-        <path
-          d="m11 21 13-10 13 10M11 33l13-10 13 10"
-          fill="none"
-          stroke="#fff"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <img src="/devup.svg" alt="" width="34" height="34" />
       <span>{i18nText('DevUP')}</span>
     </a>
   );
@@ -301,7 +291,7 @@ export function LandingPage() {
                 </nav>
               </div>
               <div className="footer-bottom">
-                <span>{i18nText('&copy; DevUP')}</span>
+                <span>{i18nText('© DevUP')}</span>
                 <LegalLinks />
                 <a href="#top">
                   {i18nText('Back to top')} <ArrowUp size={15} aria-hidden="true" />

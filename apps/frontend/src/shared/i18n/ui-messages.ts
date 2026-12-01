@@ -767,7 +767,7 @@ export const uiMessages = {
   'Footer navigation': ['Navigation du pied de page', 'Navegación del pie de página'],
   Explore: ['Explorer', 'Explorar'],
   Account: ['Compte', 'Cuenta'],
-  '&copy; DevUP': ['© DevUP', '© DevUP'],
+  '© DevUP': ['© DevUP', '© DevUP'],
   'Back to top': ['Retour en haut', 'Volver arriba'],
   'Frontend developer': ['Développeur frontend', 'Desarrollador frontend'],
   'I can open a task and see the decision behind it before I touch the code.': [
