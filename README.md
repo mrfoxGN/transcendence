@@ -16,7 +16,7 @@ cp -n devops/.env.example .env
 ```
 
 Set the database, JWT, Grafana and email settings in `.env`. Never commit secrets.
-Deployment is restricted to localhost with fixed ports 80 and 443.
+Deployment is restricted to localhost with fixed ports 80, 443 and 8443.
 Nginx binds only to `127.0.0.1`.
 MySQL and Backend have no published host ports.
 
@@ -30,7 +30,7 @@ make status
 
 Open [DevUP](https://localhost) and accept or explicitly trust the local self-signed
 certificate. Create an account and workspace to start using the application.
-Grafana is available at `/grafana/`, and the status page at `https://localhost/status/`.
+Grafana is available at `/grafana/`, and the status page at `https://localhost:8443/`.
 Ports are fixed; `.env` does not override them.
 
 4. Stop with `make down`. Named volumes and the root `backups/` directory are preserved.
