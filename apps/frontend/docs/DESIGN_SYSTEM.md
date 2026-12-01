@@ -132,3 +132,9 @@ The landing page consumes the workspace's light palette from `shared/design-syst
 Landing navigation links use the shared `wu-button` variant classes. The shared primary gradient and inner highlight are defined by `shared/styles/color-refinement.css`. Hero and closing `MagicButton` CTA links intentionally keep their layered brand edge, glow and raised white face; this is the approved marketing exception. Their primary variant consumes the shared gradient tokens, and they retain native anchor semantics and device reduced-motion support. Card borders, radii and shadows consume the same workspace tokens in their owning feature stylesheets. Hover feedback belongs to interactive controls; static illustrations and review cards do not imply click actions.
 
 Marketing display headings, the hero gradient, illustrative category accents, and section layouts remain independent from the dashboard's denser typography. Verify both light and dark workspace tokens when changing the shared foundation scope, and check landing CTA focus, contrast, mobile navigation, translations and reduced motion.
+
+## Responsive sample reviews
+
+`LandingReviews` retains the animated columns above 1024px. At smaller widths, `ReviewCarousel` uses a native scroll-snap rail with one full card and a next-card glimpse on phones, or two cards on tablets. Only the horizontal outer edges fade; aligned cards remain inside the opaque area. Card heights follow their content, and the rail does not scroll vertically or autoplay.
+
+`ReviewCard` renders the same translated quote, attribution and sample disclaimer in both layouts. Carousel buttons, Left/Right, Home/End, touch swipes, localized settled-position announcements and reduced-motion scrolling use the native scroll position as their source of truth. Decorative dots reflect the visible range. The mobile rail contains nine unique reviews; repeated desktop cards remain hidden from assistive technology.

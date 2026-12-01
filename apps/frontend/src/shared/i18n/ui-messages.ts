@@ -1,4 +1,11 @@
 export const uiMessages = {
+  'Previous review': ['Avis précédent', 'Reseña anterior'],
+  'Next review': ['Avis suivant', 'Reseña siguiente'],
+  'Review {current} of {total}': ['Avis {current} sur {total}', 'Reseña {current} de {total}'],
+  'Reviews {first}–{last} of {total}': [
+    'Avis {first}–{last} sur {total}',
+    'Reseñas {first}–{last} de {total}',
+  ],
   'Search tasks and pages': ['Rechercher des tâches et des pages', 'Buscar tareas y páginas'],
   'Open navigation': ['Ouvrir la navigation', 'Abrir navegación'],
   'Close navigation': ['Fermer la navigation', 'Cerrar navegación'],

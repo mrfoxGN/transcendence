@@ -1,7 +1,8 @@
-import { i18nLabel, i18nText } from '../../shared/i18n/ui';
+import { i18nText } from '../../shared/i18n/ui';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { useInView } from 'framer-motion';
-import { Quote } from 'lucide-react';
+import { ReviewCard } from './ReviewCard';
+import { ReviewCarousel } from './ReviewCarousel';
 import { useRef } from 'react';
 import './landing-reviews.css';
 
@@ -50,6 +51,11 @@ const columns = [
   ],
 ];
 
+// Interleave the three desktop columns so the swipe sequence retains its color variety.
+const carouselReviews = columns[0].flatMap((_, index) =>
+  columns.map((reviews, tone) => ({ role: reviews[index][0], quote: reviews[index][1], tone })),
+);
+
 export function LandingReviews() {
   useLanguage();
   const viewport = useRef<HTMLDivElement>(null);
@@ -63,7 +69,7 @@ export function LandingReviews() {
           <p>{i18nText('Illustrative testimonials from fictional DevUP users.')}</p>
         </header>
         <div
-          className="landing-reviews-viewport"
+          className="landing-reviews-viewport landing-reviews-desktop"
           ref={viewport}
           data-playing={inView}
           tabIndex={0}
@@ -80,14 +86,7 @@ export function LandingReviews() {
                     aria-hidden={duplicate || undefined}
                   >
                     {reviews.map(([role, quote]) => (
-                      <figure className="landing-review" key={role}>
-                        <Quote className="landing-review-quote" size={22} aria-hidden="true" />
-                        <blockquote>{i18nLabel(quote)}</blockquote>
-                        <figcaption>
-                          {i18nLabel(role)}
-                          <small>{i18nText('Sample review')}</small>
-                        </figcaption>
-                      </figure>
+                      <ReviewCard key={role} role={role} quote={quote} />
                     ))}
                   </div>
                 ))}
@@ -95,6 +94,7 @@ export function LandingReviews() {
             </div>
           ))}
         </div>
+        <ReviewCarousel reviews={carouselReviews} />
       </div>
     </section>
   );
