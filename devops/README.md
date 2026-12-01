@@ -88,7 +88,7 @@ paths and features are not current operating instructions.
 
 Nginx binds its published ports only to `127.0.0.1`. Host/IP selection via
 `PUBLIC_HOST` or `BIND_IP` is no longer supported. TLS certificates identify
-localhost and 127.0.0.1. Grafana and Nginx redirects use localhost. Ports are fixed at 80, 443 and 8443 and cannot be changed through `.env`.
+localhost and 127.0.0.1. Grafana and Nginx redirects use localhost. Ports are fixed at 80 and 443 and cannot be changed through `.env`.
 GitHub OAuth must use a matching localhost callback registered in the provider.
 
 Nginx reads `/etc/nginx/nginx.conf` directly using the image's default startup.

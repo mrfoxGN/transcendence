@@ -15,7 +15,7 @@ cp -n devops/.env.example .env
 Set `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET`,
 `GRAFANA_ADMIN_PASSWORD`, and `GRAFANA_SECRET_KEY`. Generate independent values
 for secrets, for example with `openssl rand -hex 32`. Never commit `.env`.
-Ports are fixed at 80, 443 and 8443; `.env` does not override them.
+Ports are fixed at 80 and 443; `.env` does not override them.
 The bind address remains `127.0.0.1`; see `devops/docker-compose.yml`.
 `BACKEND_IMAGE` selects the image shared by Backend and migrations.
 
@@ -65,7 +65,7 @@ real application operation such as login when database connectivity matters.
 Nginx is the only service publishing host ports. Its application HTTPS port
 serves Frontend at `/`, Backend routes such as `/api/`, `/auth/`, `/github/`,
 `/health`, and `/socket.io/`, and Grafana at `/grafana/`. It redirects `/status`
-to Gatus on the separately published HTTPS port `8443`.
+to `/status/` on the same HTTPS port `443`.
 Backend, MySQL, Prometheus, and the exporters have no direct host ports.
 
 ## 3. Services and data
@@ -142,9 +142,14 @@ failures. Validate rule syntax with:
 docker compose --env-file .env -f devops/docker-compose.yml exec -T prometheus promtool check rules /etc/prometheus/alerts.yml
 ```
 
-Gatus gives a separate status page on `https://localhost:8443/` by default.
+Gatus gives a status page on `https://localhost/status/` by default.
 It reports the eight configured endpoint checks; its configuration is
 `devops/monitoring/status/config.yaml`. It does not replace application-level tests.
+Gatus does not natively support subpaths. Nginx rewrites its asset/API paths,
+manifest and Vue router base only within `/status/`. Its image is pinned because
+the router rewrite depends on that frontend bundle. Before upgrading Gatus,
+verify the dashboard, endpoint detail navigation, refresh and API under `/status/`.
+See [the upstream limitation](https://github.com/TwiN/gatus#exposing-gatus-on-a-custom-path).
 The `backup` worker has no HTTP/TCP health endpoint and is not covered by these
 checks; inspect its logs and verify archive freshness/recovery separately.
 The one-shot `migrate` and `cert-init` jobs are checked through their exit codes
