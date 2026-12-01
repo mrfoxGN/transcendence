@@ -101,9 +101,11 @@ export async function verifyDisplayModes(page, name) {
 }
 
 export async function verifyLandingPause(page) {
-  await page.getByRole('button', { name: 'Pause animations', exact: true }).click();
-  assert.equal(await page.locator('.landing').getAttribute('data-motion'), 'paused');
-  assert.equal(await page.evaluate(() => localStorage.getItem('devup.motion-paused')), 'true');
+  assert.equal(await page.getByRole('button', { name: /^(Pause|Resume) animations$/ }).count(), 0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(
+    () => document.querySelector('.landing')?.getAttribute('data-motion') === 'paused',
+  );
   const animationStates = await page.evaluate(() =>
     [...document.querySelectorAll('.landing *')]
       .filter((el) => getComputedStyle(el).animationName !== 'none')
@@ -111,14 +113,11 @@ export async function verifyLandingPause(page) {
   );
   assert.ok(
     animationStates.every((state) => state.split(',').every((value) => value.trim() === 'paused')),
-    'CSS animations pause',
+    'Device settings pause CSS animations',
   );
-  await page.reload();
-  await page.getByRole('button', { name: 'Resume animations', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Resume animations', exact: true }).click();
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.getByText('Animations paused by your device settings', { exact: true }).waitFor();
-  assert.equal(await page.locator('.landing').getAttribute('data-motion'), 'paused');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  console.log('Landing pause, persistence, and device reduced-motion passed');
+  await page.waitForFunction(
+    () => document.querySelector('.landing')?.getAttribute('data-motion') === 'playing',
+  );
+  console.log('Landing has no manual animation control and respects device reduced-motion');
 }

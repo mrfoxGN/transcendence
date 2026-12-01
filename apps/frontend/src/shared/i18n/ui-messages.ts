@@ -1,4 +1,18 @@
 export const uiMessages = {
+  'Search tasks and pages': ['Rechercher des tâches et des pages', 'Buscar tareas y páginas'],
+  'Open navigation': ['Ouvrir la navigation', 'Abrir navegación'],
+  'Close navigation': ['Fermer la navigation', 'Cerrar navegación'],
+  Shipped: ['Livré', 'Publicado'],
+  Deployment: ['Déploiement', 'Despliegue'],
+  'On track': ['Sur la bonne voie', 'Según lo previsto'],
+  'Cycle time ↓ 28%': ['Durée du cycle ↓ 28 %', 'Tiempo de ciclo ↓ 28 %'],
+  '5 members': ['5 membres', '5 miembros'],
+  'Ready for review': ['Prêt pour la revue', 'Listo para revisión'],
+  'Pull Request': ['Demande de fusion', 'Solicitud de cambios'],
+  'Team workflow: GitHub sync, pull requests, tasks, sprints and deployments connected': [
+    'Flux d’équipe : GitHub, demandes de fusion, tâches, sprints et déploiements connectés',
+    'Flujo de equipo: GitHub, solicitudes de cambios, tareas, sprints y despliegues conectados',
+  ],
   'Processing…': ['Traitement…', 'Procesando…'],
   'Could not respond to the friend request. Please try again.': [
     'Impossible de répondre à la demande d’amitié. Réessayez.',

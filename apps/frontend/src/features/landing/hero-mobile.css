@@ -1,0 +1,40 @@
+/* Mobile navigation and a three-node version of the desktop workflow canvas. */
+.landing-menu-trigger, .hf-mobile-lines { display: none; }
+.landing-mobile-menu:not(:popover-open) { display: none; }
+.landing-mobile-menu { padding: 0; border: 0; }
+@media (max-width: 700px) {
+  .landing { --navbar-height: 64px; }
+  .landing .landing-header { width: calc(100% - 32px); min-height: 64px; flex-wrap: nowrap; padding-block: 8px; gap: 16px; }
+  .landing .landing-header > nav, .landing .landing-header > .navbar-actions { display: none; }
+  .landing .landing-header .brand { font-size: 22px; gap: 8px; }
+  .landing .landing-header .brand svg { width: 32px; height: 32px; }
+  .landing-menu-trigger, .landing-mobile-menu-heading button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #dce1ee; border-radius: 12px; color: #172238; background: #fff; cursor: pointer; }
+  .landing-menu-trigger { margin-left: auto; }
+  .landing-mobile-menu:popover-open { display: block; position: fixed; inset: 72px 12px auto; width: auto; max-width: none; margin: 0; padding: 16px; border: 1px solid #dce1ee; border-radius: 18px; background: #fff; color: #172238; box-shadow: 0 16px 40px #17223825; }
+  .landing-mobile-menu::backdrop { background: #17223822; }
+  .landing-mobile-menu-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid #edf0f6; }
+  .landing-mobile-menu nav { display: grid; padding-block: 8px; }
+  .landing-mobile-menu nav a { display: flex; align-items: center; min-height: 48px; padding: 10px 8px; border-radius: 8px; font-size: 15px; text-decoration: none; color: inherit; }
+  .landing-mobile-menu nav a:hover { background: #f3f1fc; }
+  .landing-mobile-menu-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
+  .landing-mobile-menu-actions .button { flex: 1; min-height: 44px; font-size: 14px; justify-content: center; }
+  .landing .landing-hero { margin-inline: 8px; border-radius: 24px; }
+  .landing .landing-hero-copy { width: calc(100% - 32px); padding-top: 22px; }
+  .landing .landing-hero h1 { font-size: clamp(34px,9vw,52px); line-height: 1.12; letter-spacing: -.035em; }
+  .landing .landing-hero-copy p { max-width: 36ch; font-size: 14px; line-height: 1.5; margin-block: 12px 14px; }
+  .landing .hero-actions .button { min-height: 46px; min-width: 180px; padding: 10px 20px; font-size: 14px; }
+  .landing .hf { display: block; width: calc(100% - 24px); max-width: 380px; aspect-ratio: 440 / 308; margin: 14px auto 16px; padding: 0; }
+  .landing .hf .hf-node { --u: calc(100cqw / 440); display: none; position: absolute; width: calc(84 * var(--u)); height: calc(84 * var(--u)); min-height: 0; transform: translateX(var(--hf-mobile-shift,0px)); }
+  .landing .hf-node[data-node=github] { display: block; left: calc(12 * var(--u)); top: calc(8 * var(--u)); }
+  .landing .hf-node[data-node=task] { display: block; left: calc(140 * var(--u)); top: calc(104 * var(--u)); }
+  .landing .hf-node[data-node=team] { display: block; left: calc(42 * var(--u)); top: calc(200 * var(--u)); }
+  .landing .hf .hf-avatar { width: 100%; height: 100%; border-radius: calc(18 * var(--u)); }
+  .landing .hf .hf-node .hf-card { position: absolute; left: calc(78 * var(--u)); top: calc(20 * var(--u)); width: max-content; max-width: calc(210 * var(--u)); min-height: calc(58 * var(--u)); margin: 0; padding: 8px 10px; gap: 8px; border-radius: 12px; }
+  .landing .hf .hf-ico { width: clamp(16px,4.6cqw,22px); height: clamp(16px,4.6cqw,22px); }
+  .landing .hf .hf-text strong { font-size: clamp(11px,2.9cqw,14px); }
+  .landing .hf .hf-text small { font-size: clamp(10px,2.5cqw,12px); }
+  .landing .hf .hf-dot { width: 5px; height: 5px; margin-left: 6px; }
+  .landing .hf-mobile-lines .hf-c path { stroke-width: 2; stroke-dasharray: 2 8; opacity: .5; }
+  .landing .landing-hero::before { opacity: .75; }
+  .landing .hf-mobile-lines { transform: translateX(var(--hf-mobile-shift,0px)); display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+}

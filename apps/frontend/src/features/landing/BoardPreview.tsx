@@ -1,8 +1,13 @@
+import { fileTypeAppearance } from '../workspace/FilePreview';
 import { useMotionPaused } from './motion-preference';
 import { i18nLabel, i18nText } from '../../shared/i18n/ui';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import {
   Activity,
+  ArrowLeft,
+  ChevronRight,
+  PanelLeftClose,
+  Send,
   ArrowRight,
   BarChart3,
   Bell,
@@ -91,6 +96,11 @@ const columns: Column[] = [
         initials: 'SK',
       },
     ],
+  },
+  {
+    label: 'Review',
+    tone: 'pink',
+    tasks: [],
   },
   {
     label: 'Done',
@@ -188,6 +198,18 @@ function Portrait({ person }: { person: string }) {
   );
 }
 
+function DemoFileIcon({ name }: { name: string }) {
+  const { Icon, kind, label } = fileTypeAppearance({
+    displayName: name,
+    mimeType: name.endsWith('.pdf') ? 'application/pdf' : 'image/png',
+  });
+  return (
+    <span className="preview-file-icon" data-kind={kind} role="img" aria-label={label}>
+      <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
+    </span>
+  );
+}
+
 function TourCursor() {
   useLanguage();
   return (
@@ -228,7 +250,7 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
             {phase === 3 ? i18nText('5 sample tasks') : i18nText('6 sample tasks')}
           </span>
         </div>
-        <div className="board-tour-table-wrap">
+        <div className="board-tour-table-wrap" tabIndex={0}>
           <table className="board-tour-table">
             <thead>
               <tr>
@@ -353,10 +375,14 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
               </div>
             </div>
           )}
-          <div className="board-tour-composer board-tour-target">
-            <MessageSquare size={13} /> {phase === 1 ? reply : i18nText('Message DevUP Team')}{' '}
-            <span className="tag tag--blue">{i18nText('Send')}</span>
-            <TourCursor />
+          <div className="preview-chat-composer">
+            <div className="board-tour-composer board-tour-target">
+              {phase === 1 ? i18nLabel(reply) : i18nText('Message DevUP Team')}
+              <TourCursor />
+            </div>
+            <span className="preview-send" role="img" aria-label={i18nText('Send')}>
+              <Send size={16} aria-hidden="true" />
+            </span>
           </div>
         </div>
         <div className="board-tour-panel board-tour-chat-side">
@@ -466,6 +492,7 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
           <strong>{i18nText('Activity timeline')}</strong>
           <div
             className="board-tour-chart board-tour-target"
+            role="img"
             aria-label={i18nText('Sample activity timeline')}
           >
             {[34, 62, 45, 75, 56, 82, 100].map((height, index) => (
@@ -489,30 +516,30 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
   return (
     <div className="board-tour-page board-tour-split">
       <div>
+        <h3 className="preview-section-title">{i18nText('Recent files')}</h3>
+        <div className="board-tour-folders preview-recent-files">
+          {['Project Requirements.pdf', 'login-mobile.png'].map((name, index) => (
+            <div
+              key={name}
+              className="board-tour-panel board-tour-enter"
+              style={{ animationDelay: `${index * 70}ms` }}
+            >
+              <DemoFileIcon name={name} />
+              <div>
+                <strong>{i18nLabel(name)}</strong>
+                <small>{index === 0 ? i18nText('2.4 MB · PDF') : i18nText('PNG')}</small>
+              </div>
+            </div>
+          ))}
+        </div>
+        <h3 className="preview-section-title">{i18nText('All files')}</h3>
         <div className="board-tour-filters">
           <b>{i18nText('All')}</b>
           <span>{i18nText('Documents')}</span>
           <span>{i18nText('Images')}</span>
           <span>{i18nText('Design')}</span>
         </div>
-        <div className="board-tour-folders">
-          {['Design', 'Documentation', 'Frontend', 'Backend'].map((name, index) => (
-            <div
-              key={name}
-              className="board-tour-panel board-tour-enter"
-              style={{ animationDelay: `${index * 70}ms` }}
-            >
-              <Folder size={18} />
-              <div>
-                <strong>{i18nLabel(name)}</strong>
-                <small>
-                  {[12, 8, 24, 16][index]} {i18nText('files')}
-                </small>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="board-tour-table-wrap">
+        <div className="board-tour-table-wrap" tabIndex={0}>
           <table className="board-tour-table">
             <thead>
               <tr>
@@ -524,8 +551,13 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
             <tbody>
               <tr className="board-tour-selected">
                 <td className="board-tour-target">
-                  <strong>{i18nText('Project Requirements.pdf')}</strong>
-                  <small>{i18nText('Documentation · 2.4 MB')}</small>
+                  <span className="preview-file-name">
+                    <DemoFileIcon name="Project Requirements.pdf" />
+                    <span>
+                      <strong>{i18nText('Project Requirements.pdf')}</strong>
+                      <small>{i18nText('Documentation · 2.4 MB')}</small>
+                    </span>
+                  </span>
                   <TourCursor />
                 </td>
                 <td>{i18nText('PDF')}</td>
@@ -535,7 +567,10 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
               </tr>
               <tr>
                 <td>
-                  <strong>{i18nText('login-mobile.png')}</strong>
+                  <span className="preview-file-name">
+                    <DemoFileIcon name="login-mobile.png" />
+                    <strong>{i18nText('login-mobile.png')}</strong>
+                  </span>
                 </td>
                 <td>{i18nText('PNG')}</td>
                 <td>
@@ -550,7 +585,9 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
         className="board-tour-panel board-tour-file-detail board-tour-enter"
         style={{ animationDelay: '1.35s' }}
       >
-        <div className="board-tour-file-cover" />
+        <div className="board-tour-file-cover">
+          <DemoFileIcon name="Project Requirements.pdf" />
+        </div>
         <strong>{i18nText('Project Requirements.pdf')}</strong>
         <p>{i18nText('2.4 MB · PDF')}</p>
         <span className="tag tag--blue">
@@ -720,13 +757,15 @@ export function BoardPreview({ ready }: { ready: boolean }) {
         </div>
         <div className="workspace">
           <aside className="workspace-nav" aria-label={i18nText('Sample workspace navigation')}>
-            <div className="workspace-name">
-              <span className="workspace-icon">{i18nText('D')}</span>
-              <span>
-                <strong>{i18nText('DevUP')}</strong>
-                <small>{i18nText('Developer workspace')}</small>
-              </span>
-              <ChevronDown size={13} />
+            <div className="preview-sidebar-brand">
+              <img src="/devup.svg" alt="" width="28" height="28" />
+              <strong>{i18nText('DevUP')}</strong>
+              <PanelLeftClose size={14} aria-hidden="true" />
+            </div>
+            <div className="preview-sidebar-search">
+              <Search size={14} aria-hidden="true" />
+              <span>{i18nText('Search tasks and pages')}</span>
+              <kbd>⌘K</kbd>
             </div>
             <ul>
               {nav.map(({ icon: Icon, label }) => (
@@ -736,12 +775,27 @@ export function BoardPreview({ ready }: { ready: boolean }) {
                 </li>
               ))}
             </ul>
+            <div className="workspace-name preview-workspace-switcher">
+              <span className="workspace-icon">{i18nText('D')}</span>
+              <span>
+                <strong>{i18nText('DevUP')}</strong>
+                <small>{i18nText('Developer workspace')}</small>
+              </span>
+              <ChevronDown size={13} aria-hidden="true" />
+            </div>
           </aside>
           <div className="board">
             <div className="board-app-bar">
-              <img src="/devup.svg" alt="" width="32" height="32" />
-              <span className="board-search-display">
-                <Search size={15} /> {i18nText('Search tasks, issues, people or files')}{' '}
+              <span className="preview-page-path">
+                <span className="preview-history" aria-hidden="true">
+                  <ArrowLeft size={14} />
+                  <ArrowRight size={14} />
+                </span>
+                <span className="preview-path-workspace">
+                  {i18nText('DevUP')}
+                  <ChevronRight size={12} aria-hidden="true" />
+                </span>
+                <strong>{i18nLabel(feature?.nav ?? 'Board')}</strong>
               </span>
               <span className="board-profile">
                 <Bell size={16} aria-hidden="true" />
@@ -751,7 +805,7 @@ export function BoardPreview({ ready }: { ready: boolean }) {
             </div>
             <div className="board-toolbar">
               <h2>
-                {feature?.nav ?? i18nText('Board')}{' '}
+                {i18nLabel(feature?.nav ?? 'Board')}{' '}
                 <span className="board-members" hidden={!!feature}>
                   <Portrait person="AM" />
                   <Portrait person="LN" />
@@ -767,7 +821,12 @@ export function BoardPreview({ ready }: { ready: boolean }) {
                 </span>
               </div>
             </div>
-            <div className="board-demo-stage">
+            <div
+              className="board-demo-stage"
+              tabIndex={0}
+              role="region"
+              aria-label={i18nLabel(feature?.nav ?? 'Board')}
+            >
               <div className="board-columns" ref={gridRef} hidden={!!feature}>
                 {columns.map((column) => {
                   const tasks = tasksFor(column);
