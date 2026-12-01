@@ -1,3 +1,7 @@
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
+import { i18nLabel } from '../../../shared/i18n/ui';
+import { i18nError, i18nText } from '../../../shared/i18n/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import {
   ArrowUpRight,
   Check,
@@ -34,10 +38,12 @@ function branchUrl(repositoryUrl: string, name: string) {
 }
 
 export function GithubBranches({ branches, defaultBranch, repositoryUrl }: GithubBranchesProps) {
+  useLanguage();
   const [filter, setFilter] = useState<BranchFilter>('all');
   const [page, setPage] = useState(1);
   const [copiedSha, setCopiedSha] = useState<string | null>(null);
   const [copyError, setCopyError] = useState('');
+  useFeedbackToast(copyError, 'warning');
 
   const protectedCount = branches.filter((branch) => branch.protected).length;
 
@@ -88,12 +94,16 @@ export function GithubBranches({ branches, defaultBranch, repositoryUrl }: Githu
           </span>
 
           <div>
-            <h2>Branches</h2>
-            <p>Explore your repository branches and their latest commits.</p>
+            <h2>{i18nText('Branches')}</h2>
+            <p>{i18nText('Explore your repository branches and their latest commits.')}</p>
           </div>
         </div>
 
-        <div className="wu-gbranches__filters" role="group" aria-label="Filter branches">
+        <div
+          className="wu-gbranches__filters"
+          role="group"
+          aria-label={i18nText('Filter branches')}
+        >
           <button
             type="button"
             className={'wu-gbranches__filter ' + (filter === 'all' ? 'is-active' : '')}
@@ -102,7 +112,7 @@ export function GithubBranches({ branches, defaultBranch, repositoryUrl }: Githu
           >
             <GitBranch size={16} aria-hidden="true" />
             <strong>{branches.length}</strong>
-            Branches
+            {i18nText('Branches')}{' '}
           </button>
 
           <button
@@ -113,7 +123,7 @@ export function GithubBranches({ branches, defaultBranch, repositoryUrl }: Githu
           >
             <LockKeyhole size={16} aria-hidden="true" />
             <strong>{protectedCount}</strong>
-            Protected
+            {i18nText('Protected')}{' '}
           </button>
 
           <button
@@ -123,14 +133,14 @@ export function GithubBranches({ branches, defaultBranch, repositoryUrl }: Githu
             onClick={() => changeFilter('default')}
           >
             <strong>{defaultBranch}</strong>
-            Default
+            {i18nText('Default')}{' '}
           </button>
         </div>
       </header>
 
       {copyError && (
         <p className="wu-gbranches__error" role="alert">
-          {copyError}
+          {i18nError(copyError)}
         </p>
       )}
 
@@ -138,10 +148,10 @@ export function GithubBranches({ branches, defaultBranch, repositoryUrl }: Githu
         <table className="wu-gbranches__table">
           <thead>
             <tr>
-              <th scope="col">Branch</th>
-              <th scope="col">Latest commit</th>
-              <th scope="col">Protection</th>
-              <th scope="col">Action</th>
+              <th scope="col">{i18nText('Branch')}</th>
+              <th scope="col">{i18nText('Latest commit')}</th>
+              <th scope="col">{i18nText('Protection')}</th>
+              <th scope="col">{i18nText('Action')}</th>
             </tr>
           </thead>
 
@@ -151,23 +161,25 @@ export function GithubBranches({ branches, defaultBranch, repositoryUrl }: Githu
 
               return (
                 <tr key={branch.name} className={isDefault ? 'wu-gbranches__row--default' : ''}>
-                  <td data-label="Branch">
+                  <td data-label="Branch" data-label-text={i18nLabel('Branch')}>
                     <div className="wu-gbranches__branch">
                       <GitBranch size={17} aria-hidden="true" />
 
                       <strong title={branch.name}>{branch.name}</strong>
 
-                      {isDefault && <span className="wu-gbranches__default">Default</span>}
+                      {isDefault && (
+                        <span className="wu-gbranches__default">{i18nText('Default')}</span>
+                      )}
                     </div>
                   </td>
 
-                  <td data-label="Latest commit">
+                  <td data-label="Latest commit" data-label-text={i18nLabel('Latest commit')}>
                     <button
                       type="button"
                       className="wu-gbranches__sha"
                       onClick={() => void copySha(branch.sha)}
-                      title="Copy full commit SHA"
-                      aria-label={`Copy SHA for ${branch.name}`}
+                      title={i18nText('Copy full commit SHA')}
+                      aria-label={i18nText('Copy SHA for {v0}', { v0: branch.name })}
                     >
                       <GitCommitHorizontal size={14} aria-hidden="true" />
 
@@ -181,27 +193,26 @@ export function GithubBranches({ branches, defaultBranch, repositoryUrl }: Githu
                     </button>
                   </td>
 
-                  <td data-label="Protection">
+                  <td data-label="Protection" data-label-text={i18nLabel('Protection')}>
                     {branch.protected ? (
                       <span className="wu-gbranches__protected">
                         <LockKeyhole size={14} aria-hidden="true" />
-                        Protected
+                        {i18nText('Protected')}{' '}
                       </span>
                     ) : (
-                      <span className="wu-gbranches__unprotected">Not protected</span>
+                      <span className="wu-gbranches__unprotected">{i18nText('Not protected')}</span>
                     )}
                   </td>
 
-                  <td data-label="Action">
+                  <td data-label="Action" data-label-text={i18nLabel('Action')}>
                     <a
                       className="wu-gbranches__view"
                       href={branchUrl(repositoryUrl, branch.name)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`View ${branch.name} on GitHub`}
+                      aria-label={i18nText('View {v0} on GitHub', { v0: branch.name })}
                     >
-                      View on GitHub
-                      <ArrowUpRight size={15} aria-hidden="true" />
+                      {i18nText('View on GitHub')} <ArrowUpRight size={15} aria-hidden="true" />
                     </a>
                   </td>
                 </tr>
@@ -214,12 +225,12 @@ export function GithubBranches({ branches, defaultBranch, repositoryUrl }: Githu
           <div className="wu-gbranches__empty">
             <LockKeyhole size={24} aria-hidden="true" />
 
-            <strong>No branches found</strong>
+            <strong>{i18nText('No branches found')}</strong>
 
-            <p>No branches match the selected filter.</p>
+            <p>{i18nText('No branches match the selected filter.')}</p>
 
             <button type="button" onClick={() => changeFilter('all')}>
-              Show all branches
+              {i18nText('Show all branches')}{' '}
             </button>
           </div>
         )}
@@ -228,7 +239,7 @@ export function GithubBranches({ branches, defaultBranch, repositoryUrl }: Githu
       <footer className="wu-gbranches__footer">
         <span>
           {filtered.length === 0
-            ? 'Showing 0 branches'
+            ? i18nText('Showing 0 branches')
             : `Showing ${start + 1}–${Math.min(
                 start + PAGE_SIZE,
                 filtered.length,
@@ -236,13 +247,13 @@ export function GithubBranches({ branches, defaultBranch, repositoryUrl }: Githu
         </span>
 
         {totalPages > 1 && (
-          <nav className="wu-gbranches__pagination" aria-label="Branch pages">
+          <nav className="wu-gbranches__pagination" aria-label={i18nText('Branch pages')}>
             <button
               type="button"
               disabled={currentPage === 1}
               onClick={() => setPage(currentPage - 1)}
             >
-              Previous
+              {i18nText('Previous')}{' '}
             </button>
 
             {Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => (
@@ -262,7 +273,7 @@ export function GithubBranches({ branches, defaultBranch, repositoryUrl }: Githu
               disabled={currentPage === totalPages}
               onClick={() => setPage(currentPage + 1)}
             >
-              Next
+              {i18nText('Next')}{' '}
             </button>
           </nav>
         )}

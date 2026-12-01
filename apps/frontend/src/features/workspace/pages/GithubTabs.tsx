@@ -1,10 +1,32 @@
+import { i18nText } from '../../../shared/i18n/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { Tabs } from '../../../shared/ui/Tabs';
 const tabs = [
-  { label: 'Repository' },
-  { label: 'Branches' },
-  { label: 'Commits' },
-  { label: 'Contributors' },
-  { label: 'Collaborators' },
+  {
+    get label() {
+      return i18nText('Repository');
+    },
+  },
+  {
+    get label() {
+      return i18nText('Branches');
+    },
+  },
+  {
+    get label() {
+      return i18nText('Commits');
+    },
+  },
+  {
+    get label() {
+      return i18nText('Contributors');
+    },
+  },
+  {
+    get label() {
+      return i18nText('Collaborators');
+    },
+  },
 ] as const;
 
 export type GithubTabName = (typeof tabs)[number]['label'];
@@ -16,6 +38,7 @@ interface GithubTabsProps {
 }
 
 export function GithubTabs({ active, owner, onChange }: GithubTabsProps) {
+  useLanguage();
   return (
     <Tabs
       items={tabs
@@ -25,7 +48,7 @@ export function GithubTabs({ active, owner, onChange }: GithubTabsProps) {
       onChange={onChange}
       idPrefix="workspace-github"
       panelId="workspace-github-panel"
-      label="GitHub navigation"
+      label={i18nText('GitHub navigation')}
       className="wu-github-tabs"
       itemClassName="wu-github-tab"
     />

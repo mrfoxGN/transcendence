@@ -1,3 +1,5 @@
+import { i18nLabel, i18nText } from '../../shared/i18n/ui';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { useInView } from 'framer-motion';
 import { Quote } from 'lucide-react';
 import { useRef } from 'react';
@@ -49,6 +51,7 @@ const columns = [
 ];
 
 export function LandingReviews() {
+  useLanguage();
   const viewport = useRef<HTMLDivElement>(null);
   const inView = useInView(viewport, { amount: 0.1 });
 
@@ -56,8 +59,8 @@ export function LandingReviews() {
     <section className="landing-reviews section-wrap" aria-labelledby="landing-reviews-title">
       <div className="landing-reviews-frame">
         <header className="github-showcase-heading">
-          <h2 id="landing-reviews-title">What teams are saying</h2>
-          <p>Illustrative testimonials from fictional DevUP users.</p>
+          <h2 id="landing-reviews-title">{i18nText('What teams are saying')}</h2>
+          <p>{i18nText('Illustrative testimonials from fictional DevUP users.')}</p>
         </header>
         <div
           className="landing-reviews-viewport"
@@ -65,7 +68,7 @@ export function LandingReviews() {
           data-playing={inView}
           tabIndex={0}
           role="group"
-          aria-label="Sample testimonials"
+          aria-label={i18nText('Sample testimonials')}
         >
           {columns.map((reviews) => (
             <div className="landing-reviews-column" key={reviews[0][0]}>
@@ -79,10 +82,10 @@ export function LandingReviews() {
                     {reviews.map(([role, quote]) => (
                       <figure className="landing-review" key={role}>
                         <Quote className="landing-review-quote" size={22} aria-hidden="true" />
-                        <blockquote>{quote}</blockquote>
+                        <blockquote>{i18nLabel(quote)}</blockquote>
                         <figcaption>
-                          {role}
-                          <small>Sample review</small>
+                          {i18nLabel(role)}
+                          <small>{i18nText('Sample review')}</small>
                         </figcaption>
                       </figure>
                     ))}

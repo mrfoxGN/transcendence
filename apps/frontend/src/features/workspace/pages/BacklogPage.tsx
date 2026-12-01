@@ -1,7 +1,9 @@
+import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { Button, Input } from '../../../shared/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Select } from '../../../shared/controls/Select';
-import { Button, Input } from '../../../shared/ui';
 import { EmptyState, Panel, TaskTable } from '../components';
 import { TaskFacets, emptyFacets, matchesTaskFacets, type Facets } from '../TaskFacets';
 import type { AddTaskButton, PageHeading, Task } from '../types';
@@ -69,6 +71,7 @@ export function BacklogPage({
   addTaskButton,
   readOnly = false,
 }: BacklogPageProps) {
+  useLanguage();
   const [view, setView] = useState(() => readView(storageKey));
   const savedViews = useWorkspaceCollection<SavedView>(viewsPath, token);
   const [showSaveForm, setShowSaveForm] = useState(false);
@@ -135,16 +138,16 @@ export function BacklogPage({
         <div className="wu-task-toolbar wu-list-toolbar">
           <Select
             className="wu-select"
-            aria-label="Backlog view"
+            aria-label={i18nText('Backlog view')}
             value={activeView < 0 ? '' : activeView}
             onChange={(event) => update(views[Number(event.currentTarget.value)].view)}
           >
             <option value="" disabled>
-              Custom view
+              {i18nText('Custom view')}{' '}
             </option>
             {views.map((item, index) => (
               <option key={index} value={index}>
-                {item.name}
+                {index < presets.length ? i18nLabel(item.name) : item.name}
               </option>
             ))}
           </Select>
@@ -152,8 +155,8 @@ export function BacklogPage({
             <Search size={16} aria-hidden="true" />
             <Input
               type="search"
-              aria-label="Search backlog tasks"
-              placeholder="Search by title or task ID"
+              aria-label={i18nText('Search backlog tasks')}
+              placeholder={i18nText('Search by title or task ID')}
               maxLength={200}
               value={view.search}
               onChange={(event) => update({ search: event.currentTarget.value })}
@@ -161,18 +164,18 @@ export function BacklogPage({
           </label>
           <Select
             className="wu-select"
-            aria-label="Sort tasks"
+            aria-label={i18nText('Sort tasks')}
             value={view.sort}
             onChange={(event) => update({ sort: event.currentTarget.value as BacklogView['sort'] })}
           >
-            <option value="manual">Manual rank</option>
-            <option value="priority">Highest priority</option>
-            <option value="due">Earliest due date</option>
+            <option value="manual">{i18nText('Manual rank')}</option>
+            <option value="priority">{i18nText('Highest priority')}</option>
+            <option value="due">{i18nText('Earliest due date')}</option>
           </Select>
           <TaskFacets tasks={tasks} value={view.facets} onChange={(facets) => update({ facets })} />
           {hasFilters && (
             <button className="wu-text-button" type="button" onClick={clearFilters}>
-              Clear filters
+              {i18nText('Clear filters')}{' '}
             </button>
           )}
           <button
@@ -185,10 +188,10 @@ export function BacklogPage({
               setShowSaveForm((value) => !value);
             }}
           >
-            Save view
+            {i18nText('Save view')}{' '}
           </button>
           <span className="wu-task-toolbar-counts" role="status">
-            {backlogTasks.length} {backlogTasks.length === 1 ? 'task' : 'tasks'}
+            {backlogTasks.length} {backlogTasks.length === 1 ? i18nText('task') : i18nText('tasks')}
           </span>
         </div>
         {showSaveForm && (
@@ -220,8 +223,8 @@ export function BacklogPage({
           >
             <label className="wu-list-search">
               <Input
-                aria-label="View name"
-                placeholder="View name"
+                aria-label={i18nText('View name')}
+                placeholder={i18nText('View name')}
                 maxLength={60}
                 required
                 autoFocus
@@ -230,31 +233,35 @@ export function BacklogPage({
               />
             </label>
             <Button variant="secondary" type="submit" disabled={saving}>
-              {saving ? 'Saving…' : 'Save'}
+              {saving ? i18nText('Saving…') : i18nText('Save')}
             </Button>
           </form>
         )}
-        {saveError && <p role="alert">{saveError}</p>}
+        {saveError && <p role="alert">{i18nError(saveError)}</p>}
         {savedViews.error && (
           <p role="alert">
-            Could not load saved views.{' '}
+            {i18nText('Could not load saved views.')}{' '}
             <button className="wu-text-button" type="button" onClick={savedViews.retry}>
-              Try again
+              {i18nText('Try again')}{' '}
             </button>
           </p>
         )}
-        {storageError && <p role="alert">This browser could not remember your current filters.</p>}
+        {storageError && (
+          <p role="alert">{i18nText('This browser could not remember your current filters.')}</p>
+        )}
         {backlogTasks.length > 0 ? (
           <TaskTable items={backlogTasks} onSelect={setSelectedTask} />
         ) : readOnly && !hasFilters ? (
-          <p className="wu-muted">No tasks in this backlog.</p>
+          <p className="wu-muted">{i18nText('No tasks in this backlog.')}</p>
         ) : (
           <EmptyState
-            title="No matching tasks"
+            title={i18nText('No matching tasks')}
             detail={
-              hasFilters ? 'Change your filters to see more tasks.' : 'Add a task to your backlog.'
+              hasFilters
+                ? i18nText('Change your filters to see more tasks.')
+                : i18nText('Add a task to your backlog.')
             }
-            action={hasFilters ? 'Clear filters' : 'Add a task'}
+            action={hasFilters ? i18nText('Clear filters') : i18nText('Add a task')}
             onAction={hasFilters ? clearFilters : onAddTask}
           />
         )}

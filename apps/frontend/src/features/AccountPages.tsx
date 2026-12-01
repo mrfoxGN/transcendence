@@ -1,3 +1,6 @@
+import { i18nText } from '../shared/i18n/ui';
+import { useLocalizedValidation } from '../shared/i18n/useLocalizedValidation';
+import { useLanguage } from '../shared/i18n/LanguageProvider';
 import {
   AlertCircle,
   ArrowLeft,
@@ -19,7 +22,6 @@ import { sessionKey } from './auth/session';
 import { VerifiedUserBadge } from './auth/VerifiedUserBadge';
 import { AvatarPicker, type AvatarSelection } from './AvatarPicker';
 import './landing/auth.css';
-
 export interface AccountShellProps {
   title: string;
   subtitle?: string;
@@ -27,7 +29,6 @@ export interface AccountShellProps {
   onboarding?: boolean;
   backHref?: string;
 }
-
 export function AccountShell({
   title,
   subtitle,
@@ -35,10 +36,18 @@ export function AccountShell({
   onboarding = false,
   backHref,
 }: AccountShellProps) {
+  const { t, language } = useLanguage();
+  const validation = useLocalizedValidation();
   return (
-    <main className={onboarding ? 'auth-page account-onboarding' : 'auth-page'}>
+    <main
+      id="main"
+      tabIndex={-1}
+      {...validation}
+      lang={language}
+      className={onboarding ? 'auth-page account-onboarding' : 'auth-page'}
+    >
       <header className="auth-header">
-        <a href="/" className="brand" aria-label="DevUP home">
+        <a href="/" className="brand" aria-label={t('brandHome')}>
           <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true">
             <rect width="48" height="48" rx="13" fill="#245bc9" />
             <path
@@ -50,17 +59,17 @@ export function AccountShell({
               strokeLinejoin="round"
             />
           </svg>
-          <span>DevUP</span>
+          <span>{i18nText('DevUP')}</span>
         </a>
         <div className="entry-header-actions">
           <EntryThemeControl />
           {backHref ? (
-            <a href={backHref} className="auth-header-action" aria-label="Go back">
+            <a href={backHref} className="auth-header-action" aria-label={t('authBackLabel')}>
               <ArrowLeft size={18} aria-hidden="true" />
-              <span>Back</span>
+              <span>{t('authBackLabel')}</span>
             </a>
           ) : (
-            <a href="/" className="auth-close" aria-label="Back to home">
+            <a href="/" className="auth-close" aria-label={t('authBackHomeShort')}>
               <ArrowLeft size={18} aria-hidden="true" />
             </a>
           )}
@@ -77,100 +86,90 @@ export function AccountShell({
     </main>
   );
 }
-
 function EmailArtwork() {
+  useLanguage();
   return (
     <div className="account-email-artwork" aria-hidden="true">
       <span />
     </div>
   );
 }
-
 export interface EmailVerificationFormProps {
   token: string;
   onVerified: () => void;
   email?: string;
 }
-
 export function EmailVerificationForm({ token, onVerified, email }: EmailVerificationFormProps) {
+  const { message, t, language } = useLanguage();
   const [code, setCode] = useState('');
   const [pending, setPending] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [codeSent, setCodeSent] = useState(false);
-
   async function sendVerificationCode() {
     if (pending) return;
     setPending(true);
     setErrorMessage('');
     setStatusMessage('');
-
     try {
       await accountRequest('email-verification/request', undefined, token);
       setCodeSent(true);
-      setStatusMessage('A 6-digit verification code has been sent. It expires in 10 minutes.');
+      setStatusMessage('authVerificationSent');
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'Could not send verification email. Try again.',
+        language === 'en' && err instanceof Error ? err.message : 'authVerificationSendFailed',
       );
       throw err;
     } finally {
       setPending(false);
     }
   }
-
   async function handleConfirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-
     const trimmedCode = code.trim();
     if (trimmedCode.length !== 6 || !/^\d{6}$/.test(trimmedCode)) {
-      setErrorMessage('Please enter the full 6-digit verification code.');
+      setErrorMessage('authFullCode');
       return;
     }
-
     setPending(true);
     setErrorMessage('');
-
     try {
       await accountRequest('email-verification/confirm', { code: trimmedCode }, token);
       onVerified();
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'Invalid or expired verification code. Try again.',
+        language === 'en' && err instanceof Error ? err.message : 'authVerificationInvalid',
       );
     } finally {
       setPending(false);
     }
   }
-
   return (
     <form className="auth-form" onSubmit={handleConfirm}>
       {email && (
         <div className="auth-target-info">
           <Mail size={16} className="auth-target-icon" aria-hidden="true" />
-          <span>
-            Code sent to <strong>{email}</strong>
-          </span>
+          <span>{t('authCodeSent', { email: email ?? '' })}</span>
         </div>
       )}
 
       {statusMessage && (
         <div className="auth-alert auth-alert--info" role="status">
           <Check size={16} aria-hidden="true" />
-          <span>{statusMessage}</span>
+          <span>{message(statusMessage)}</span>
         </div>
       )}
 
       {errorMessage && (
         <div className="auth-alert auth-alert--error" role="alert">
           <AlertCircle size={16} aria-hidden="true" />
-          <span>{errorMessage}</span>
+          <span>{message(errorMessage)}</span>
         </div>
       )}
 
       <div className="auth-field">
-        <label htmlFor="verify-code">Enter 6-digit verification code</label>
+        <label htmlFor="verify-code">{t('authVerificationCodeLabel')}</label>
         <OtpCodeInput
           id="verify-code"
           value={code}
@@ -192,8 +191,8 @@ export function EmailVerificationForm({ token, onVerified, email }: EmailVerific
           onResend={sendVerificationCode}
           storageKey="devup_email_verify_cooldown"
           disabled={pending}
-          label={codeSent ? 'Resend code' : 'Send verification code'}
-          resendLabel="Resend code"
+          label={codeSent ? t('authResend') : t('authSendVerification')}
+          resendLabel={t('authResend')}
         />
       </div>
 
@@ -205,20 +204,19 @@ export function EmailVerificationForm({ token, onVerified, email }: EmailVerific
         {pending ? (
           <span className="auth-loading-state">
             <span className="auth-spinner" aria-hidden="true" />
-            <span>Verifying…</span>
+            <span>{t('authVerifying')}</span>
           </span>
         ) : (
-          <span>Verify email</span>
+          <span>{t('authVerifyEmail')}</span>
         )}
       </button>
     </form>
   );
 }
-
 export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify' }) {
+  const { t, message, language } = useLanguage();
   const destination = requestedWorkspace();
   const token = sessionStorage.getItem(sessionKey);
-
   // Reset password states
   const [resetStep, setResetStep] = useState(mode === 'reset');
   const [email, setEmail] = useState('');
@@ -226,12 +224,10 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-
   // Status & error states
   const [pending, setPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [complete, setComplete] = useState(false);
-
   // Verify email profile state (for mode === 'verify')
   const [userProfile, setUserProfile] = useState<{
     id: string;
@@ -240,10 +236,8 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
     emailVerified?: boolean;
   } | null>(null);
   const [profileLoading, setProfileLoading] = useState(mode === 'verify' && Boolean(token));
-
   useEffect(() => {
     if (mode !== 'verify' || !token) return;
-
     const controller = new AbortController();
     fetch('/api/auth/profile', {
       headers: { Authorization: 'Bearer ' + token },
@@ -260,88 +254,70 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
       })
       .catch(() => {})
       .finally(() => setProfileLoading(false));
-
     return () => controller.abort();
   }, [mode, token]);
-
   const isPasswordValid = newPassword.length >= 8;
   const passwordsMatch = newPassword.length > 0 && newPassword === confirmPassword;
-
   async function handleSendResetCode() {
     if (!email.trim() || pending) return;
     setPending(true);
     setErrorMessage('');
-
     try {
       await accountRequest('password-reset/request', { email: email.trim() });
       setResetStep(true);
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'Could not send reset code. Please try again.',
+        language === 'en' && err instanceof Error ? err.message : 'authResetSendFailed',
       );
       throw err;
     } finally {
       setPending(false);
     }
   }
-
   async function handleConfirmReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-
     if (!code.trim() || code.trim().length !== 6) {
-      setErrorMessage('Please enter the 6-digit code received by email.');
+      setErrorMessage('authRecoveryCodeRequired');
       return;
     }
-
     if (!isPasswordValid) {
-      setErrorMessage('Password must be at least 8 characters long.');
+      setErrorMessage('authPasswordShortLong');
       return;
     }
-
     if (!passwordsMatch) {
-      setErrorMessage('Passwords do not match. Please verify both fields.');
+      setErrorMessage('authPasswordMismatchHint');
       return;
     }
-
     setPending(true);
     setErrorMessage('');
-
     try {
       await accountRequest('password-reset/confirm', {
         email: email.trim(),
         code: code.trim(),
         newPassword,
       });
-
       sessionStorage.removeItem(sessionKey);
       setComplete(true);
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Invalid or expired code. Please request a new one.',
-      );
+      setErrorMessage(language === 'en' && err instanceof Error ? err.message : 'authResetInvalid');
     } finally {
       setPending(false);
     }
   }
-
   // Determine Title & Subtitle based on mode and step
-  let title = 'Reset your password';
-  let subtitle = 'Enter your email to receive a recovery code.';
-
+  let title = t('authResetTitle');
+  let subtitle = t('authResetDescription');
   if (mode === 'verify') {
-    title = complete ? 'Email verified' : 'Verify your email';
-    subtitle = complete
-      ? 'Your email address is verified and active.'
-      : 'Enter the verification code sent to your email.';
+    title = complete ? t('authEmailVerified') : t('authVerifyEmailTitle');
+    subtitle = complete ? t('authEmailActive') : t('authVerifyDescription');
   } else if (resetStep && !complete) {
-    title = 'Create new password';
-    subtitle = `Enter the 6-digit recovery code and choose a new password.`;
+    title = t('authNewPasswordTitle');
+    subtitle = t('authNewPasswordDescription');
   } else if (complete) {
-    title = 'Password reset complete';
-    subtitle = 'Your password has been successfully updated.';
+    title = t('authResetComplete');
+    subtitle = t('authPasswordUpdatedDescription');
   }
-
   return (
     <AccountShell
       title={title}
@@ -357,7 +333,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
           {profileLoading ? (
             <div className="auth-loading-state">
               <span className="auth-spinner" aria-hidden="true" />
-              <span>Loading account profile…</span>
+              <span>{t('authLoadingAccount')}</span>
             </div>
           ) : complete || userProfile?.emailVerified ? (
             <div className="auth-success-card" role="status">
@@ -365,10 +341,10 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
                 <ShieldCheck size={32} />
               </div>
               <VerifiedUserBadge isVerified size="large" />
-              <h2>Email verified!</h2>
-              <p>Your email address is confirmed. You can now access all workspaces.</p>
+              <h2>{t('authEmailVerifiedSuccess')}</h2>
+              <p>{t('authAllWorkspacesReady')}</p>
               <a className="button button--primary auth-submit" href={destination}>
-                Open workspaces
+                {t('authOpenWorkspaces')}
                 <ArrowRight size={16} aria-hidden="true" />
               </a>
             </div>
@@ -381,18 +357,18 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
               />
               <div className="auth-skip-row">
                 <a className="auth-text-link" href={destination}>
-                  Skip for now, verify later
+                  {t('authSkipVerification')}
                 </a>
               </div>
             </div>
           ) : (
             <div className="auth-notice-card">
-              <p>Sign in to your account to verify your email address.</p>
+              <p>{t('authSignInToVerifyDescription')}</p>
               <a
                 className="button button--primary auth-submit"
                 href={authRoute('/login', destination) + '&onboarding=1'}
               >
-                Sign in to verify
+                {t('authSignInToVerify')}
                 <ArrowRight size={16} aria-hidden="true" />
               </a>
             </div>
@@ -408,16 +384,13 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
               <div className="auth-success-icon" aria-hidden="true">
                 <Check size={32} />
               </div>
-              <h2>Password updated!</h2>
-              <p>
-                Your password has been reset successfully. You can now sign in with your new
-                password.
-              </p>
+              <h2>{t('authPasswordUpdated')}</h2>
+              <p>{t('authResetCompleteDescription')}</p>
               <a
                 className="button button--primary auth-submit"
                 href={authRoute('/login', destination) + '&resetSuccess=1'}
               >
-                Sign in with new password
+                {t('authSignInNewPassword')}
                 <ArrowRight size={16} aria-hidden="true" />
               </a>
             </div>
@@ -433,12 +406,12 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
               {errorMessage && (
                 <div className="auth-alert auth-alert--error" role="alert">
                   <AlertCircle size={16} aria-hidden="true" />
-                  <span>{errorMessage}</span>
+                  <span>{message(errorMessage)}</span>
                 </div>
               )}
 
               <div className="auth-field">
-                <label htmlFor="reset-email">Account email address</label>
+                <label htmlFor="reset-email">{t('authAccountEmail')}</label>
                 <div className="auth-input-wrap">
                   <Mail size={18} className="auth-input-icon" aria-hidden="true" />
                   <input
@@ -465,10 +438,10 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
                 {pending ? (
                   <span className="auth-loading-state">
                     <span className="auth-spinner" aria-hidden="true" />
-                    <span>Sending code…</span>
+                    <span>{t('authSending')}</span>
                   </span>
                 ) : (
-                  <span>Send reset code</span>
+                  <span>{t('authSendReset')}</span>
                 )}
               </button>
             </form>
@@ -477,9 +450,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
             <form className="auth-form" onSubmit={handleConfirmReset} noValidate>
               <div className="auth-target-info">
                 <Mail size={16} className="auth-target-icon" aria-hidden="true" />
-                <span>
-                  Code sent to <strong>{email}</strong>
-                </span>
+                <span>{t('authCodeSent', { email: email ?? '' })}</span>
                 <button
                   type="button"
                   className="auth-edit-link"
@@ -488,19 +459,19 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
                     setErrorMessage('');
                   }}
                 >
-                  Change
+                  {t('authChange')}
                 </button>
               </div>
 
               {errorMessage && (
                 <div className="auth-alert auth-alert--error" role="alert">
                   <AlertCircle size={16} aria-hidden="true" />
-                  <span>{errorMessage}</span>
+                  <span>{message(errorMessage)}</span>
                 </div>
               )}
 
               <div className="auth-field">
-                <label htmlFor="reset-code">6-digit recovery code</label>
+                <label htmlFor="reset-code">{t('authRecoveryCode')}</label>
                 <OtpCodeInput
                   id="reset-code"
                   value={code}
@@ -519,12 +490,12 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
                   onResend={handleSendResetCode}
                   storageKey="devup_reset_password_cooldown"
                   disabled={pending}
-                  resendLabel="Resend code"
+                  resendLabel={t('authResend')}
                 />
               </div>
 
               <div className="auth-field">
-                <label htmlFor="new-password">New password</label>
+                <label htmlFor="new-password">{t('authNewPassword')}</label>
                 <div className="auth-input-wrap">
                   <Lock size={18} className="auth-input-icon" aria-hidden="true" />
                   <input
@@ -532,7 +503,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
                     type={showPassword ? 'text' : 'password'}
                     name="password"
                     autoComplete="new-password"
-                    placeholder="At least 8 characters"
+                    placeholder={t('authPasswordHint')}
                     minLength={8}
                     required
                     disabled={pending}
@@ -542,7 +513,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
                   <button
                     type="button"
                     className="auth-password-toggle"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? t('authHidePassword') : t('authShowPassword')}
                     onClick={() => setShowPassword((prev) => !prev)}
                   >
                     {showPassword ? (
@@ -557,13 +528,13 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
                     className={`requirement-pill ${isPasswordValid ? 'requirement-pill--valid' : ''}`}
                   >
                     <Check size={12} aria-hidden="true" />
-                    At least 8 characters
+                    {t('authPasswordHint')}
                   </span>
                 </div>
               </div>
 
               <div className="auth-field">
-                <label htmlFor="confirm-password">Confirm new password</label>
+                <label htmlFor="confirm-password">{t('authConfirmPassword')}</label>
                 <div className="auth-input-wrap">
                   <Lock size={18} className="auth-input-icon" aria-hidden="true" />
                   <input
@@ -571,7 +542,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
                     type={showPassword ? 'text' : 'password'}
                     name="confirm"
                     autoComplete="new-password"
-                    placeholder="Re-type your new password"
+                    placeholder={t('authConfirmPasswordPlaceholder')}
                     minLength={8}
                     required
                     disabled={pending}
@@ -585,7 +556,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
                       className={`requirement-pill ${passwordsMatch ? 'requirement-pill--valid' : 'requirement-pill--invalid'}`}
                     >
                       <Check size={12} aria-hidden="true" />
-                      {passwordsMatch ? 'Passwords match' : 'Passwords do not match'}
+                      {passwordsMatch ? t('authPasswordsMatch') : t('authPasswordsMismatch')}
                     </span>
                   </div>
                 )}
@@ -599,10 +570,10 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
                 {pending ? (
                   <span className="auth-loading-state">
                     <span className="auth-spinner" aria-hidden="true" />
-                    <span>Updating password…</span>
+                    <span>{t('authUpdatingPassword')}</span>
                   </span>
                 ) : (
-                  <span>Update password</span>
+                  <span>{t('authUpdatePassword')}</span>
                 )}
               </button>
             </form>
@@ -611,7 +582,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
           {!complete && (
             <p className="auth-switch">
               <a href={authRoute('/login', destination)} className="auth-link">
-                Back to sign in
+                {t('authBackSignIn')}
               </a>
             </p>
           )}
@@ -620,8 +591,8 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
     </AccountShell>
   );
 }
-
 export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
+  const { t, message, language } = useLanguage();
   const token = sessionStorage.getItem(sessionKey);
   const destination = requestedWorkspace();
   const [profile, setProfile] = useState<{
@@ -635,7 +606,6 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
   const [saving, setSaving] = useState(false);
   const emailStep = step === 'email';
   const emailPath = authRoute('/onboarding/email', destination);
-
   useEffect(() => {
     if (!token) {
       location.replace(authRoute('/login', destination) + '&onboarding=1');
@@ -652,21 +622,18 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
           location.replace(authRoute('/login', destination) + '&onboarding=1');
           return;
         }
-        if (!response.ok) throw new Error('Could not load your profile.');
+        if (!response.ok) throw new Error('authProfileLoadFailed');
         const result = await response.json();
         if (!controller.signal.aborted) setProfile(result);
       })
       .catch(() => {
-        if (!controller.signal.aborted)
-          setLoadError('Could not load your profile. Try refreshing.');
+        if (!controller.signal.aborted) setLoadError('authProfileRefresh');
       });
     return () => controller.abort();
   }, [token, destination]);
-
   function nextAfterAvatar() {
     location.replace(profile?.emailVerified ? destination : emailPath);
   }
-
   async function saveAvatar(avatar: AvatarSelection) {
     if (!profile || !token || saving) return;
     setSaving(true);
@@ -682,42 +649,41 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
         throw new Error(
           Array.isArray(result?.message)
             ? result.message.join(' ')
-            : (result?.message ?? 'Could not save your avatar. Try again.'),
+            : (result?.message ?? t('authAvatarSaveRetry')),
         );
       }
       nextAfterAvatar();
     } catch (error) {
-      setAvatarError(error instanceof Error ? error.message : 'Could not save your avatar.');
+      setAvatarError(
+        language === 'en' && error instanceof Error ? error.message : 'authAvatarSaveFailed',
+      );
     } finally {
       setSaving(false);
     }
   }
-
   const title = emailStep
     ? profile?.emailVerified
-      ? 'Email verified'
-      : 'Verify your email'
-    : 'Choose your avatar';
-
+      ? t('authEmailVerified')
+      : t('authVerifyEmailTitle')
+    : t('authChooseAvatar');
   const subtitle = emailStep
     ? profile?.emailVerified
-      ? 'Your account email is verified and ready.'
-      : 'Verify your account to receive project updates and invitations.'
-    : 'Select an avatar or upload your own photo.';
-
+      ? t('authAccountEmailReady')
+      : t('authVerifyUpdates')
+    : t('authAvatarDescription');
   return (
     <AccountShell title={title} subtitle={subtitle} onboarding>
       {loadError && (
         <div className="auth-alert auth-alert--error" role="alert">
           <AlertCircle size={16} aria-hidden="true" />
-          <span>{loadError}</span>
+          <span>{message(loadError)}</span>
         </div>
       )}
 
       {!profile && !loadError && (
         <div className="auth-loading-state">
           <span className="auth-spinner" aria-hidden="true" />
-          <span>Loading your profile…</span>
+          <span>{t('authLoadingProfile')}</span>
         </div>
       )}
 
@@ -729,11 +695,9 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
               <VerifiedUserBadge isVerified={Boolean(profile.emailVerified)} size="medium" />
               <p>
                 {profile.emailVerified ? (
-                  'Your email address is confirmed.'
+                  t('authEmailConfirmed')
                 ) : (
-                  <>
-                    Confirm <strong>{profile.email}</strong> to verify your account.
-                  </>
+                  <>{t('authConfirmEmail', { email: profile.email })}</>
                 )}
               </p>
             </div>
@@ -752,14 +716,14 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
               }
               href={destination}
             >
-              {profile.emailVerified ? 'Continue to DevUP' : 'Verify later'}
+              {profile.emailVerified ? t('authContinueDevup') : t('authVerifyLater')}
             </a>
           </div>
         ) : (
           <AvatarPicker
             showPreview
             saving={saving}
-            error={avatarError}
+            error={message(avatarError)}
             onSave={(avatar) => void saveAvatar(avatar)}
             onSkip={nextAfterAvatar}
           />

@@ -1,13 +1,23 @@
+import { getLocale } from '../../shared/i18n/locale';
 import { useEffect, useState } from 'react';
 import { signOut } from '../auth/session';
+import { notifyWorkspaceChange, useWorkspaceSync } from './workspace-sync';
 
 export class WorkspaceRequestError extends Error {
   constructor(
     public status: number,
     message: string,
+    public retryAfterMs?: number,
   ) {
     super(message);
   }
+}
+
+function retryAfterDelay(value: string | null) {
+  if (!value) return undefined;
+  const seconds = Number(value);
+  const delay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - Date.now();
+  return Number.isFinite(delay) ? Math.max(0, delay) : undefined;
 }
 
 export async function workspaceRequest(
@@ -36,8 +46,11 @@ export async function workspaceRequest(
         : typeof message === 'string'
           ? message
           : 'Workspace request failed.',
+      retryAfterDelay(response.headers.get('Retry-After')),
     );
   }
+  if (!['GET', 'HEAD', 'OPTIONS'].includes((options.method ?? 'GET').toUpperCase()))
+    notifyWorkspaceChange(path);
   return response;
 }
 
@@ -51,6 +64,7 @@ export function useWorkspaceData<T>(path: string, token: string | null) {
   const [failedPath, setFailedPath] = useState<string>();
   const [errorMessage, setErrorMessage] = useState<string>();
   const [attempt, setAttempt] = useState(0);
+  useWorkspaceSync(path, !!token, () => setAttempt((current) => current + 1));
   useEffect(() => {
     const controller = new AbortController();
     if (!token) return;
@@ -65,6 +79,7 @@ export function useWorkspaceData<T>(path: string, token: string | null) {
       })
       .catch((error) => {
         if (!controller.signal.aborted) {
+          if (loadedPath === path) return; // Keep usable data during a background outage.
           setFailedPath(path);
           setErrorMessage(error instanceof Error ? error.message : String(error));
         }
@@ -114,5 +129,10 @@ export type WorkspaceFile = {
 
 export function fileSize(bytes: string) {
   const size = Number(bytes);
-  return size < 1024 ? size + ' B' : Math.round(size / 1024) + ' KB';
+  return new Intl.NumberFormat(getLocale(), {
+    style: 'unit',
+    unit: size < 1024 ? 'byte' : 'kilobyte',
+    unitDisplay: 'short',
+    maximumFractionDigits: 0,
+  }).format(size < 1024 ? size : size / 1024);
 }

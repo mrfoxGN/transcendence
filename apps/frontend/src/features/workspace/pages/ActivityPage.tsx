@@ -1,3 +1,7 @@
+import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { Button, Input } from '../../../shared/ui';
+import { getLocale } from '../../../shared/i18n/locale';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import {
   Activity,
   ArrowRight,
@@ -18,7 +22,6 @@ import {
 import { useId, useState } from 'react';
 import { Select } from '../../../shared/controls/Select';
 import { IllustratedEmptyState } from '../../../shared/illustrations/EmptyIllustration';
-import { Button, Input } from '../../../shared/ui';
 import { Avatar, FilterChips, Panel, Pill } from '../components';
 import type { PageHeading } from '../types';
 import { useWorkspaceData } from '../workspace-api';
@@ -39,39 +42,209 @@ export type ActivityEvent = {
   subjectName?: string;
 };
 const eventStyles: Record<string, { label: string; icon: LucideIcon; tone: string }> = {
-  TASK_CREATED: { label: 'Created a task', icon: ListPlus, tone: 'blue' },
-  TASK_STATUS_CHANGED: { label: 'Moved a task', icon: ArrowRightLeft, tone: 'violet' },
-  TASK_ASSIGNED: { label: 'Assigned a task', icon: UserPlus, tone: 'blue' },
-  TASK_UNASSIGNED: { label: 'Unassigned a task', icon: UserMinus, tone: 'violet' },
-  TASK_BLOCKED: { label: 'Blocked a task', icon: CircleAlert, tone: 'orange' },
-  TASK_UNBLOCKED: { label: 'Unblocked a task', icon: Activity, tone: 'mint' },
-  TASK_DELETED: { label: 'Deleted a task', icon: FileMinus, tone: 'red' },
-  FILE_UPLOADED: { label: 'Uploaded a file', icon: FileUp, tone: 'blue' },
-  FILE_DELETED: { label: 'Deleted a file', icon: FileMinus, tone: 'red' },
-  FILE_RENAMED: { label: 'Renamed a file', icon: FilePenLine, tone: 'blue' },
-  MEMBER_JOINED: { label: 'A member joined', icon: UserPlus, tone: 'mint' },
-  MEMBER_REMOVED: { label: 'Removed a member', icon: UserMinus, tone: 'red' },
-  MEMBER_LEFT: { label: 'A member left', icon: UserMinus, tone: 'neutral' },
-  NOTE_CREATED: { label: 'Created a note', icon: StickyNote, tone: 'blue' },
-  NOTE_UPDATED: { label: 'Edited a note', icon: StickyNote, tone: 'violet' },
-  NOTE_PINNED: { label: 'Pinned a note', icon: StickyNote, tone: 'violet' },
-  NOTE_UNPINNED: { label: 'Unpinned a note', icon: StickyNote, tone: 'neutral' },
-  NOTE_RESTORED: { label: 'Restored a note revision', icon: StickyNote, tone: 'violet' },
-  NOTE_DELETED: { label: 'Deleted a note', icon: FileMinus, tone: 'red' },
-  BOARD_SETTINGS_UPDATED: { label: 'Updated board settings', icon: Settings, tone: 'violet' },
-  GITHUB_SYNC_COMPLETED: { label: 'Synced GitHub commits', icon: GitBranch, tone: 'mint' },
-  GITHUB_SYNC_FAILED: { label: 'GitHub sync failed', icon: GitBranch, tone: 'red' },
-  AUDIT_MEMBER_REMOVED: { label: 'Revoked workspace membership', icon: Shield, tone: 'red' },
+  TASK_CREATED: {
+    get label() {
+      return i18nText('Created a task');
+    },
+    icon: ListPlus,
+    tone: 'blue',
+  },
+  TASK_STATUS_CHANGED: {
+    get label() {
+      return i18nText('Moved a task');
+    },
+    icon: ArrowRightLeft,
+    tone: 'violet',
+  },
+  TASK_ASSIGNED: {
+    get label() {
+      return i18nText('Assigned a task');
+    },
+    icon: UserPlus,
+    tone: 'blue',
+  },
+  TASK_UNASSIGNED: {
+    get label() {
+      return i18nText('Unassigned a task');
+    },
+    icon: UserMinus,
+    tone: 'violet',
+  },
+  TASK_BLOCKED: {
+    get label() {
+      return i18nText('Blocked a task');
+    },
+    icon: CircleAlert,
+    tone: 'orange',
+  },
+  TASK_UNBLOCKED: {
+    get label() {
+      return i18nText('Unblocked a task');
+    },
+    icon: Activity,
+    tone: 'mint',
+  },
+  TASK_DELETED: {
+    get label() {
+      return i18nText('Deleted a task');
+    },
+    icon: FileMinus,
+    tone: 'red',
+  },
+  FILE_UPLOADED: {
+    get label() {
+      return i18nText('Uploaded a file');
+    },
+    icon: FileUp,
+    tone: 'blue',
+  },
+  FILE_DELETED: {
+    get label() {
+      return i18nText('Deleted a file');
+    },
+    icon: FileMinus,
+    tone: 'red',
+  },
+  FILE_RENAMED: {
+    get label() {
+      return i18nText('Renamed a file');
+    },
+    icon: FilePenLine,
+    tone: 'blue',
+  },
+  MEMBER_JOINED: {
+    get label() {
+      return i18nText('A member joined');
+    },
+    icon: UserPlus,
+    tone: 'mint',
+  },
+  MEMBER_REMOVED: {
+    get label() {
+      return i18nText('Removed a member');
+    },
+    icon: UserMinus,
+    tone: 'red',
+  },
+  MEMBER_LEFT: {
+    get label() {
+      return i18nText('A member left');
+    },
+    icon: UserMinus,
+    tone: 'neutral',
+  },
+  NOTE_CREATED: {
+    get label() {
+      return i18nText('Created a note');
+    },
+    icon: StickyNote,
+    tone: 'blue',
+  },
+  NOTE_UPDATED: {
+    get label() {
+      return i18nText('Edited a note');
+    },
+    icon: StickyNote,
+    tone: 'violet',
+  },
+  NOTE_PINNED: {
+    get label() {
+      return i18nText('Pinned a note');
+    },
+    icon: StickyNote,
+    tone: 'violet',
+  },
+  NOTE_UNPINNED: {
+    get label() {
+      return i18nText('Unpinned a note');
+    },
+    icon: StickyNote,
+    tone: 'neutral',
+  },
+  NOTE_RESTORED: {
+    get label() {
+      return i18nText('Restored a note revision');
+    },
+    icon: StickyNote,
+    tone: 'violet',
+  },
+  NOTE_DELETED: {
+    get label() {
+      return i18nText('Deleted a note');
+    },
+    icon: FileMinus,
+    tone: 'red',
+  },
+  BOARD_SETTINGS_UPDATED: {
+    get label() {
+      return i18nText('Updated board settings');
+    },
+    icon: Settings,
+    tone: 'violet',
+  },
+  GITHUB_SYNC_COMPLETED: {
+    get label() {
+      return i18nText('Synced GitHub commits');
+    },
+    icon: GitBranch,
+    tone: 'mint',
+  },
+  GITHUB_SYNC_FAILED: {
+    get label() {
+      return i18nText('GitHub sync failed');
+    },
+    icon: GitBranch,
+    tone: 'red',
+  },
+  AUDIT_MEMBER_REMOVED: {
+    get label() {
+      return i18nText('Revoked workspace membership');
+    },
+    icon: Shield,
+    tone: 'red',
+  },
   AUDIT_OWNERSHIP_TRANSFERRED: {
-    label: 'Transferred workspace ownership',
+    get label() {
+      return i18nText('Transferred workspace ownership');
+    },
     icon: Shield,
     tone: 'violet',
   },
-  AUDIT_WORKSPACE_ARCHIVED: { label: 'Archived the workspace', icon: Shield, tone: 'orange' },
-  AUDIT_WORKSPACE_RESTORED: { label: 'Restored the workspace', icon: Shield, tone: 'mint' },
-  AUDIT_INVITATION_CREATED: { label: 'Created an invitation', icon: Shield, tone: 'blue' },
-  AUDIT_INVITATION_RESENT: { label: 'Resent an invitation', icon: Shield, tone: 'blue' },
-  AUDIT_INVITATION_REVOKED: { label: 'Revoked an invitation', icon: Shield, tone: 'red' },
+  AUDIT_WORKSPACE_ARCHIVED: {
+    get label() {
+      return i18nText('Archived the workspace');
+    },
+    icon: Shield,
+    tone: 'orange',
+  },
+  AUDIT_WORKSPACE_RESTORED: {
+    get label() {
+      return i18nText('Restored the workspace');
+    },
+    icon: Shield,
+    tone: 'mint',
+  },
+  AUDIT_INVITATION_CREATED: {
+    get label() {
+      return i18nText('Created an invitation');
+    },
+    icon: Shield,
+    tone: 'blue',
+  },
+  AUDIT_INVITATION_RESENT: {
+    get label() {
+      return i18nText('Resent an invitation');
+    },
+    icon: Shield,
+    tone: 'blue',
+  },
+  AUDIT_INVITATION_REVOKED: {
+    get label() {
+      return i18nText('Revoked an invitation');
+    },
+    icon: Shield,
+    tone: 'red',
+  },
 };
 const resourceActions: Record<string, string> = {
   task: 'Open task',
@@ -84,7 +257,13 @@ const resourceActions: Record<string, string> = {
   workspace_membership: 'View team',
   workspace_archive: 'Open archive settings',
 };
-const fallbackEvent = { label: 'Updated the workspace', icon: Activity, tone: 'neutral' };
+const fallbackEvent = {
+  get label() {
+    return i18nText('Updated the workspace');
+  },
+  icon: Activity,
+  tone: 'neutral',
+};
 
 function HomeActivityFeed({
   items,
@@ -99,6 +278,7 @@ function HomeActivityFeed({
   today: string;
   timeZone: string;
 }) {
+  useLanguage();
   const id = useId();
   const day = new Intl.DateTimeFormat('en-CA', {
     timeZone,
@@ -106,12 +286,12 @@ function HomeActivityFeed({
     month: '2-digit',
     day: '2-digit',
   });
-  const clock = new Intl.DateTimeFormat(undefined, {
+  const clock = new Intl.DateTimeFormat(getLocale(), {
     timeZone,
     hour: 'numeric',
     minute: '2-digit',
   });
-  const stamp = new Intl.DateTimeFormat(undefined, {
+  const stamp = new Intl.DateTimeFormat(getLocale(), {
     timeZone,
     month: 'short',
     day: 'numeric',
@@ -128,7 +308,7 @@ function HomeActivityFeed({
         if (!events.length) return null;
         return (
           <section key={group} aria-labelledby={id + '-' + index}>
-            <h3 id={id + '-' + index}>{group}</h3>
+            <h3 id={id + '-' + index}>{i18nLabel(group)}</h3>
             <ul>
               {events.map((event) => {
                 const member = members.find((person) => person.userId === event.actorUserId);
@@ -165,14 +345,14 @@ function HomeActivityFeed({
                     </span>
                     <div className="wu-home-activity-copy">
                       <p>
-                        <strong>{actor}</strong> {action}
+                        <strong>{actor}</strong> {i18nLabel(action)}
                       </p>
                       {typeof title === 'string' &&
                         title &&
                         (event.resourceId && resourceAction && !deleted ? (
                           <button
                             type="button"
-                            aria-label={resourceAction + ': ' + title}
+                            aria-label={i18nLabel(resourceAction) + ': ' + title}
                             onClick={() => openResource(event)}
                           >
                             {title}
@@ -180,7 +360,7 @@ function HomeActivityFeed({
                         ) : (
                           <span className="wu-home-activity-resource">
                             {title}
-                            {deleted ? ' · Deleted' : ''}
+                            {deleted ? i18nText('· Deleted') : ''}
                           </span>
                         ))}
                     </div>
@@ -218,13 +398,14 @@ export function WorkspaceActivityList({
   today?: string;
   timeZone?: string;
 }) {
+  useLanguage();
   if (!items.length)
     return (
       <IllustratedEmptyState
         compact
         kind="activity"
-        title="No activity in this view"
-        detail="Updates will appear as your team works."
+        title={i18nText('No activity in this view')}
+        detail={i18nText('Updates will appear as your team works.')}
       />
     );
   if (home && today)
@@ -238,12 +419,12 @@ export function WorkspaceActivityList({
       />
     );
   const currentDay = today ?? calendarDate(new Date(), timeZone);
-  const clock = new Intl.DateTimeFormat(undefined, {
+  const clock = new Intl.DateTimeFormat(getLocale(), {
     timeZone,
     hour: 'numeric',
     minute: '2-digit',
   });
-  const fullTime = new Intl.DateTimeFormat(undefined, {
+  const fullTime = new Intl.DateTimeFormat(getLocale(), {
     timeZone,
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -268,7 +449,7 @@ export function WorkspaceActivityList({
           <h2 className="wu-activity-day-heading">
             {labelForDay(day)}
             <span>
-              {events.length} {events.length === 1 ? 'event' : 'events'}
+              {events.length} {events.length === 1 ? i18nText('event') : i18nText('events')}
             </span>
           </h2>
           <ul className="wu-event-feed">
@@ -328,7 +509,7 @@ export function WorkspaceActivityList({
                   </span>
                   <div className="wu-event-copy">
                     <p>
-                      <strong>{actor}</strong> {action}
+                      <strong>{actor}</strong> {i18nLabel(action)}
                     </p>
                     {typeof title === 'string' && title && (
                       <div className="wu-event-subject">{title}</div>
@@ -337,9 +518,9 @@ export function WorkspaceActivityList({
                       validStatus(from) &&
                       validStatus(to) && (
                         <div className="wu-event-transition">
-                          <Pill status={from}>{statusLabels[from]}</Pill>
+                          <Pill status={from}>{i18nLabel(statusLabels[from])}</Pill>
                           <ArrowRight size={12} aria-hidden="true" />
-                          <Pill status={to}>{statusLabels[to]}</Pill>
+                          <Pill status={to}>{i18nLabel(statusLabels[to])}</Pill>
                         </div>
                       )}
                     {(person || fields) && (
@@ -355,7 +536,7 @@ export function WorkspaceActivityList({
                   </time>
                   <div className="wu-event-action">
                     {deleted ? (
-                      <span className="wu-muted">Deleted</span>
+                      <span className="wu-muted">{i18nText('Deleted')}</span>
                     ) : (
                       event.resourceId &&
                       resourceLabel && (
@@ -363,11 +544,13 @@ export function WorkspaceActivityList({
                           type="button"
                           className="wu-text-button"
                           aria-label={
-                            typeof title === 'string' ? resourceLabel + ': ' + title : resourceLabel
+                            typeof title === 'string'
+                              ? i18nLabel(resourceLabel) + ': ' + title
+                              : i18nLabel(resourceLabel)
                           }
                           onClick={() => openResource(event)}
                         >
-                          {resourceLabel}
+                          {i18nLabel(resourceLabel)}
                           <ArrowRight size={13} aria-hidden="true" />
                         </button>
                       )
@@ -411,18 +594,19 @@ function ActivityResults({
   today: string;
   timeZone: string;
 }) {
+  useLanguage();
   const events = useWorkspaceData<{ items: ActivityEvent[]; hasNext: boolean }>(path, token);
   return (
     <Panel className="wu-content-panel wu-activity-results">
       {events.error ? (
         <p role="alert">
-          Could not load activity.{' '}
+          {i18nText('Could not load activity.')}{' '}
           <button type="button" onClick={events.retry}>
-            Try again
+            {i18nText('Try again')}{' '}
           </button>
         </p>
       ) : !events.data ? (
-        <p role="status">Loading activity…</p>
+        <p role="status">{i18nText('Loading activity…')}</p>
       ) : (
         <WorkspaceActivityList
           items={events.data.items}
@@ -432,23 +616,25 @@ function ActivityResults({
           timeZone={timeZone}
         />
       )}
-      <nav className="wu-activity-pagination" aria-label="Activity pages">
+      <nav className="wu-activity-pagination" aria-label={i18nText('Activity pages')}>
         <Button
           variant="secondary"
           type="button"
           disabled={page === 1}
           onClick={() => changePage(page - 1)}
         >
-          Previous
+          {i18nText('Previous')}{' '}
         </Button>
-        <span className="wu-muted">Page {page}</span>
+        <span className="wu-muted">
+          {i18nText('Page')} {page}
+        </span>
         <Button
           variant="secondary"
           type="button"
           disabled={events.error || !events.data?.hasNext}
           onClick={() => changePage(page + 1)}
         >
-          Next
+          {i18nText('Next')}{' '}
         </Button>
       </nav>
     </Panel>
@@ -474,6 +660,7 @@ export function ActivityPage({
   today: string;
   timeZone: string;
 }) {
+  useLanguage();
   const [scope, setScope] = useState('Activity');
   const audit = canAudit && scope === 'Audit trail';
   const [page, setPage] = useState(1);
@@ -501,7 +688,7 @@ export function ActivityPage({
       <div className="wu-activity-workbench">
         <div className="wu-activity-toolbar">
           {canAudit && (
-            <div role="group" aria-label="History view">
+            <div role="group" aria-label={i18nText('History view')}>
               <FilterChips
                 items={['Activity', 'Audit trail']}
                 active={audit ? 'Audit trail' : 'Activity'}
@@ -524,7 +711,7 @@ export function ActivityPage({
           )}
           <div className="wu-activity-fields">
             <label className="wu-field-label">
-              Actor
+              {i18nText('Actor')}{' '}
               <Select
                 value={actor}
                 onChange={(event) => {
@@ -532,7 +719,7 @@ export function ActivityPage({
                   setPage(1);
                 }}
               >
-                <option value="">Anyone</option>
+                <option value="">{i18nText('Anyone')}</option>
                 {members.map((member) => (
                   <option key={member.userId} value={member.userId}>
                     {member.username}
@@ -541,7 +728,7 @@ export function ActivityPage({
               </Select>
             </label>
             <label className="wu-field-label">
-              From
+              {i18nText('From')}{' '}
               <Input
                 type="date"
                 value={fromDate}
@@ -553,7 +740,7 @@ export function ActivityPage({
               />
             </label>
             <label className="wu-field-label">
-              Through
+              {i18nText('Through')}{' '}
               <Input
                 type="date"
                 value={throughDate}
@@ -577,16 +764,20 @@ export function ActivityPage({
                 setPage(1);
               }}
             >
-              Clear filters
+              {i18nText('Clear filters')}{' '}
             </button>
           )}
         </div>
         <p className="wu-activity-context">
-          {audit ? 'Workspace access and administration history' : 'Workspace updates'}
-          <span>Times shown in {timeZone}</span>
+          {audit
+            ? i18nText('Workspace access and administration history')
+            : i18nText('Workspace updates')}
+          <span>
+            {i18nText('Times shown in')} {timeZone}
+          </span>
         </p>
         {invalidRange ? (
-          <p role="alert">Choose valid dates with From on or before Through.</p>
+          <p role="alert">{i18nText('Choose valid dates with From on or before Through.')}</p>
         ) : (
           <ActivityResults
             key={resultsPath}

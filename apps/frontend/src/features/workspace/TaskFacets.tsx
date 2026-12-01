@@ -1,7 +1,9 @@
+import { Button } from '../../shared/ui';
+import { i18nLabel, i18nText } from '../../shared/i18n/ui';
+import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { useId, useRef } from 'react';
 import { Select } from '../../shared/controls/Select';
-import { Button } from '../../shared/ui';
 import type { Task } from './types';
 import { isDueInNextSevenDays, isOverdue, nextSevenDaysLabel } from './workspace-calendar';
 
@@ -31,6 +33,7 @@ export function TaskFacets({
   value: Facets;
   onChange: (value: Facets) => void;
 }) {
+  useLanguage();
   const id = useId();
   const popover = useRef<HTMLDivElement>(null);
   const people = [
@@ -42,9 +45,16 @@ export function TaskFacets({
   const facets = [
     {
       key: 'assignee',
-      label: 'Assignee',
+      get label() {
+        return i18nText('Assignee');
+      },
       options: [
-        { value: 'unassigned', label: 'Unassigned' },
+        {
+          value: 'unassigned',
+          get label() {
+            return i18nText('Unassigned');
+          },
+        },
         ...people.map(([id, name]) => ({
           value: id,
           label: people.some(([otherId, otherName]) => id !== otherId && name === otherName)
@@ -55,12 +65,16 @@ export function TaskFacets({
     },
     {
       key: 'priority',
-      label: 'Priority',
+      get label() {
+        return i18nText('Priority');
+      },
       options: asOptions([...new Set(tasks.map((task) => task.priority).filter(Boolean))].sort()),
     },
     {
       key: 'due',
-      label: 'Due date',
+      get label() {
+        return i18nText('Due date');
+      },
       options: asOptions([nextSevenDaysLabel, 'Overdue', 'No due date']),
     },
   ] as const;
@@ -82,7 +96,8 @@ export function TaskFacets({
         }}
       >
         <SlidersHorizontal size={16} aria-hidden="true" />
-        Filter{applied.length > 0 && ' (' + applied.length + ')'}
+        {i18nText('Filter')}
+        {applied.length > 0 && ' (' + applied.length + ')'}
       </Button>
       {applied.map(({ key, label, options }) => {
         const selected = options.find((option) => option.value === value[key])?.label ?? label;
@@ -91,10 +106,13 @@ export function TaskFacets({
             key={key}
             type="button"
             className="wu-task-filter-tag"
-            aria-label={`Remove ${label} filter: ${selected}`}
+            aria-label={i18nText('Remove {v0} filter: {v1}', {
+              v0: i18nLabel(label),
+              v1: i18nLabel(selected),
+            })}
             onClick={() => onChange({ ...value, [key]: '' })}
           >
-            {selected} <X size={13} aria-hidden="true" />
+            {i18nLabel(selected)} <X size={13} aria-hidden="true" />
           </button>
         );
       })}
@@ -104,20 +122,20 @@ export function TaskFacets({
         popover="auto"
         className="wu-task-facets wu-task-filter-popover"
         role="group"
-        aria-label="Filter tasks"
+        aria-label={i18nText('Filter tasks')}
       >
         {facets.map(({ key, label, options }) => (
           <label key={key}>
-            {label}
+            {i18nLabel(label)}
             <Select
               className="wu-select"
               value={value[key]}
               onChange={(event) => onChange({ ...value, [key]: event.target.value })}
             >
-              <option value="">Any</option>
+              <option value="">{i18nText('Any')}</option>
               {options.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {i18nLabel(option.label)}
                 </option>
               ))}
             </Select>
@@ -125,7 +143,7 @@ export function TaskFacets({
         ))}
         {Object.values(value).some(Boolean) && (
           <Button type="button" variant="secondary" onClick={() => onChange(emptyFacets)}>
-            Clear filters
+            {i18nText('Clear filters')}{' '}
           </Button>
         )}
       </div>

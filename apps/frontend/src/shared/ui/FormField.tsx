@@ -1,3 +1,5 @@
+import { i18nError } from '../i18n/ui';
+import { useLanguage } from '../i18n/LanguageProvider';
 import {
   Children,
   cloneElement,
@@ -24,6 +26,7 @@ export function FormField({
   className,
   ...props
 }: FormFieldProps) {
+  useLanguage();
   const hintId = hint ? `${htmlFor}-hint` : undefined;
   const errorId = error ? `${htmlFor}-error` : undefined;
   const controls = Children.map(children, (child) => {
@@ -55,7 +58,7 @@ export function FormField({
       )}
       {error && (
         <p id={errorId} className="wu-field-error" role="alert">
-          {error}
+          {i18nError(error)}
         </p>
       )}
     </div>

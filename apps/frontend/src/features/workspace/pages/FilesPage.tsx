@@ -1,19 +1,17 @@
-import { Download, LayoutGrid, Link2, List, Pencil, Search, Upload } from 'lucide-react';
+import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
+import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { Button, IconButton, Input } from '../../../shared/ui';
+import { getLocale } from '../../../shared/i18n/locale';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
+import { Download, LayoutGrid, Link2, List, Search, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Select } from '../../../shared/controls/Select';
 import { IllustratedEmptyState } from '../../../shared/illustrations/EmptyIllustration';
-import { Button, IconButton, Input } from '../../../shared/ui';
 import { Panel } from '../components';
 import { FilePreview, FileThumbnail, FileTypeIcon, fileTypeAppearance } from '../FilePreview';
 import type { PageHeading } from '../types';
 import { uploadLimit, uploadWorkspaceFile } from '../upload-workspace-file';
-import {
-  documentPageSize,
-  fileSize,
-  jsonRequest,
-  workspaceRequest,
-  type WorkspaceFile,
-} from '../workspace-api';
+import { documentPageSize, fileSize, workspaceRequest, type WorkspaceFile } from '../workspace-api';
 import { useWorkspaceFiles } from '../workspace-files';
 import type { Member } from '../workspace-tasks';
 import { ActionMenu, DocumentPagination, Drawer, LoadingPanel } from '../WorkspaceControls';
@@ -27,7 +25,6 @@ type FilesPageProps = {
   members: Member[];
   onUpload: (file: WorkspaceFile) => void;
   onDelete: (id: string) => void;
-  onRename: (file: WorkspaceFile) => void;
   onOpenTask: (id: string) => void;
   owner: boolean;
   readOnly?: boolean;
@@ -43,13 +40,13 @@ export function FilesPage({
   members,
   onUpload,
   onDelete,
-  onRename,
   onOpenTask,
   owner,
   profileId,
   onBackToTask,
   readOnly = false,
 }: FilesPageProps) {
+  useLanguage();
   const input = useRef<HTMLInputElement>(null);
   const [selectedId, setSelectedId] = useState(() =>
     window.location.hash.startsWith('#file-') ? window.location.hash.slice(6) : '',
@@ -78,7 +75,6 @@ export function FilesPage({
   const filtered = !!(kind || uploader || search.trim());
   const {
     items: allFiles,
-    setItems,
     error: loadError,
     errorMessage: loadErrorMessage,
     retry,
@@ -121,10 +117,9 @@ export function FilesPage({
   const [uploadName, setUploadName] = useState('');
   const uploadRequest = useRef<AbortController | null>(null);
   const [error, setError] = useState('');
+  useFeedbackToast(error, error === 'Choose a file no larger than 10 MiB.' ? 'warning' : 'error');
   const [removing, setRemoving] = useState<WorkspaceFile>();
   const [deleting, setDeleting] = useState(false);
-  const [renaming, setRenaming] = useState<WorkspaceFile>();
-  const [renameBusy, setRenameBusy] = useState(false);
   const file =
     allFiles?.find((item) => item.id === selectedId) ??
     files?.find((item) => item.id === selectedId) ??
@@ -152,7 +147,10 @@ export function FilesPage({
 
   function person(item: WorkspaceFile) {
     const member = members.find((member) => member.userId === item.uploaderId);
-    const name = item.uploaderId === profileId ? 'You' : (member?.username ?? 'Unknown uploader');
+    const name =
+      item.uploaderId === profileId
+        ? i18nText('You')
+        : (member?.username ?? i18nText('Unknown uploader'));
     const initials = (member?.username ?? name)
       .split(/\s+/)
       .map((part) => part[0])
@@ -183,25 +181,20 @@ export function FilesPage({
       <div className="wu-file-actions">
         <IconButton
           type="button"
-          aria-label={`Download ${item.displayName}`}
-          title="Download file"
+          aria-label={i18nText('Download {v0}', { v0: item.displayName })}
+          title={i18nText('Download file')}
           onClick={() => void download(item)}
         >
           <Download size={16} aria-hidden="true" />
         </IconButton>
         {!readOnly && (owner || item.uploaderId === profileId) && (
           <ActionMenu
-            label={'Actions for ' + item.displayName}
+            label={i18nText('Actions for ') + item.displayName}
             actions={[
               {
-                label: 'Rename file',
-                run: () => {
-                  setError('');
-                  setRenaming(item);
+                get label() {
+                  return i18nText('Delete file');
                 },
-              },
-              {
-                label: 'Delete file',
                 run: () => {
                   setError('');
                   setRemoving(item);
@@ -242,34 +235,6 @@ export function FilesPage({
     } finally {
       uploadRequest.current = null;
       setUploading(false);
-    }
-  }
-
-  async function renameFile(name: string) {
-    if (!renaming || renameBusy || readOnly) return;
-    const displayName = name.trim();
-    if (!displayName) {
-      setError('Enter a filename.');
-      return;
-    }
-    setRenameBusy(true);
-    setError('');
-    try {
-      const response = await workspaceRequest(
-        path + '/' + renaming.id,
-        token,
-        jsonRequest('PATCH', { displayName }),
-      );
-      const updated = (await response.json()) as WorkspaceFile;
-      setItems((items) => items?.map((item) => (item.id === updated.id ? updated : item)));
-      setLinkedFile((current) => (current?.id === updated.id ? updated : current));
-      onRename(updated);
-      retry();
-      setRenaming(undefined);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not rename the file.');
-    } finally {
-      setRenameBusy(false);
     }
   }
 
@@ -327,19 +292,19 @@ export function FilesPage({
         </div>
         <dl className="wu-file-metadata">
           <div>
-            <dt>File type</dt>
-            <dd>{fileTypeAppearance(item).label}</dd>
+            <dt>{i18nText('File type')}</dt>
+            <dd>{i18nLabel(fileTypeAppearance(item).label)}</dd>
           </div>
           <div>
-            <dt>Size</dt>
+            <dt>{i18nText('Size')}</dt>
             <dd>{fileSize(item.sizeBytes)}</dd>
           </div>
           <div>
-            <dt>Uploaded</dt>
-            <dd>{new Date(item.createdAt).toLocaleDateString()}</dd>
+            <dt>{i18nText('Uploaded')}</dt>
+            <dd>{new Date(item.createdAt).toLocaleDateString(getLocale())}</dd>
           </div>
           <div>
-            <dt>Uploaded by</dt>
+            <dt>{i18nText('Uploaded by')}</dt>
             <dd>{person(item)}</dd>
           </div>
         </dl>
@@ -351,7 +316,7 @@ export function FilesPage({
             onClick={() => void download(item)}
           >
             <Download size={15} aria-hidden="true" />
-            Download
+            {i18nText('Download')}{' '}
           </Button>
           {item.taskId && (
             <Button
@@ -363,20 +328,7 @@ export function FilesPage({
               }}
             >
               <Link2 size={16} />
-              Open linked task
-            </Button>
-          )}
-          {!readOnly && (owner || item.uploaderId === profileId) && (
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={() => {
-                setError('');
-                setRenaming(item);
-              }}
-            >
-              <Pencil size={16} />
-              Rename
+              {i18nText('Open linked task')}{' '}
             </Button>
           )}
         </div>
@@ -389,7 +341,7 @@ export function FilesPage({
       {pageHeading(
         !readOnly && (
           <div className="wu-file-upload-control">
-            <span className="wu-muted">Up to 10 MiB per file</span>
+            <span className="wu-muted">{i18nText('Up to 10 MiB per file')}</span>
             <Button
               variant="primary"
               className="wu-button--with-icon"
@@ -398,14 +350,14 @@ export function FilesPage({
               onClick={() => input.current?.click()}
             >
               <Upload size={15} aria-hidden="true" />
-              {uploading ? 'Uploading…' : 'Upload file'}
+              {uploading ? i18nText('Uploading…') : i18nText('Upload file')}
             </Button>
           </div>
         ),
       )}
       {onBackToTask && (
         <button className="wu-text-button" type="button" onClick={onBackToTask}>
-          Back to task
+          {i18nText('Back to task')}{' '}
         </button>
       )}
       <input
@@ -424,26 +376,26 @@ export function FilesPage({
             <>
               <span role="status">
                 {uploadProgress === 100
-                  ? 'Saving ' + uploadName + '…'
-                  : 'Uploading ' + uploadName + ' · ' + uploadProgress + '%'}
+                  ? i18nText('Saving ') + uploadName + '…'
+                  : i18nText('Uploading ') + uploadName + ' · ' + uploadProgress + '%'}
               </span>
-              <progress aria-label="Upload progress" max={100} value={uploadProgress} />
+              <progress aria-label={i18nText('Upload progress')} max={100} value={uploadProgress} />
               <button
                 className="wu-text-button"
                 type="button"
                 disabled={uploadProgress === 100}
                 onClick={() => uploadRequest.current?.abort()}
               >
-                Cancel upload
+                {i18nText('Cancel upload')}{' '}
               </button>
             </>
           }
         </div>
       )}
-      {error && !(drawerOpen && file) && !removing && !renaming && <p role="alert">{error}</p>}
+      {error && !(drawerOpen && file) && !removing && <p>{i18nError(error)}</p>}
       {recent.length > 0 && (
         <section className="wu-recent-files" aria-labelledby="wu-recent-files-heading">
-          <h2 id="wu-recent-files-heading">Recent files</h2>
+          <h2 id="wu-recent-files-heading">{i18nText('Recent files')}</h2>
           <ul>
             {recent.map((item) => (
               <li key={item.id}>
@@ -457,7 +409,7 @@ export function FilesPage({
                     <strong title={item.displayName}>{item.displayName}</strong>
                     <small>
                       {fileSize(item.sizeBytes)} ·{' '}
-                      {new Date(item.createdAt).toLocaleDateString(undefined, {
+                      {new Date(item.createdAt).toLocaleDateString(getLocale(), {
                         month: 'short',
                         day: 'numeric',
                       })}
@@ -471,13 +423,13 @@ export function FilesPage({
       )}
       <Panel className="wu-list-panel">
         <div className="wu-list-toolbar wu-files-toolbar">
-          <h2>All files</h2>
+          <h2>{i18nText('All files')}</h2>
           <label className="wu-list-search">
             <Search size={16} aria-hidden="true" />
             <Input
               type="search"
-              aria-label="Search files"
-              placeholder="Search filenames"
+              aria-label={i18nText('Search files')}
+              placeholder={i18nText('Search filenames')}
               maxLength={200}
               value={search}
               onChange={(event) => {
@@ -487,7 +439,7 @@ export function FilesPage({
             />
           </label>
           <label className="wu-file-sort">
-            Sort by
+            {i18nText('Sort by')}{' '}
             <Select
               className="wu-select"
               value={sort}
@@ -496,14 +448,14 @@ export function FilesPage({
                 setPage(1);
               }}
             >
-              <option value="recent">Newest first</option>
-              <option value="name">Name A–Z</option>
-              <option value="size">Largest first</option>
+              <option value="recent">{i18nText('Newest first')}</option>
+              <option value="name">{i18nText('Name A–Z')}</option>
+              <option value="size">{i18nText('Largest first')}</option>
             </Select>
           </label>
         </div>
-        <div className="wu-file-filters" role="group" aria-label="File filters">
-          <div className="wu-file-type-tabs" role="group" aria-label="File type">
+        <div className="wu-file-filters" role="group" aria-label={i18nText('File filters')}>
+          <div className="wu-file-type-tabs" role="group" aria-label={i18nText('File type')}>
             {[
               ['', 'All files'],
               ['image', 'Images'],
@@ -520,12 +472,12 @@ export function FilesPage({
                   setPage(1);
                 }}
               >
-                {label}
+                {i18nLabel(label)}
               </button>
             ))}
           </div>
           <label className="wu-field-label">
-            Uploaded by
+            {i18nText('Uploaded by')}{' '}
             <Select
               value={uploader}
               onChange={(event) => {
@@ -533,7 +485,7 @@ export function FilesPage({
                 setPage(1);
               }}
             >
-              <option value="">Anyone</option>
+              <option value="">{i18nText('Anyone')}</option>
               {members.map((member) => (
                 <option key={member.userId} value={member.userId}>
                   {member.username}
@@ -552,13 +504,13 @@ export function FilesPage({
                 setPage(1);
               }}
             >
-              Clear filters
+              {i18nText('Clear filters')}{' '}
             </button>
           )}
-          <div className="wu-file-view-toggle" role="group" aria-label="File view">
+          <div className="wu-file-view-toggle" role="group" aria-label={i18nText('File view')}>
             <button
               type="button"
-              aria-label="List view"
+              aria-label={i18nText('List view')}
               aria-pressed={view === 'list'}
               onClick={() => changeView('list')}
             >
@@ -566,7 +518,7 @@ export function FilesPage({
             </button>
             <button
               type="button"
-              aria-label="Grid view"
+              aria-label={i18nText('Grid view')}
               aria-pressed={view === 'grid'}
               onClick={() => changeView('grid')}
             >
@@ -576,24 +528,30 @@ export function FilesPage({
         </div>
         {loadError && (
           <p role="alert">
-            {loadErrorMessage || 'Could not load files.'}{' '}
+            {loadErrorMessage || i18nText('Could not load files.')}{' '}
             <button className="wu-text-button" onClick={retry}>
-              Try again
+              {i18nText('Try again')}{' '}
             </button>
           </p>
         )}
-        {!listedFiles && !loadError && <LoadingPanel label="Loading workspace files" />}
+        {!listedFiles && !loadError && <LoadingPanel label={i18nText('Loading workspace files')} />}
         {listedFiles?.length === 0 && (
           <div className="wu-object-empty">
             <IllustratedEmptyState
               kind={filtered ? 'search' : 'files'}
-              title={filtered ? 'No matching files' : 'No files shared yet'}
+              title={filtered ? i18nText('No matching files') : i18nText('No files shared yet')}
               detail={
                 filtered
-                  ? 'Try a different search or clear your filters.'
-                  : 'Upload the documents your team needs.'
+                  ? i18nText('Try a different search or clear your filters.')
+                  : i18nText('Upload the documents your team needs.')
               }
-              action={filtered ? 'Clear filters' : !readOnly ? 'Upload file' : undefined}
+              action={
+                filtered
+                  ? i18nText('Clear filters')
+                  : !readOnly
+                    ? i18nText('Upload file')
+                    : undefined
+              }
               onAction={
                 filtered
                   ? () => {
@@ -611,16 +569,16 @@ export function FilesPage({
           <table
             className="wu-table wu-list-table wu-files-table"
             role="table"
-            aria-label="Workspace files"
+            aria-label={i18nText('Workspace files')}
           >
             <thead role="rowgroup">
               <tr role="row">
-                <th scope="col">Name</th>
-                <th scope="col">Date added</th>
-                <th scope="col">Size</th>
-                <th scope="col">Uploaded by</th>
+                <th scope="col">{i18nText('Name')}</th>
+                <th scope="col">{i18nText('Date added')}</th>
+                <th scope="col">{i18nText('Size')}</th>
+                <th scope="col">{i18nText('Uploaded by')}</th>
                 <th scope="col">
-                  <span className="wu-visually-hidden">Actions</span>
+                  <span className="wu-visually-hidden">{i18nText('Actions')}</span>
                 </th>
               </tr>
             </thead>
@@ -637,13 +595,27 @@ export function FilesPage({
                       <span>{item.displayName}</span>
                     </button>
                   </td>
-                  <td role="cell" data-label="Date added" className="wu-muted">
-                    {new Date(item.createdAt).toLocaleDateString()}
+                  <td
+                    role="cell"
+                    data-label="Date added"
+                    data-label-text={i18nLabel('Date added')}
+                    className="wu-muted"
+                  >
+                    {new Date(item.createdAt).toLocaleDateString(getLocale())}
                   </td>
-                  <td role="cell" data-label="Size" className="wu-muted">
+                  <td
+                    role="cell"
+                    data-label="Size"
+                    data-label-text={i18nLabel('Size')}
+                    className="wu-muted"
+                  >
                     {fileSize(item.sizeBytes)}
                   </td>
-                  <td role="cell" data-label="Uploaded by">
+                  <td
+                    role="cell"
+                    data-label="Uploaded by"
+                    data-label-text={i18nLabel('Uploaded by')}
+                  >
                     {person(item)}
                   </td>
                   <td role="cell" className="wu-file-actions-cell">
@@ -655,7 +627,7 @@ export function FilesPage({
           </table>
         )}
         {!!listedFiles?.length && view === 'grid' && (
-          <ul className="wu-files-grid" aria-label="Workspace files">
+          <ul className="wu-files-grid" aria-label={i18nText('Workspace files')}>
             {listedFiles.slice(0, documentPageSize).map((item) => (
               <li className="wu-file-card" key={item.id}>
                 <button
@@ -670,7 +642,7 @@ export function FilesPage({
                     {item.displayName}
                   </span>
                   <span className="wu-file-card-caption">
-                    {fileTypeAppearance(item).label} · {fileSize(item.sizeBytes)}
+                    {i18nLabel(fileTypeAppearance(item).label)} · {fileSize(item.sizeBytes)}
                   </span>
                 </button>
                 <div className="wu-file-card-footer">
@@ -684,11 +656,13 @@ export function FilesPage({
         <DocumentPagination page={page} count={listedFiles?.length} onPage={setPage} />
       </Panel>
       {drawerOpen && (
-        <Drawer title="File details" onClose={() => setDrawerOpen(false)}>
+        <Drawer title={i18nText('File details')} onClose={() => setDrawerOpen(false)}>
           <div className="wu-file-inspector">
             {fileError ? (
               <p role="alert">
-                This file could not be opened. It may have been removed or you may not have access.{' '}
+                {i18nText(
+                  'This file could not be opened. It may have been removed or you may not have access.',
+                )}{' '}
                 <button
                   className="wu-text-button"
                   onClick={() => {
@@ -696,62 +670,29 @@ export function FilesPage({
                     setFileAttempt((value) => value + 1);
                   }}
                 >
-                  Try again
+                  {i18nText('Try again')}{' '}
                 </button>
               </p>
             ) : file ? (
               details(file)
             ) : (
-              <LoadingPanel label="Loading file details" />
+              <LoadingPanel label={i18nText('Loading file details')} />
             )}
-            {error && !renaming && <p role="alert">{error}</p>}
+            {error && <p>{i18nError(error)}</p>}
           </div>
-        </Drawer>
-      )}
-      {renaming && (
-        <Drawer
-          title="Rename file"
-          closeDisabled={renameBusy}
-          onClose={() => {
-            setRenaming(undefined);
-            setError('');
-          }}
-        >
-          <form
-            className="wu-file-rename"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void renameFile(String(new FormData(event.currentTarget).get('name') ?? ''));
-            }}
-          >
-            <label className="wu-field-label">
-              Filename
-              <Input
-                name="name"
-                required
-                maxLength={255}
-                defaultValue={renaming.displayName}
-                autoFocus
-              />
-            </label>
-            {error && <p role="alert">{error}</p>}
-            <button className="wu-button wu-button--primary" disabled={renameBusy}>
-              {renameBusy ? 'Renaming…' : 'Rename file'}
-            </button>
-          </form>
         </Drawer>
       )}
       {removing && (
         <Drawer
-          title={`Delete ${removing.displayName}?`}
+          title={i18nText('Delete {v0}?', { v0: removing.displayName })}
           confirmation
           onClose={() => {
             setRemoving(undefined);
             setError('');
           }}
         >
-          <p>This removes the file from the workspace.</p>
-          {error && <p role="alert">{error}</p>}
+          <p>{i18nText('This removes the file from the workspace.')}</p>
+          {error && <p>{i18nError(error)}</p>}
           <div className="wu-modal-actions">
             <button
               className="wu-button wu-button--secondary"
@@ -762,14 +703,14 @@ export function FilesPage({
                 setError('');
               }}
             >
-              Cancel
+              {i18nText('Cancel')}{' '}
             </button>
             <button
               className="wu-button wu-button--primary"
               disabled={deleting}
               onClick={() => void removeFile()}
             >
-              Delete file
+              {i18nText('Delete file')}{' '}
             </button>
           </div>
         </Drawer>

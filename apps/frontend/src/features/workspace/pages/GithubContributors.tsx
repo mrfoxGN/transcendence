@@ -1,3 +1,5 @@
+import { i18nText } from '../../../shared/i18n/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowUpRight, GitCommitHorizontal, Users } from 'lucide-react';
 import './github-contributors.css';
 
@@ -14,6 +16,7 @@ interface GithubContributorsProps {
 }
 
 export function GithubContributors({ contributors }: GithubContributorsProps) {
+  useLanguage();
   const sorted = [...contributors].sort((a, b) => b.contributions - a.contributions);
 
   const total = sorted.reduce((sum, contributor) => sum + contributor.contributions, 0);
@@ -27,8 +30,8 @@ export function GithubContributors({ contributors }: GithubContributorsProps) {
           </span>
 
           <div>
-            <h2>Contributors</h2>
-            <p>People who have contributed to this repository.</p>
+            <h2>{i18nText('Contributors')}</h2>
+            <p>{i18nText('People who have contributed to this repository.')}</p>
           </div>
         </div>
 
@@ -37,7 +40,7 @@ export function GithubContributors({ contributors }: GithubContributorsProps) {
             <Users size={21} aria-hidden="true" />
             <div>
               <strong>{contributors.length}</strong>
-              <span>Contributors</span>
+              <span>{i18nText('Contributors')}</span>
             </div>
           </div>
 
@@ -45,14 +48,14 @@ export function GithubContributors({ contributors }: GithubContributorsProps) {
             <GitCommitHorizontal size={21} aria-hidden="true" />
             <div>
               <strong>{total}</strong>
-              <span>Attributed commits</span>
+              <span>{i18nText('Attributed commits')}</span>
             </div>
           </div>
         </div>
       </header>
 
       {sorted.length === 0 ? (
-        <p className="wu-gcontributors__empty">No contributors found.</p>
+        <p className="wu-gcontributors__empty">{i18nText('No contributors found.')}</p>
       ) : (
         <div className="wu-gcontributors__list">
           {sorted.map((contributor) => {
@@ -66,7 +69,7 @@ export function GithubContributors({ contributors }: GithubContributorsProps) {
                     href={contributor.profileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`View ${contributor.login} on GitHub`}
+                    aria-label={i18nText('View {v0} on GitHub', { v0: contributor.login })}
                   >
                     <img src={contributor.avatarUrl} alt="" width={58} height={58} loading="lazy" />
                   </a>
@@ -79,14 +82,14 @@ export function GithubContributors({ contributors }: GithubContributorsProps) {
                       </a>
 
                       {contributor.isOwner && (
-                        <span className="wu-gcontributors__owner">Owner</span>
+                        <span className="wu-gcontributors__owner">{i18nText('Owner')}</span>
                       )}
                     </div>
 
                     <span className="wu-gcontributors__count">
                       <GitCommitHorizontal size={15} aria-hidden="true" />
-                      {contributor.contributions} attributed
-                      {contributor.contributions === 1 ? ' commit' : ' commits'}
+                      {contributor.contributions} {i18nText('attributed')}{' '}
+                      {contributor.contributions === 1 ? i18nText(' commit') : i18nText(' commits')}
                     </span>
                   </div>
                 </div>
@@ -94,13 +97,15 @@ export function GithubContributors({ contributors }: GithubContributorsProps) {
                 <div className="wu-gcontributors__activity">
                   <div className="wu-gcontributors__percentage">
                     <strong>{Math.round(percentage)}%</strong>
-                    <span>of attributed commits</span>
+                    <span>{i18nText('of attributed commits')}</span>
                   </div>
 
                   <div
                     className="wu-gcontributors__track"
                     role="progressbar"
-                    aria-label={`${contributor.login}'s share of attributed commits`}
+                    aria-label={i18nText("{v0}'s share of attributed commits", {
+                      v0: contributor.login,
+                    })}
                     aria-valuenow={percentage}
                     aria-valuemin={0}
                     aria-valuemax={100}
@@ -115,8 +120,9 @@ export function GithubContributors({ contributors }: GithubContributorsProps) {
       )}
 
       <p className="wu-gcontributors__note">
-        Percentages represent each contributor's share of commits attributed by GitHub. They do not
-        measure productivity or code quality.
+        {i18nText(
+          "Percentages represent each contributor's share of commits attributed by GitHub. They do not measure productivity or code quality.",
+        )}{' '}
       </p>
     </section>
   );

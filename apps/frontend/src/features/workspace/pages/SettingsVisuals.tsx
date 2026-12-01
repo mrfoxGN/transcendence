@@ -1,7 +1,10 @@
+import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { Bell, Check, ShieldCheck, UsersRound } from 'lucide-react';
 import type { Theme } from './PersonalSettings';
 
 function MiniScreen({ dark = false }: { dark?: boolean }) {
+  useLanguage();
   return (
     <span className="wu-settings-mini-screen" data-theme={dark ? 'dark' : 'light'}>
       <span className="wu-preview-sidebar">
@@ -33,6 +36,7 @@ function MiniScreen({ dark = false }: { dark?: boolean }) {
   );
 }
 export function ThemePreview({ mode }: { mode: Theme }) {
+  useLanguage();
   return (
     <span
       className={'wu-settings-theme-preview wu-settings-theme-preview--' + mode}
@@ -54,42 +58,46 @@ export function ThemePreview({ mode }: { mode: Theme }) {
   );
 }
 export function NotificationPreview({ badge }: { badge: boolean }) {
+  useLanguage();
   return (
     <figure className="wu-settings-notification-preview">
-      <figcaption>Notification preview</figcaption>
+      <figcaption>{i18nText('Notification preview')}</figcaption>
       <div className="wu-notification-sample-top">
-        <span>DevUP</span>
+        <span>{i18nText('DevUP')}</span>
         <span className="wu-notification-sample-bell">
           <Bell size={19} aria-hidden="true" />
-          {badge && <b aria-label="Example: 3 unread notifications">3</b>}
+          {badge && <b aria-label={i18nText('Example: 3 unread notifications')}>3</b>}
         </span>
       </div>
       <div className="wu-notification-sample-message">
         <span className="wu-notification-sample-avatar" aria-hidden="true">
-          AM
+          {i18nText('AM')}{' '}
         </span>
         <div>
-          <strong>A new task update</strong>
-          <p>Your team’s latest updates appear here.</p>
+          <strong>{i18nText('A new task update')}</strong>
+          <p>{i18nText('Your team’s latest updates appear here.')}</p>
         </div>
-        <span>Now</span>
+        <span>{i18nText('Now')}</span>
       </div>
       <p className="wu-notification-preview-caption">
-        {badge ? 'Unread counts appear on the bell.' : 'The bell appears without an unread count.'}
+        {badge
+          ? i18nText('Unread counts appear on the bell.')
+          : i18nText('The bell appears without an unread count.')}
       </p>
     </figure>
   );
 }
 export function BoardSettingsPreview({ limit }: { limit: number }) {
+  useLanguage();
   return (
     <figure className="wu-settings-board-preview">
       <figcaption>
-        How your board works <span>Example</span>
+        {i18nText('How your board works')} <span>{i18nText('Example')}</span>
       </figcaption>
       <div className="wu-settings-mini-board">
         {['Ready', 'In progress', 'Review'].map((name, index) => (
           <div key={name} data-active={index > 0}>
-            <span>{name}</span>
+            <span>{i18nLabel(name)}</span>
             <i />
             <i className="wu-mini-task-short" />
           </div>
@@ -97,22 +105,27 @@ export function BoardSettingsPreview({ limit }: { limit: number }) {
       </div>
       <p>
         <Check size={13} aria-hidden="true" />
-        In progress and Review share your limit of {limit}.
+        {i18nText('In progress and Review share your limit of')} {limit}.
       </p>
     </figure>
   );
 }
 export function AccessPreview({ ownerName }: { ownerName?: string }) {
+  useLanguage();
   return (
-    <div className="wu-settings-access-diagram" role="list" aria-label="Workspace roles">
+    <div
+      className="wu-settings-access-diagram"
+      role="list"
+      aria-label={i18nText('Workspace roles')}
+    >
       <div role="listitem">
         <span className="wu-access-role-mark" aria-hidden="true">
           <ShieldCheck size={20} />
         </span>
         <div>
-          <strong>Owner</strong>
-          <span>{ownerName ?? 'Workspace owner'}</span>
-          <p>Manages workspace settings and access.</p>
+          <strong>{i18nText('Owner')}</strong>
+          <span>{ownerName ?? i18nText('Workspace owner')}</span>
+          <p>{i18nText('Manages workspace settings and access.')}</p>
         </div>
       </div>
       <span className="wu-access-role-connector" aria-hidden="true" />
@@ -121,8 +134,8 @@ export function AccessPreview({ ownerName }: { ownerName?: string }) {
           <UsersRound size={20} />
         </span>
         <div>
-          <strong>Members</strong>
-          <p>Collaborate on tasks, projects, and discussions.</p>
+          <strong>{i18nText('Members')}</strong>
+          <p>{i18nText('Collaborate on tasks, projects, and discussions.')}</p>
         </div>
       </div>
     </div>

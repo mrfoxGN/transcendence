@@ -1,3 +1,5 @@
+import { i18nLabel, i18nText } from '../i18n/ui';
+import { useLanguage } from '../i18n/LanguageProvider';
 export function FilterChips({
   items,
   active,
@@ -7,8 +9,9 @@ export function FilterChips({
   active: string;
   onChange: (value: string) => void;
 }) {
+  useLanguage();
   return (
-    <div className="wu-chips" role="group" aria-label="Filter items">
+    <div className="wu-chips" role="group" aria-label={i18nText('Filter items')}>
       {items.map((item) => (
         <button
           key={item}
@@ -17,7 +20,7 @@ export function FilterChips({
           aria-pressed={active === item}
           onClick={() => onChange(item)}
         >
-          {item}
+          {i18nLabel(item)}
         </button>
       ))}
     </div>

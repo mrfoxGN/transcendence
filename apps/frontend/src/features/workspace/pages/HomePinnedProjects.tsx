@@ -1,3 +1,6 @@
+import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { getLocale } from '../../../shared/i18n/locale';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowUpRight } from 'lucide-react';
 import { IllustratedEmptyState } from '../../../shared/illustrations/EmptyIllustration';
 import { AvatarGroup } from '../WorkspaceControls';
@@ -28,45 +31,46 @@ export function HomePinnedProjects({
   onOpen: (id: string) => void;
   onBrowse: () => void;
 }) {
+  useLanguage();
   const { pinnedIds } = useProjectPins(workspaceId, profileId);
   const pinned = pinnedIds.flatMap((id) => projects?.filter((project) => project.id === id) ?? []);
   return (
     <section className="wu-home-pinned" aria-labelledby="home-pinned-title">
       <div className="wu-panel-heading">
-        <h2 id="home-pinned-title">Pinned projects</h2>
+        <h2 id="home-pinned-title">{i18nText('Pinned projects')}</h2>
         <div className="wu-home-pinned-actions">
           <button className="wu-text-button" type="button" onClick={onBrowse}>
-            All projects
+            {i18nText('All projects')}{' '}
           </button>
         </div>
       </div>
       {failed ? (
         <div className="wu-home-pins-message" role="alert">
-          Could not load projects.{' '}
+          {i18nText('Could not load projects.')}{' '}
           <button className="wu-text-button" type="button" onClick={retry}>
-            Try again
+            {i18nText('Try again')}{' '}
           </button>
         </div>
       ) : !projects ? (
         <div className="wu-home-pins-message" role="status">
-          Loading projects…
+          {i18nText('Loading projects…')}{' '}
         </div>
       ) : !projects.length ? (
         <div className="wu-home-pins-empty">
           <IllustratedEmptyState
             compact
             kind="projects"
-            title="Your projects will live here"
-            detail="Create a project to organize tasks and milestones."
-            action="Explore projects"
+            title={i18nText('Your projects will live here')}
+            detail={i18nText('Create a project to organize tasks and milestones.')}
+            action={i18nText('Explore projects')}
             onAction={onBrowse}
           />
         </div>
       ) : !pinned.length ? (
         <div className="wu-home-pins-message">
-          <span>Pin projects from the Projects page to keep them here.</span>
+          <span>{i18nText('Pin projects from the Projects page to keep them here.')}</span>
           <button className="wu-text-button" type="button" onClick={onBrowse}>
-            Choose projects
+            {i18nText('Choose projects')}{' '}
           </button>
         </div>
       ) : (
@@ -102,7 +106,7 @@ export function HomePinnedProjects({
               >
                 <div className="wu-home-project-top">
                   <span className="wu-home-project-state">
-                    {projectStatusLabels[project.status]}
+                    {i18nLabel(projectStatusLabels[project.status])}
                   </span>
                 </div>
                 <h3>
@@ -113,26 +117,26 @@ export function HomePinnedProjects({
                 </h3>
                 <div className="wu-home-project-progress-copy">
                   <span>
-                    {done} of {total} tasks complete
+                    {done} {i18nText('of')} {total} {i18nText('tasks complete')}{' '}
                   </span>
                   <strong>{percent}%</strong>
                 </div>
                 <progress
                   value={done}
                   max={Math.max(1, total)}
-                  aria-label={project.name + ' completion'}
+                  aria-label={project.name + i18nText('completion')}
                   aria-valuetext={done + ' of ' + total + ' tasks complete'}
                 />
                 <div className="wu-home-project-footer">
                   {people.length ? (
-                    <AvatarGroup people={people} label="Project contributors" />
+                    <AvatarGroup people={people} label={i18nText('Project contributors')} />
                   ) : (
-                    <span>No contributors yet</span>
+                    <span>{i18nText('No contributors yet')}</span>
                   )}
                   {project.targetDate && (
                     <span>
-                      Due{' '}
-                      {new Intl.DateTimeFormat(undefined, {
+                      {i18nText('Due')}{' '}
+                      {new Intl.DateTimeFormat(getLocale(), {
                         month: 'short',
                         day: 'numeric',
                       }).format(new Date(project.targetDate + 'T12:00:00'))}

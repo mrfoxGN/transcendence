@@ -1,3 +1,6 @@
+import { formatTaskDue } from '../workspace-calendar';
+import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowRight, Clock3 } from 'lucide-react';
 import { useRef } from 'react';
 import { TaskDistribution } from '../../../shared/charts/TaskDistribution';
@@ -28,7 +31,9 @@ function attentionSeverity(task: Task, today: string) {
 }
 
 function attentionReason(task: Task, today: string) {
-  return ['', 'Overdue', 'Blocked', 'Blocked and overdue'][attentionSeverity(task, today)];
+  return i18nLabel(
+    ['', 'Overdue', 'Blocked', 'Blocked and overdue'][attentionSeverity(task, today)],
+  );
 }
 
 function compareDueDates(a: Task, b: Task) {
@@ -82,6 +87,7 @@ export function HomePage({
   setSelectedTask,
   addTaskButton,
 }: HomePageProps) {
+  useLanguage();
   const tasksHeading = useRef<HTMLHeadingElement>(null);
   const taskProjects = new Map<string, string[]>();
   for (const project of projects ?? [])
@@ -94,9 +100,18 @@ export function HomePage({
     isDueInNextSevenDays(task, today, nextSevenDaysEnd),
   );
   const workspaceMetrics = [
-    { label: 'In progress', status: 'In progress' },
-    { label: 'In review', status: 'Review' },
-    { label: 'Completed', status: 'Done' },
+    {
+      label: 'In progress',
+      status: 'In progress',
+    },
+    {
+      label: 'In review',
+      status: 'Review',
+    },
+    {
+      label: 'Completed',
+      status: 'Done',
+    },
   ].map((metric) => ({ ...metric, tasks: tasks.filter((task) => task.status === metric.status) }));
   const isAssignedView = homeFilter === homeFilters[0];
   const isAttentionView = homeFilter === attentionView;
@@ -141,7 +156,7 @@ export function HomePage({
     <>
       {attention.length > 0 && (
         <section className="wu-home-attention-banner" aria-labelledby="home-attention-title">
-          <strong id="home-attention-title">Needs attention</strong>
+          <strong id="home-attention-title">{i18nText('Needs attention')}</strong>
           <button
             className="wu-attention-task"
             type="button"
@@ -151,7 +166,8 @@ export function HomePage({
             <small>{attentionReason(attention[0], today)}</small>
           </button>
           <button className="wu-text-button" type="button" onClick={() => showTasks(attentionView)}>
-            View all ({attention.length})
+            {i18nText('View all (')}
+            {attention.length})
           </button>
         </section>
       )}
@@ -159,26 +175,26 @@ export function HomePage({
       <div className="wu-home-summary">
         <Panel className="wu-home-personal-summary">
           <div className="wu-panel-heading">
-            <h2>My work</h2>
+            <h2>{i18nText('My work')}</h2>
             <button
               className="wu-text-button"
               type="button"
               onClick={() => showTasks(homeFilters[0])}
             >
-              View tasks
+              {i18nText('View tasks')}{' '}
             </button>
           </div>
           <div className="wu-home-personal-value">
             <strong>{assigned.length}</strong>
-            <span>Assigned to me</span>
+            <span>{i18nText('Assigned to me')}</span>
           </div>
           <div className="wu-home-personal-details">
             <button type="button" onClick={() => showTasks(homeFilters[1])}>
-              <span>Due in 7 days</span>
+              <span>{i18nText('Due in 7 days')}</span>
               <strong>{assignedDueSoon.length}</strong>
             </button>
             <button type="button" onClick={() => showTasks('Overdue')}>
-              <span>Overdue</span>
+              <span>{i18nText('Overdue')}</span>
               <strong>{assignedOverdue.length}</strong>
             </button>
           </div>
@@ -208,20 +224,20 @@ export function HomePage({
           <Panel className="wu-home-tasks">
             <div className="wu-panel-heading">
               <h2 ref={tasksHeading} tabIndex={-1}>
-                {heading}
+                {i18nLabel(heading)}
               </h2>
               <button className="wu-text-button" type="button" onClick={() => navigate('board')}>
-                View board <ArrowRight size={14} />
+                {i18nText('View board')} <ArrowRight size={14} />
               </button>
             </div>
             <FilterChips items={listFilters} active={homeFilter} onChange={setHomeFilter} />
             <div className="wu-home-task-list">
               {shown.length > 0 && (
                 <div className="wu-home-task-columns" aria-hidden="true">
-                  <span>Task</span>
-                  <span>Status</span>
-                  <span>Assignee</span>
-                  <span>Due date</span>
+                  <span>{i18nText('Task')}</span>
+                  <span>{i18nText('Status')}</span>
+                  <span>{i18nText('Assignee')}</span>
+                  <span>{i18nText('Due date')}</span>
                 </div>
               )}
               {shown.map((task) => (
@@ -245,9 +261,12 @@ export function HomePage({
                     )}
                   </span>
                   <Pill status={task.status} tone={statusTones[task.status]}>
-                    {task.status}
+                    {i18nLabel(task.status)}
                   </Pill>
-                  <span className="wu-home-task-assignee" title={task.person || 'Unassigned'}>
+                  <span
+                    className="wu-home-task-assignee"
+                    title={task.person || i18nText('Unassigned')}
+                  >
                     {task.assigneeId ? (
                       <span aria-hidden="true">
                         <Avatar initials={task.initials} small preview={false} />
@@ -256,15 +275,17 @@ export function HomePage({
                       <span aria-hidden="true">—</span>
                     )}
                     <span className="wu-visually-hidden">
-                      {task.assigneeId ? 'Assigned to ' + task.person : 'Unassigned'}
+                      {task.assigneeId
+                        ? i18nText('Assigned to') + ' ' + task.person
+                        : i18nText('Unassigned')}
                     </span>
                   </span>
                   <span
                     className={'wu-home-task-date' + (isOverdue(task, today) ? ' is-overdue' : '')}
                   >
                     <Clock3 size={13} aria-hidden="true" />
-                    <span className="wu-visually-hidden">Due </span>
-                    {task.due}
+                    <span className="wu-visually-hidden">{i18nText('Due')} </span>
+                    {formatTaskDue(task)}
                   </span>
                 </button>
               ))}
@@ -275,12 +296,12 @@ export function HomePage({
                     kind="tasks"
                     title={
                       !tasks.length
-                        ? 'No tasks yet'
+                        ? i18nText('No tasks yet')
                         : isAssignedView
-                          ? 'No assigned tasks'
-                          : 'No tasks in this view'
+                          ? i18nText('No assigned tasks')
+                          : i18nText('No tasks in this view')
                     }
-                    detail="Create a task to start planning with your team."
+                    detail={i18nText('Create a task to start planning with your team.')}
                   />
                   {!tasks.length
                     ? addTaskButton('Create your first task')
@@ -290,7 +311,7 @@ export function HomePage({
                           type="button"
                           onClick={() => showTasks(homeFilters[2])}
                         >
-                          Browse workspace tasks
+                          {i18nText('Browse workspace tasks')}{' '}
                         </button>
                       )}
                 </div>
@@ -301,20 +322,20 @@ export function HomePage({
         <div className="wu-home-column">
           <Panel className="wu-home-activity">
             <div className="wu-panel-heading">
-              <h2>Recent activity</h2>
+              <h2>{i18nText('Recent activity')}</h2>
               <button className="wu-text-button" type="button" onClick={() => navigate('activity')}>
-                View all <ArrowRight size={14} />
+                {i18nText('View all')} <ArrowRight size={14} />
               </button>
             </div>
             {recentActivity.error ? (
               <p role="alert">
-                Could not load activity.{' '}
+                {i18nText('Could not load activity.')}{' '}
                 <button type="button" className="wu-text-button" onClick={recentActivity.retry}>
-                  Try again
+                  {i18nText('Try again')}{' '}
                 </button>
               </p>
             ) : !recentActivity.items ? (
-              <LoadingPanel label="Loading recent activity" />
+              <LoadingPanel label={i18nText('Loading recent activity')} />
             ) : (
               <WorkspaceActivityList
                 home
@@ -328,20 +349,20 @@ export function HomePage({
           </Panel>
           <Panel className="wu-home-files">
             <div className="wu-panel-heading">
-              <h2>Recent files</h2>
+              <h2>{i18nText('Recent files')}</h2>
               <button className="wu-text-button" type="button" onClick={() => navigate('files')}>
-                View files <ArrowRight size={14} />
+                {i18nText('View files')} <ArrowRight size={14} />
               </button>
             </div>
             {filesError ? (
               <p role="alert">
-                Could not load files.{' '}
+                {i18nText('Could not load files.')}{' '}
                 <button className="wu-text-button" onClick={retryFiles}>
-                  Try again
+                  {i18nText('Try again')}{' '}
                 </button>
               </p>
             ) : !recentFiles ? (
-              <LoadingPanel label="Loading recent files" />
+              <LoadingPanel label={i18nText('Loading recent files')} />
             ) : recentFiles.length ? (
               <ul className="wu-document-list">
                 {recentFiles.slice(0, 3).map((file) => (
@@ -363,8 +384,8 @@ export function HomePage({
               <IllustratedEmptyState
                 compact
                 kind="files"
-                title="No files shared yet"
-                detail="Upload a document from the Files page."
+                title={i18nText('No files shared yet')}
+                detail={i18nText('Upload a document from the Files page.')}
               />
             )}
           </Panel>

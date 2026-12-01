@@ -1,5 +1,7 @@
-import { ArrowUpRight, RefreshCw } from 'lucide-react';
 import { Button } from '../../../shared/ui';
+import { i18nText } from '../../../shared/i18n/ui';
+import { useLanguage } from '../../../shared/i18n/LanguageProvider';
+import { ArrowUpRight, RefreshCw } from 'lucide-react';
 import { ActionMenu } from '../WorkspaceControls';
 
 interface GithubHeaderProps {
@@ -17,6 +19,7 @@ export function GithubHeader({
   onSync,
   onDisconnect,
 }: GithubHeaderProps) {
+  useLanguage();
   return (
     <div className="wu-github-header-actions">
       <a
@@ -25,8 +28,7 @@ export function GithubHeader({
         target="_blank"
         rel="noopener noreferrer"
       >
-        View on GitHub
-        <ArrowUpRight size={15} aria-hidden="true" />
+        {i18nText('View on GitHub')} <ArrowUpRight size={15} aria-hidden="true" />
       </a>
       {owner && (
         <>
@@ -38,12 +40,19 @@ export function GithubHeader({
             onClick={onSync}
           >
             <RefreshCw size={15} aria-hidden="true" />
-            {busy ? 'Syncing…' : 'Sync'}
+            {busy ? i18nText('Syncing…') : i18nText('Sync')}
           </Button>
           {!busy && (
             <ActionMenu
-              label="Repository actions"
-              actions={[{ label: 'Disconnect repository', run: onDisconnect }]}
+              label={i18nText('Repository actions')}
+              actions={[
+                {
+                  get label() {
+                    return i18nText('Disconnect repository');
+                  },
+                  run: onDisconnect,
+                },
+              ]}
             />
           )}
         </>
