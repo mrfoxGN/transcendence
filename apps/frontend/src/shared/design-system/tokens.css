@@ -24,7 +24,7 @@
   --wu-motion-menu: 150ms;
   --wu-motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.devup-design .workspace-app {
+.devup-design :is(.workspace-app, .landing) {
   --wu-canvas: #f2f3f7;
   --wu-surface: #ffffff;
   --wu-surface-soft: #eff1f6;

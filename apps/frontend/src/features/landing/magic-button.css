@@ -34,7 +34,7 @@
   min-height: 52px;
   padding: 12px 24px;
   border-radius: inherit;
-  background: #245bc9;
+  background: linear-gradient(135deg,var(--wu-primary-start),var(--wu-primary-end));
   translate: 0 -4px;
 }
 .magic-button--secondary .magic-button-face { background: #fbfcff; }

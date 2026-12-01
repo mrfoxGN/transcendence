@@ -124,3 +124,11 @@ Use `FilterChips` when narrowing the current collection. Use `Tabs` when switchi
 The palette and shared dimensions live in `design-system/tokens.css`; shared interaction rules live in `shared/styles`. Component-specific switch/select/menu rules stay with their controls. Page layout belongs to the owning feature. The final global cascade is declared in `src/app.css`, imported after feature modules by `main.tsx`. `npm run check:styles` protects this entry point; do not alphabetize CSS layers. Do not add another global palette override or use `!important` to conceal an ownership conflict.
 
 The component APIs pass native props through. CSS classes are retained from the approved implementation so existing light/dark, responsive and focus rules continue to apply. A future visual change should update the component or token that owns it and be verified on its consumers.
+
+## Landing-page foundations
+
+The landing page consumes the workspace's light palette from `shared/design-system/tokens.css`. Its aliases (`--ink`, `--muted`, `--line`, `--primary`, `--surface`) are mapped in `features/landing/foundations.css`; do not maintain a second marketing palette. Dark workspace overrides keep their original scope.
+
+Landing navigation links use the shared `wu-button` variant classes. The shared primary gradient and inner highlight are defined by `shared/styles/color-refinement.css`. Hero and closing `MagicButton` CTA links intentionally keep their layered brand edge, glow and raised white face; this is the approved marketing exception. Their primary variant consumes the shared gradient tokens, and they retain native anchor semantics and device reduced-motion support. Card borders, radii and shadows consume the same workspace tokens in their owning feature stylesheets. Hover feedback belongs to interactive controls; static illustrations and review cards do not imply click actions.
+
+Marketing display headings, the hero gradient, illustrative category accents, and section layouts remain independent from the dashboard's denser typography. Verify both light and dark workspace tokens when changing the shared foundation scope, and check landing CTA focus, contrast, mobile navigation, translations and reduced motion.

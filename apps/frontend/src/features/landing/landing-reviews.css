@@ -86,12 +86,14 @@
   min-height: 158px;
   margin: 0;
   padding: clamp(16px, 2.4vw, 30px);
-  border-radius: 24px;
+  border: 1px solid var(--wu-line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--wu-card-shadow);
   background:
     radial-gradient(ellipse 65% 62% at 94% 110%, var(--review-glow) 12%, transparent 100%),
     radial-gradient(ellipse 75% 48% at 8% 117%, var(--review-echo), transparent 100%),
     linear-gradient(155deg, var(--surface), var(--canvas));
-  color: #14213d;
+  color: var(--ink);
 }
 
 .landing-review-quote,
@@ -106,7 +108,7 @@
 }
 
 .landing-review figcaption {
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 
 .landing-review small {

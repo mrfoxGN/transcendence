@@ -131,15 +131,24 @@ export function LandingPage() {
             </nav>
             <div className="navbar-actions">
               {signedIn ? (
-                <a className="button button--primary" href="/workspaces">
+                <a
+                  className="button button--primary wu-button wu-button--primary"
+                  href="/workspaces"
+                >
                   {i18nText('Open workspace')}{' '}
                 </a>
               ) : (
                 <>
-                  <a className="button button--secondary" href="/login">
+                  <a
+                    className="button button--secondary wu-button wu-button--secondary"
+                    href="/login"
+                  >
                     {i18nText('Log in')}{' '}
                   </a>
-                  <a className="button button--primary" href="/register">
+                  <a
+                    className="button button--primary wu-button wu-button--primary"
+                    href="/register"
+                  >
                     {i18nText('Sign up')}{' '}
                   </a>
                 </>
@@ -171,15 +180,24 @@ export function LandingPage() {
             </nav>
             <div className="landing-mobile-menu-actions">
               {signedIn ? (
-                <a className="button button--primary" href="/workspaces">
+                <a
+                  className="button button--primary wu-button wu-button--primary"
+                  href="/workspaces"
+                >
                   {i18nText('Open workspace')}
                 </a>
               ) : (
                 <>
-                  <a className="button button--secondary" href="/login">
+                  <a
+                    className="button button--secondary wu-button wu-button--secondary"
+                    href="/login"
+                  >
                     {i18nText('Log in')}
                   </a>
-                  <a className="button button--primary" href="/register">
+                  <a
+                    className="button button--primary wu-button wu-button--primary"
+                    href="/register"
+                  >
                     {i18nText('Sign up')}
                   </a>
                 </>

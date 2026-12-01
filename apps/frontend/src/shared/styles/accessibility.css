@@ -3,7 +3,7 @@
 @media(forced-colors:active) { .devup-design .wu-skip-link { background:Canvas; color:LinkText; border-color:ButtonText; } }
 
 /* Controls remain identifiable independently of a faint surface tint. */
-body.devup-design :is(.workspace-app,.entry-experience)[data-theme=light] { --a11y-control-border:#7d8291; --a11y-focus:#4433a6; --field-state-line:var(--a11y-control-border); }
+body.devup-design :is(.workspace-app,.entry-experience)[data-theme=light], body.devup-design .landing { --a11y-control-border:#7d8291; --a11y-focus:#4433a6; --field-state-line:var(--a11y-control-border); }
 body.devup-design :is(.workspace-app,.entry-experience)[data-theme=dark] { --a11y-control-border:#858a99; --a11y-focus:#c4b5fd; --field-state-line:var(--a11y-control-border); }
 body.devup-design [data-theme] :is(.wu-select-trigger,.wu-button--secondary,.wu-button--danger):not(:disabled) { border-color:var(--a11y-control-border); }
 body.devup-design :is(a,button,summary,[tabindex],[contenteditable]):focus-visible { outline:2px solid var(--a11y-focus,#4433a6); outline-offset:3px; }
