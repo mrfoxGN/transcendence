@@ -8,7 +8,8 @@ import {
   type Workspace,
 } from './workspace/workspace-picker-api';
 import { WorkspaceList } from './workspace/WorkspaceList';
-import { Plus } from 'lucide-react';
+import { Plus, Pencil } from 'lucide-react';
+import { WorkspaceProfileDialog } from './WorkspaceProfileDialog';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Select } from '../shared/controls/Select';
 import { EntryThemeControl } from './auth/EntryAppearance';
@@ -51,6 +52,7 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
   const [invitationsError, setInvitationsError] = useState('');
   const [loadingError, setLoadingError] = useState('');
   const [creating, setCreating] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
   const [pending, setPending] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [leaveTarget, setLeaveTarget] = useState<Workspace | null>(null);
@@ -646,17 +648,25 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       </div>
       {data && (
         <footer className="workspace-hub-account">
-          <span className="workspace-hub-account-avatar">
-            {data.profile.avatarUrl ? (
-              <img src={data.profile.avatarUrl} alt="" />
-            ) : (
-              data.profile.username.charAt(0).toUpperCase()
-            )}
-          </span>
-          <span>
-            <strong>{data.profile.username}</strong>
-            <small>{data.profile.email}</small>
-          </span>
+          <button
+            type="button"
+            className="workspace-hub-account-edit"
+            aria-label={ui('Edit profile')}
+            onClick={() => setEditingProfile(true)}
+          >
+            <span className="workspace-hub-account-avatar">
+              {data.profile.avatarUrl ? (
+                <img src={data.profile.avatarUrl} alt="" />
+              ) : (
+                data.profile.username.charAt(0).toUpperCase()
+              )}
+            </span>
+            <span>
+              <strong>{data.profile.username}</strong>
+              <small>{data.profile.email}</small>
+            </span>
+            <Pencil size={15} className="workspace-profile-edit-icon" aria-hidden="true" />
+          </button>
           <span className="workspace-hub-account-status">
             {data.profile.emailVerified ? (
               ui('Email verified')
@@ -667,6 +677,18 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
         </footer>
       )}
 
+      {editingProfile && data && token && (
+        <WorkspaceProfileDialog
+          profile={data.profile}
+          token={token}
+          onClose={() => setEditingProfile(false)}
+          onSaved={(updated) =>
+            setData((current) =>
+              current ? { ...current, profile: { ...current.profile, ...updated } } : current,
+            )
+          }
+        />
+      )}
       {deleteTarget && (
         <div className="workspace-create-overlay" role="presentation">
           <section

@@ -1,4 +1,5 @@
 export const uiMessages = {
+  'Edit profile': ['Modifier le profil', 'Editar perfil'],
   'Previous review': ['Avis précédent', 'Reseña anterior'],
   'Next review': ['Avis suivant', 'Reseña siguiente'],
   'Review {current} of {total}': ['Avis {current} sur {total}', 'Reseña {current} de {total}'],
