@@ -458,29 +458,51 @@ export class TasksService {
       }
 
       await tasksRepository.save(task);
+
+      if (dto.toStatus === TaskStatus.CANCELLED) {
+        await manager.getRepository(TaskDependency).delete({
+          dependsOnTaskId: taskId,
+        });
+      }
+
       if (
         previousStatus === TaskStatus.DONE &&
         dto.toStatus === TaskStatus.REVIEW
       ) {
         const dependencies = await manager.getRepository(TaskDependency).find({
-          where: { dependsOnTaskId: taskId },
+          where: {
+            taskId: In(workspaceTasks.map((item) => item.id)),
+          },
         });
       
-        const dependentTaskIds = new Set(
-          dependencies.map((dependency) => dependency.taskId),
-        );
+        const toCheck = [taskId];
+        const affectedTasks: Task[] = [];
       
-        const affectedTasks = workspaceTasks.filter(
-          (item) =>
-            dependentTaskIds.has(item.id) &&
-            (item.status === TaskStatus.REVIEW ||
-              item.status === TaskStatus.DONE),
-        );
-      
-        for (const affectedTask of affectedTasks) {
-          affectedTask.status = TaskStatus.READY;
-          affectedTask.completedAt = null;
-          affectedTask.updatedAt = now;
+        while (toCheck.length > 0) {
+          const current = toCheck.pop()!;
+        
+          for (const dependency of dependencies) {
+            if (dependency.dependsOnTaskId !== current) {
+              continue;
+            }
+          
+            const dependentTask = workspaceTasks.find(
+              (item) => item.id === dependency.taskId,
+            );
+          
+            if (
+              dependentTask &&
+              (dependentTask.status === TaskStatus.REVIEW ||
+                dependentTask.status === TaskStatus.DONE)
+            ) {
+              dependentTask.status = TaskStatus.READY;
+              dependentTask.completedAt = null;
+              dependentTask.updatedAt = now;
+            
+              affectedTasks.push(dependentTask);
+              toCheck.push(dependentTask.id);
+            }
+          }
         }
       
         if (affectedTasks.length > 0) {
@@ -536,17 +558,24 @@ export class TasksService {
 
     const now = new Date();
 
-    const result = await this.tasksRepository.update(
-      { id: taskId, deletedAt: IsNull() },
-      {
-        deletedAt: now,
-        updatedAt: now,
-      },
-    );
+    await this.dataSource.transaction(async (manager) => {
+      const result = await manager.getRepository(Task).update(
+        { id: taskId, deletedAt: IsNull() },
+        {
+          deletedAt: now,
+          updatedAt: now,
+        },
+      );
+    
+      if (!result.affected) {
+        throw new NotFoundException('Task not found');
+      }
+    
+      await manager.getRepository(TaskDependency).delete({
+        dependsOnTaskId: taskId,
+      });
+    });
 
-    if (!result.affected) {
-      throw new NotFoundException('Task not found');
-    }
     await this.recordTaskActivity(
       task.workspaceId,
       userId,
