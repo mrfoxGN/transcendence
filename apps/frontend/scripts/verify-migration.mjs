@@ -1711,6 +1711,96 @@ try {
     );
     process.exit(0);
   }
+  if (process.env.NOTES_EDITOR_ONLY === '1') {
+    notes[0].content = '*Italic preview*';
+    for (const theme of ['light', 'dark']) {
+      profile.theme = theme;
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(root + 'notes');
+      await page.getByRole('button', { name: 'New note', exact: true }).click();
+      const editor = page.getByRole('textbox', { name: 'Note content', exact: true });
+      await editor.fill('Italic draft');
+      await editor.press('Control+a');
+      await page.getByRole('button', { name: 'Italic', exact: true }).click();
+      await editor.locator('em').waitFor();
+      assert.equal(
+        await editor.locator('em').evaluate((node) => getComputedStyle(node).fontStyle),
+        'italic',
+      );
+      await page.evaluate(() => document.fonts.load('italic 14px "Inter Variable"'));
+      assert.ok(
+        await page.evaluate(() =>
+          Array.from(document.fonts).some(
+            (font) =>
+              font.family.includes('Inter') && font.style === 'italic' && font.status === 'loaded',
+          ),
+        ),
+        'Real italic font is loaded',
+      );
+      await page.getByRole('button', { name: 'Close details', exact: true }).click();
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      assert.equal(
+        writes.filter((write) => write.method === 'POST' && write.path.endsWith('/notes')).length,
+        0,
+        'Closing an unsaved note does not create it',
+      );
+      await page.getByRole('button', { name: 'Edit note: Planning notes', exact: true }).click();
+      await page
+        .getByRole('textbox', { name: 'Note content', exact: true })
+        .fill('Uncommitted edit');
+      await page.getByRole('button', { name: 'Close details', exact: true }).click();
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await page.getByRole('button', { name: 'Planning notes', exact: true }).click();
+      const preview = page.locator('.wu-note-rich-editor--reading');
+      await preview.waitFor();
+      assert.equal(
+        await preview.evaluate((node) => getComputedStyle(node).backgroundColor),
+        'rgba(0, 0, 0, 0)',
+      );
+      assert.equal(
+        await preview
+          .locator('.wu-note-prose')
+          .evaluate((node) => getComputedStyle(node).backgroundColor),
+        'rgba(0, 0, 0, 0)',
+      );
+      await page.mouse.click(20, 200);
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await page.waitForFunction(() => !location.hash);
+      assert.ok(!new URL(page.url()).hash, 'Backdrop dismissal clears the note URL');
+    }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    await page.route('**/api/workspaces/*/notes', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ ...notes[0], id: 'late-note', title: 'Saving note' }),
+      });
+    });
+    await page.getByRole('button', { name: 'New note', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Saving note');
+    const saved = page.waitForResponse(
+      (response) => response.request().method() === 'POST' && response.url().endsWith('/notes'),
+    );
+    await page.getByRole('button', { name: 'Create note', exact: true }).click();
+    await page.getByRole('button', { name: 'Close details', exact: true }).click();
+    await saved;
+    await page.waitForFunction(() => !location.hash);
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    assert.equal(
+      await page.getByRole('dialog').count(),
+      0,
+      'A late create response cannot reopen a closed drawer',
+    );
+    assert.deepEqual(errors, []);
+    console.log(
+      'Notes editor passed: real italics, new/edit dismissal, closing during save without reopening, transparent preview and backdrop dismissal in both themes.',
+    );
+    process.exit(0);
+  }
   if (process.env.DROPDOWNS_ONLY === '1') {
     members.push(
       ...Array.from({ length: 18 }, (_, i) => ({

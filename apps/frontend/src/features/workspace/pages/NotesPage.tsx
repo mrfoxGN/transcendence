@@ -104,6 +104,7 @@ export function NotesPage({
     : ((detail.data?.id === activeId ? detail.data : undefined) ??
       visible.find((note) => note.id === activeId));
   const [editing, setEditing] = useState<'new' | 'edit'>();
+  const editorSession = useRef(0);
   const [draft, setDraft] = useState<Draft>({ title: '', content: '' });
   const draftRef = useRef(draft);
   const baseline = useRef<Note | null>(null);
@@ -153,6 +154,7 @@ export function NotesPage({
   }
 
   function start(note?: Note) {
+    editorSession.current += 1;
     showNote(note?.id ?? '');
     baseline.current = note ?? null;
     queuedSave.current = false;
@@ -245,6 +247,7 @@ export function NotesPage({
       setError('Enter a title.');
       return;
     }
+    const session = editorSession.current;
     void changeNote(async () => {
       const response = await workspaceRequest(
         path,
@@ -254,10 +257,12 @@ export function NotesPage({
       const note = (await response.json()) as Note;
       list.setItems((items) => [note, ...(items ?? [])]);
       detail.setData(note);
-      setEditing(undefined);
-      setSearch('');
-      setPage(1);
-      showNote(note.id);
+      if (session === editorSession.current) {
+        setEditing(undefined);
+        setSearch('');
+        setPage(1);
+        showNote(note.id);
+      }
       list.retry();
     });
   }
@@ -483,8 +488,8 @@ export function NotesPage({
                 ? i18nText('Edit note')
                 : (selected?.title ?? 'Note')
           }
-          closeDisabled={busy || !!editing}
           onClose={() => {
+            editorSession.current += 1;
             setEditing(undefined);
             showNote('');
           }}
