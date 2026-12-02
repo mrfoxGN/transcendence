@@ -15,6 +15,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { DataSource, In, IsNull, Repository, EntityManager } from 'typeorm';
+import { Workspace } from '../../workspaces/entities/workspace.entity';
 
 import { notifyTask } from '../../notifications/notification-events';
 import { TaskStatus, UserStatus } from '../../../database/enums/database.enums';
@@ -101,38 +102,64 @@ export class TasksService {
       deletedAt: null,
     });
 
-    const assigneeId = dto.assigneeId;
-    const savedTask = assigneeId
-    ? await this.dataSource.transaction(async (manager) => {
-        await this.workspacesService.lockAssignmentMemberships(
+  const assigneeId = dto.assigneeId;
+    
+  const savedTask = await this.dataSource.transaction(async (manager) => {
+    const lockedWorkspace = await manager.getRepository(Workspace).findOne({
+      where: { id: workspaceId },
+      lock: { mode: 'pessimistic_write' },
+    });
+  
+    if (!lockedWorkspace) {
+      throw new NotFoundException('Workspace not found');
+    }
+  
+    assertWorkspaceWritable(lockedWorkspace);
+  
+    const tasksRepository = manager.getRepository(Task);
+  
+    const { max } = await tasksRepository
+      .createQueryBuilder('task')
+      .withDeleted()
+      .select('MAX(task.taskNumber)', 'max')
+      .where('task.workspaceId = :workspaceId', { workspaceId })
+      .getRawOne();
+  
+    task.taskNumber = Number(max ?? 0) + 1;
+  
+    if (assigneeId) {
+      await this.workspacesService.lockAssignmentMemberships(
+        manager,
+        workspaceId,
+        userId,
+        assigneeId,
+      );
+    }
+  
+    const saved = await tasksRepository.save(task);
+  
+    if (assigneeId) {
+      await this.createAssignment(
+        manager,
+        saved.id,
+        userId,
+        assigneeId,
+      );
+    
+      if (assigneeId !== userId) {
+        await notifyTask(
           manager,
-          workspaceId,
+          saved,
           userId,
-          assigneeId,
+          `create:${saved.id}`,
+          'assignments',
+          { assigneeId },
         );
-        const saved = await manager.getRepository(Task).save(task);
-
-        await this.createAssignment(
-          manager,
-          saved.id,
-          userId,
-          assigneeId,
-        );
-
-        if (assigneeId !== userId) {
-          await notifyTask(
-            manager,
-            saved,
-            userId,
-            `create:${saved.id}`,
-            'assignments',
-            { assigneeId },
-          );
-        }
-
-        return saved;
-      })
-    : await this.tasksRepository.save(task);
+      }
+    }
+  
+    return saved;
+  });
 
     await this.recordTaskActivity(
       workspaceId,
