@@ -838,7 +838,6 @@ export function ChatPage({
                   : i18nText('Load older messages')}
               </button>
             )}
-            {chat.loading && <p role="status">{i18nText('Loading messages…')}</p>}
             {!chat.loading && !chat.error && !thread.messages.length && (
               <div className="wu-chat-empty-conversation">
                 <IllustratedEmptyState
