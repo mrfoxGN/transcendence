@@ -7,6 +7,10 @@ Baseline audited: main `d401454`; frontend migration commits `d3f06e5`, `d8d75bc
 Audience: backend team and frontend integration owner.
 Status: **proposal for agreement**, not an implemented API specification.
 
+Multilingual follow-up: [Backend requirements for English, French and Arabic](docs/BACKEND_I18N_HANDOFF.md) covers account language preferences, structured server messages and localized emails. It is a separate proposal, not an implemented contract.
+
+Persistent preferences follow-up: [Detailed backend requirements](docs/BACKEND_PERSISTENT_PREFERENCES.md) specifies language, file layout, personal project pins, last backlog state and recent workspaces, distinguishing existing settings from proposed additions.
+
 ## Request to the backend team
 
 The approved frontend has been migrated and works with the current APIs. Please
