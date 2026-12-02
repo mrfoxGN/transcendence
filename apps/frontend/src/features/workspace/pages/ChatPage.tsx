@@ -886,12 +886,11 @@ export function ChatPage({
                       />
                     )}
                     <div className="wu-message-content">
-                      <div className="wu-message-meta">
-                        {!grouped && (
+                      {!grouped && (
+                        <div className="wu-message-meta">
                           <strong>{message.own ? i18nText('You') : message.author}</strong>
-                        )}
-                        <time dateTime={message.sentAt}>{clock.format(date)}</time>
-                      </div>
+                        </div>
+                      )}
                       <div className="wu-message-bubble">
                         {message.reply && (
                           <blockquote className="wu-chat-quote">
@@ -906,6 +905,9 @@ export function ChatPage({
                           </blockquote>
                         )}
                         {message.text && <p>{message.text}</p>}
+                        <time className="wu-message-time" dateTime={message.sentAt}>
+                          {clock.format(date)}
+                        </time>
                       </div>
                       {!readOnly && (
                         <button

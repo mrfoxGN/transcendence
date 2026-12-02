@@ -118,7 +118,7 @@
 .wu-message-content { min-width: 0; max-width: min(82%, 55ch); }
 .wu-message-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; margin-bottom: 4px; font-size: 13px; }
 .wu-message.is-own .wu-message-meta { justify-content: flex-end; }
-.wu-message-meta time { color: var(--wu-muted); font-size: 12px; }
+.wu-message-time { display: block; margin-top: 4px; color: var(--wu-muted); font-size: 10px; line-height: 1.4; text-align: right; font-variant-numeric: tabular-nums; }
 .wu-message-bubble { padding: 9px 11px; border-radius: 4px 12px 12px; background: var(--wu-surface-soft); }
 .wu-message.is-own .wu-message-bubble { border-radius: 12px 4px 12px 12px; background: var(--wu-blue-soft); }
 .wu-message-bubble p { margin: 0; font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -229,7 +229,6 @@
 .devup-design .wu-chat-layout .wu-message-content { max-width: min(82%, 60ch); }
 .devup-design .wu-chat-layout .wu-message-meta { font-size: 12px; }
 .devup-design .wu-chat-layout .wu-message-meta strong { font-weight: 600; }
-.devup-design .wu-chat-layout .wu-message-meta time { font-size: 10px; }
 .devup-design .wu-chat-layout .wu-message-bubble { border: 1px solid var(--wu-line); background: var(--wu-surface-soft); padding: 10px 13px; border-radius: 4px 14px 14px; }
 .devup-design .wu-chat-layout .wu-message.is-own .wu-message-bubble { background: linear-gradient(115deg, #edf2ff, #f1ecfb 80%); border-color: #e4ddf3; border-radius: 14px 4px 14px 14px; }
 .devup-design .wu-chat-layout .wu-message-bubble p { color: var(--wu-ink); font-size: 13px; line-height: 1.65; }

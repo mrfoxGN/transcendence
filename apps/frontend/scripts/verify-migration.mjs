@@ -2446,6 +2446,16 @@ try {
           'Consecutive messages are grouped',
         );
         assert.equal(await page.locator('.wu-message').count(), 18);
+        assert.equal(
+          await page.locator('.wu-message-bubble > time[datetime]').count(),
+          18,
+          'Every message timestamp is inside its bubble',
+        );
+        assert.equal(
+          await page.locator('.wu-message-meta time').count(),
+          0,
+          'No timestamps remain above the bubbles',
+        );
         assert.match(
           await page
             .locator('.wu-message.is-own .wu-message-bubble')
