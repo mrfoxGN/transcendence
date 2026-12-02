@@ -1786,7 +1786,35 @@ try {
           'true',
           'Clicking the associated label opens the custom list',
         );
-        await priority.press('Escape');
+        await page
+          .locator('.wu-select-popup:popover-open')
+          .getByRole('option', { name: 'High', exact: true })
+          .click();
+        await page.evaluate(
+          () =>
+            new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        );
+        assert.equal(await priority.innerText(), 'High');
+        assert.equal(
+          await priority.getAttribute('aria-expanded'),
+          'false',
+          'Mouse selection collapses the dropdown',
+        );
+        assert.equal(
+          await page.locator('.wu-select-popup:popover-open').count(),
+          0,
+          'Selection does not reopen the menu through its label',
+        );
+        await priority.click();
+        await page
+          .locator('.wu-select-popup:popover-open')
+          .getByRole('option', { name: 'High', exact: true })
+          .click();
+        assert.equal(
+          await priority.getAttribute('aria-expanded'),
+          'false',
+          'Selecting the current option also closes the menu',
+        );
 
         await assignee.click();
         await search.press('Tab');

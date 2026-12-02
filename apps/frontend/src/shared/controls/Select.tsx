@@ -380,7 +380,13 @@ export function Select({
                   if (!option.disabled) setActive(index);
                 }}
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => choose(option)}
+                onClick={(event) => {
+                  // An option may live inside the select's surrounding label.
+                  // Cancel label activation so closing cannot reopen the trigger.
+                  event.preventDefault();
+                  event.stopPropagation();
+                  choose(option);
+                }}
               >
                 <span>{option.label}</span>
                 {selected === option.value && <Check size={15} aria-hidden="true" />}
