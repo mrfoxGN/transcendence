@@ -1,12 +1,12 @@
+import { ProfileIdentityFields } from '../../ProfileIdentityFields';
 import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
-import { Button, Input, Switch } from '../../../shared/ui';
+import { Button, Switch } from '../../../shared/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import {
   AlertCircle,
   ArrowRight,
   Bell,
-  Camera,
   Check,
   CheckCircle2,
   Eye,
@@ -19,8 +19,6 @@ import {
   Shield,
   ShieldAlert,
   ShieldCheck,
-  Trash2,
-  User,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { EmptyIllustration } from '../../../shared/illustrations/EmptyIllustration';
@@ -198,9 +196,6 @@ export function PersonalSettings({
     }, 'Two-factor authentication disabled.');
   }
 
-  const isUsernameDirty =
-    usernameInput.trim() !== profile.username && usernameInput.trim().length >= 3;
-
   return (
     <>
       {!avatarOpen && error && (
@@ -228,115 +223,20 @@ export function PersonalSettings({
       <div className="wu-settings-form">
         {tab === 'Profile' && (
           <>
-            <div className="wu-settings-header">
-              <h2>
-                <User size={20} /> {i18nText('Your profile')}{' '}
-              </h2>
-              <p>{i18nText('Manage your public identity, display avatar, and username handle.')}</p>
-            </div>
-
-            {/* Profile Hero Card */}
-            <div className="wu-profile-hero">
-              <div className="wu-avatar-large-wrapper">
-                {profile.avatarUrl ? (
-                  <img className="wu-avatar-large" src={profile.avatarUrl} alt={profile.username} />
-                ) : (
-                  <div className="wu-avatar-large-initials">
-                    {profile.username.slice(0, 2).toUpperCase()}
-                  </div>
-                )}
-              </div>
-
-              <div className="wu-profile-hero-meta">
-                <h3 className="wu-profile-hero-name">{profile.username}</h3>
-                <div className="wu-profile-hero-email">
-                  <Mail size={14} />
-                  <span>{profile.email}</span>
-                  {profile.emailVerified ? (
-                    <span className="wu-pill--mint">
-                      <ShieldCheck size={12} /> {i18nText('Verified')}{' '}
-                    </span>
-                  ) : (
-                    <span className="wu-pill--orange">
-                      <AlertCircle size={12} /> {i18nText('Unverified')}{' '}
-                    </span>
-                  )}
-                </div>
-                <div className="wu-profile-hero-actions">
-                  <Button
-                    variant="primary"
-                    type="button"
-                    disabled={busy || !profile.id}
-                    onClick={() => {
-                      setError('');
-                      setAvatarOpen(true);
-                    }}
-                  >
-                    <Camera size={14} /> {i18nText('Change avatar')}{' '}
-                  </Button>
-                  {profile.avatarUrl && (
-                    <Button
-                      variant="secondary"
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void save({ avatarUrl: null })}
-                    >
-                      <Trash2 size={14} /> {i18nText('Remove avatar')}{' '}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Profile Details Card */}
-            <div className="wu-settings-card">
-              <div className="wu-settings-card-head">
-                <h4 className="wu-settings-card-title">
-                  <User size={16} /> {i18nText('Identity details')}{' '}
-                </h4>
-              </div>
-
-              <form onSubmit={handleUsernameSubmit}>
-                <div className="wu-field-label wu-field-group--action">
-                  <label htmlFor="settings-username">{i18nText('Username')}</label>
-                  <div className="wu-input-row">
-                    <Input
-                      id="settings-username"
-                      aria-describedby="settings-username-hint"
-                      value={usernameInput}
-                      onChange={(e) => setUsernameInput(e.target.value)}
-                      placeholder={i18nText('e.g. nourdev')}
-                      minLength={3}
-                      maxLength={30}
-                      required
-                      disabled={busy || !profile.id}
-                    />
-                    <Button
-                      type="submit"
-                      variant="secondary"
-                      disabled={busy || !profile.id || !isUsernameDirty}
-                    >
-                      {i18nText('Save username')}{' '}
-                    </Button>
-                  </div>
-                  <p id="settings-username-hint" className="wu-field-hint">
-                    {i18nText(
-                      'Must be between 3 and 30 characters. Your handle is visible to teammates in task assignments and workspace discussions.',
-                    )}{' '}
-                  </p>
-                </div>
-              </form>
-
-              <div className="wu-readonly-field">
-                <span>{i18nText('Email address')}</span>
-                <strong>{profile.email}</strong>
-                <p className="wu-field-hint">
-                  {i18nText(
-                    'Your primary login and notification email. To manage authentication, see the Security section.',
-                  )}{' '}
-                </p>
-              </div>
-            </div>
+            <ProfileIdentityFields
+              profile={profile}
+              busy={busy}
+              usernameInput={usernameInput}
+              onUsernameChange={setUsernameInput}
+              onSubmit={handleUsernameSubmit}
+              onChangeAvatar={() => {
+                setError('');
+                setAvatarOpen(true);
+              }}
+              onRemoveAvatar={() => {
+                void save({ avatarUrl: null });
+              }}
+            />
           </>
         )}
 

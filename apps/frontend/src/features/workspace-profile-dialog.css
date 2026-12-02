@@ -34,43 +34,67 @@
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
 }
-.workspace-profile-fields {
-  display: grid;
-  gap: 10px;
-  margin-block: 20px;
-}
-.workspace-profile-fields input {
-  width: 100%;
-  min-width: 0;
-}
-.workspace-profile-fields .button {
-  justify-self: end;
-  margin-top: 4px;
-}
-.workspace-profile-dialog h3 {
-  margin-block: 24px 12px;
-  font-size: 15px;
-}
-
 .devup-design .entry-experience .workspace-profile-dialog {
   background: var(--entry-surface, #fff);
   color: var(--entry-ink, #182033);
   border: 1px solid var(--entry-line);
   padding: 24px;
 }
-.devup-design .entry-experience .workspace-profile-fields input {
+
+.devup-design .entry-experience .workspace-profile-dialog {
+  --wu-ink: var(--entry-ink);
+  --wu-muted: var(--entry-muted);
+  --wu-line: var(--entry-line);
+  --wu-surface: var(--entry-surface);
+  --wu-surface-soft: var(--entry-soft);
+  --wu-blue: var(--entry-accent);
+  --wu-blue-soft: var(--entry-tint);
+  --wu-raised: var(--entry-soft);
+}
+.workspace-profile-dialog .wu-settings-header {
+  margin-block: 20px 16px;
+}
+.workspace-profile-dialog .wu-settings-card {
+  margin-top: 16px;
+}
+.workspace-profile-dialog .wu-profile-hero-name {
+  margin: 0;
+}
+.workspace-profile-dialog .wu-profile-hero-email {
+  flex-wrap: wrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.workspace-profile-dialog .wu-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.workspace-profile-dialog .wu-input-row input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.workspace-profile-dialog .wu-input-row button {
+  margin-left: auto;
+}
+.workspace-profile-dialog .wu-readonly-field strong {
+  overflow-wrap: anywhere;
+}
+.devup-design .entry-experience .workspace-profile-dialog input {
   min-height: 44px;
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid var(--entry-line);
-  background: var(--entry-soft, #fff);
-  color: inherit;
+  background: var(--entry-soft);
+  color: var(--entry-ink);
   font: inherit;
 }
-.devup-design .entry-experience .workspace-profile-fields input:focus-visible {
+.devup-design .entry-experience .workspace-profile-dialog input:focus-visible {
   outline: 2px solid var(--entry-accent);
   outline-offset: 2px;
 }
-.devup-design .entry-experience .workspace-profile-fields input[readonly] {
-  color: var(--entry-muted);
+
+.workspace-profile-dialog p[role='alert'] {
+  margin-block: 16px;
+  color: var(--entry-ink);
 }

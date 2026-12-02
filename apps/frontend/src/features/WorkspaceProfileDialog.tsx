@@ -4,6 +4,8 @@ import { Dialog } from '../shared/ui/Dialog';
 import { AvatarPicker, type AvatarSelection } from './AvatarPicker';
 import { workspacePickerRequest } from './workspace/workspace-picker-api';
 import { SessionExpired, signOut } from './auth/session';
+import { ProfileIdentityFields } from './ProfileIdentityFields';
+import { useFeedbackToast } from '../shared/notifications/ToastProvider';
 import './workspace-profile-dialog.css';
 
 type Profile = {
@@ -11,6 +13,7 @@ type Profile = {
   username: string;
   email: string;
   avatarUrl: string | null;
+  emailVerified?: boolean;
 };
 
 export function WorkspaceProfileDialog({
@@ -25,16 +28,20 @@ export function WorkspaceProfileDialog({
   onClose: () => void;
 }) {
   const { ui, errorText } = useLanguage();
+  const [avatarOpen, setAvatarOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  useFeedbackToast(notice, 'success');
   const [username, setUsername] = useState(profile.username);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef(false);
 
-  async function save(changes: { username: string } | AvatarSelection) {
+  async function save(changes: { username: string } | AvatarSelection | { avatarUrl: null }) {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
     setError('');
+    setNotice('');
     try {
       const updated = await workspacePickerRequest<Profile>(
         'users/' + encodeURIComponent(profile.id),
@@ -43,7 +50,8 @@ export function WorkspaceProfileDialog({
         changes,
       );
       onSaved(updated);
-      onClose();
+      setAvatarOpen(false);
+      setNotice(ui('Changes saved.'));
     } catch (error) {
       if (error instanceof SessionExpired) signOut(true);
       else
@@ -69,37 +77,32 @@ export function WorkspaceProfileDialog({
       closeDisabled={busy}
       className="workspace-profile-dialog"
     >
-      <form onSubmit={submit} className="workspace-profile-fields">
-        <label htmlFor="workspace-profile-username">{ui('Username')}</label>
-        <input
-          id="workspace-profile-username"
-          value={username}
-          required
-          minLength={3}
-          maxLength={30}
-          disabled={busy}
-          autoComplete="username"
-          onChange={(event) => setUsername(event.target.value)}
-        />
-        <label htmlFor="workspace-profile-email">{ui('Email')}</label>
-        <input id="workspace-profile-email" type="email" value={profile.email} readOnly />
-        <button
-          className="button button-primary"
-          disabled={busy || username.trim().length < 3 || username.trim() === profile.username}
-        >
-          {ui(busy ? 'Saving…' : 'Save username')}
-        </button>
-      </form>
       {error && <p role="alert">{errorText(error)}</p>}
-      <h3>{ui('Change avatar')}</h3>
-      <AvatarPicker
-        saving={busy}
-        error=""
-        saveLabel="Save avatar"
-        skipLabel="Cancel"
-        onSkip={onClose}
-        onSave={(avatar) => void save(avatar)}
-      />
+      {avatarOpen ? (
+        <AvatarPicker
+          saving={busy}
+          error=""
+          saveLabel="Save avatar"
+          skipLabel="Cancel"
+          onSkip={() => setAvatarOpen(false)}
+          onSave={(avatar) => void save(avatar)}
+        />
+      ) : (
+        <ProfileIdentityFields
+          profile={profile}
+          busy={busy}
+          usernameInput={username}
+          onUsernameChange={setUsername}
+          onSubmit={submit}
+          onChangeAvatar={() => {
+            setError('');
+            setAvatarOpen(true);
+          }}
+          onRemoveAvatar={() => {
+            void save({ avatarUrl: null });
+          }}
+        />
+      )}
     </Dialog>
   );
 }
