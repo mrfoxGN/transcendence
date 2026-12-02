@@ -1770,6 +1770,24 @@ try {
         );
         assert.equal(await assignee.getAttribute('aria-expanded'), 'false');
         const priority = dialog.getByRole('combobox', { name: 'Priority', exact: true });
+        const nativePriority = dialog.locator('select[name=priority]');
+        assert.equal(
+          await nativePriority.evaluate((element) => getComputedStyle(element).display),
+          'none',
+          'Native backing control cannot show a browser picker',
+        );
+        await priority.evaluate((element) => element.closest('label').click());
+        await page
+          .locator('.wu-select-popup:popover-open')
+          .getByRole('option', { name: 'High', exact: true })
+          .waitFor();
+        assert.equal(
+          await priority.getAttribute('aria-expanded'),
+          'true',
+          'Clicking the associated label opens the custom list',
+        );
+        await priority.press('Escape');
+
         await assignee.click();
         await search.press('Tab');
         assert.equal(

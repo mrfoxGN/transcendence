@@ -272,10 +272,17 @@ export function Select({
         {...props}
         ref={native}
         value={selected}
+        hidden
         tabIndex={-1}
         aria-hidden="true"
         className="wu-select-native"
         onFocus={() => trigger.current?.focus()}
+        onClick={(event) => {
+          // Labels activate their associated native control, even when it is visually hidden.
+          // Keep form semantics while routing activation to the single visible combobox.
+          event.preventDefault();
+          trigger.current?.click();
+        }}
         onChange={(event) => {
           setLocalValue(event.currentTarget.value);
           setInvalid(false);
