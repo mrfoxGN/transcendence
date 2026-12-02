@@ -436,7 +436,12 @@ const apiFixture = async (route) => {
     if (path.includes('/messages')) return json([]);
   }
   if (path === 'auth/profile') return json(profile);
-  if (path === 'workspaces') return json([workspace]);
+  if (path === 'workspaces')
+    return json(
+      process.env.CHAT_AVATARS
+        ? [workspace, { ...workspace, id: 'avatar-workspace' }]
+        : [workspace],
+    );
   if (path === `workspaces/${wid}`) {
     if (method === 'PATCH') Object.assign(workspace, body);
     return json(workspace);
@@ -493,7 +498,15 @@ const apiFixture = async (route) => {
       reportingTimeZone: 'Africa/Casablanca',
       assigneesByTaskId: Object.fromEntries(tasks.map((t) => [t.id, uid])),
     });
-  if (path.endsWith('/members')) return json(members);
+  if (path.endsWith('/members')) {
+    if (process.env.CHAT_AVATARS)
+      return json(
+        path.includes('avatar-workspace')
+          ? members.map((member) => ({ ...member, avatarUrl: '/devup.svg' }))
+          : members.filter((member) => member.userId !== 'u2'),
+      );
+    return json(members);
+  }
   if (path.endsWith('/kanban-settings')) {
     if (method === 'PATCH') Object.assign(kanban, body);
     return json(kanban);
@@ -2397,6 +2410,27 @@ try {
     assert.deepEqual(unknown, []);
     console.log(
       'Message toasts passed: real Socket.IO fixture events, outside-Chat subscription, own/active suppression, duplicate handling, burst grouping, hover/focus pause, automatic/manual dismissal, DM navigation, themes, mobile and reduced motion.',
+    );
+    process.exit(0);
+  }
+  if (process.env.CHAT_AVATARS === '1') {
+    await page.setViewportSize({ width: 1440, height: 850 });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await page.goto(root + 'chat');
+      const direct = page.locator('.wu-chat-conversations .wu-conversation').nth(1);
+      await direct.locator('img').waitFor();
+      assert.equal(await direct.locator('img').getAttribute('src'), '/devup.svg');
+      await direct.click();
+      await page.locator('.wu-chat-thread-head img').waitFor();
+      assert.equal(
+        await page.locator('.wu-chat-thread-head img').first().getAttribute('src'),
+        '/devup.svg',
+      );
+    }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Chat avatar fallback passed: participant absent from active roster, other accessible workspace, conversation list/header, and reload.',
     );
     process.exit(0);
   }

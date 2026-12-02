@@ -1,4 +1,5 @@
 import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
+import { useChatPortraits } from '../useChatPortraits';
 import { FriendshipsDrawer } from './FriendshipsDrawer';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, IconButton, Input, Textarea } from '../../../shared/ui';
@@ -154,8 +155,12 @@ export function ChatPage({
   const [detailsCollapsed, setDetailsCollapsed] = useState(true);
   const messageList = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
-  const portraitUrl = (id: string | null | undefined) =>
-    roster.find((member) => member.userId === id)?.avatarUrl;
+  const portraitUrl = useChatPortraits(
+    token,
+    workspaceId,
+    roster,
+    chat.conversations.map((conversation) => conversation.otherUserId),
+  );
   const teammateName = (id: string | null) =>
     roster.find((member) => member.userId === id)?.username ??
     chat.conversations.find((item) => item.otherUserId === id)?.otherUsername ??
