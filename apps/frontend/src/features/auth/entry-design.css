@@ -192,3 +192,9 @@
 .entry-experience[data-theme=dark] .devup-empty-art>.devup-empty-art__light{display:none}
 .entry-experience[data-theme=dark] .devup-empty-art>.devup-empty-art__dark{display:block}
 @media(prefers-reduced-motion:reduce){.entry-experience *, .entry-experience *:before,.entry-experience *:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+
+/* Custom avatar modal stays within the entry theme and leaves the selector compact. */
+.entry-experience dialog.avatar-upload-dialog { background:var(--entry-surface);color:var(--entry-ink);border:1px solid var(--entry-line);box-shadow:0 24px 80px #10102440; }
+.entry-experience .avatar-upload-dialog .avatar-custom-options { background:transparent;padding:0;gap:16px; }
+.entry-experience .avatar-upload-dialog .avatar-custom-options .avatar-upload { display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px; }
+.entry-experience .avatar-upload-dialog .avatar-custom-options .avatar-upload input { padding:0; }

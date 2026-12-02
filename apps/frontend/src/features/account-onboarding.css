@@ -76,3 +76,33 @@
   background: linear-gradient(#ffb0c5, #ff6892);
   clip-path: polygon(0 0, 100% 0, 50% 67%);
 }
+
+/* Preset portraits follow the app theme without changing the saved identity. */
+.avatar-portrait { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; border-radius: inherit; overflow: hidden; }
+.avatar-portrait img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.avatar-portrait .avatar-portrait--dark { display: none; }
+[data-theme='dark'] .avatar-portrait .avatar-portrait--light { display: none; }
+[data-theme='dark'] .avatar-portrait .avatar-portrait--dark { display: block; }
+
+.avatar-upload-dialog {
+  box-sizing: border-box; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
+  margin: auto; padding: 24px; overflow-y: auto; border: 1px solid var(--entry-line, #dfe2ee);
+  border-radius: 20px; background: var(--entry-surface, #fff); color: var(--entry-ink, #161824);
+  box-shadow: 0 24px 80px #10102440;
+}
+.avatar-upload-dialog::backdrop { background: #10102080; backdrop-filter: blur(6px); }
+.avatar-upload-dialog .wu-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; }
+.avatar-upload-dialog .wu-modal-head h2 { margin: 0; font-size: 20px; }
+.avatar-upload-dialog .wu-icon-button { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 1px solid var(--entry-line, #dfe2ee); border-radius: 10px; background: transparent; color: inherit; cursor: pointer; }
+.avatar-upload-dialog .avatar-custom-options { background: transparent; padding: 0; display: grid; gap: 16px; }
+.avatar-dialog-preview { display: grid; place-items: center; width: 112px; height: 112px; margin: 0 auto 8px; border-radius: 50%; overflow: hidden; background: var(--entry-tint, #eee9fc); color: var(--entry-accent, #7163cc); font-size: 24px; }
+.avatar-dialog-preview img { width: 100%; height: 100%; object-fit: cover; }
+.avatar-upload-dialog .avatar-upload { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 1px dashed var(--entry-focus, #8875cf); border-radius: 12px; cursor: pointer; }
+.avatar-upload-dialog .avatar-upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.avatar-upload-dialog .avatar-custom-options label:not(.avatar-upload) { display: grid; gap: 8px; font-size: 13px; }
+.avatar-upload-dialog input[type=url] { box-sizing: border-box; width: 100%; min-width: 0; padding: 12px; border: 1px solid var(--entry-line, #dfe2ee); border-radius: 10px; background: var(--entry-soft, #f5f6fc); color: inherit; font: inherit; }
+.avatar-dialog-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+.avatar-dialog-actions .button { flex: 1; justify-content: center; }
+.avatar-upload-dialog :is(button,input):focus-visible, .avatar-upload-dialog .avatar-upload:focus-within { outline: 2px solid var(--entry-focus, #8875cf); outline-offset: 3px; }
+.avatar-upload-dialog button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-height: 600px) { .avatar-upload-dialog { padding: 16px; } .avatar-dialog-preview { width: 80px; height: 80px; } }

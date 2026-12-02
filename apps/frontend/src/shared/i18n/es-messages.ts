@@ -137,6 +137,8 @@ const authEs: Record<keyof typeof authEn, string> = {
   authChoosePortrait: 'Elige un retrato a continuación',
   authAvatarChoices: 'Opciones de avatar',
   authOwnImage: 'Usar tu propia imagen',
+  authAvatarCancel: 'Cancelar',
+  authUseImage: 'Usar esta imagen',
   authPreparingImage: 'Preparando imagen…',
   authUploadComputer: 'Subir desde el ordenador',
   authImageUrl: 'URL de la imagen',

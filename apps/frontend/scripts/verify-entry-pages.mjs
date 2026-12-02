@@ -210,16 +210,18 @@ try {
     await page
       .getByRole('textbox', { name: copy('URL de l’image'), exact: true })
       .fill('http://example.test/avatar.png');
-    await page.getByRole('button', { name: copy('Enregistrer et continuer'), exact: true }).click();
     await page
       .getByRole('alert')
       .filter({ hasText: copy('Saisissez une URL d’image en HTTPS.') })
       .waitFor();
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: copy('Portrait 2'), exact: true }).click();
     await page.getByRole('button', { name: copy('Enregistrer et continuer'), exact: true }).click();
     await page.waitForURL('**/onboarding/email**');
     assert.ok(
-      writes.some((x) => x.path === 'users/' + uid && x.body.avatarUrl === '/team/chat.jpg'),
+      writes.some(
+        (x) => x.path === 'users/' + uid && x.body.avatarUrl === '/avatars/portrait-2-light.png',
+      ),
     );
     await page.goto(appUrl + '/verify-email');
     await page.getByRole('textbox', { name: copy('Chiffre 1 sur 6'), exact: true }).fill('123456');
@@ -356,7 +358,10 @@ try {
   });
   await page.goto(appUrl + '/onboarding');
   await page.getByRole('button', { name: 'Portrait 2', exact: true }).click();
-  assert.equal(await page.getByAltText('Selected avatar').getAttribute('src'), '/team/chat.jpg');
+  assert.equal(
+    await page.getByAltText('Selected avatar').filter({ visible: true }).getAttribute('src'),
+    '/avatars/portrait-2-dark.png',
+  );
   await page.getByRole('button', { name: 'Use your own image' }).click();
   await page.getByRole('textbox', { name: 'Image URL' }).fill('https://example.test/avatar.png');
   await page.screenshot({
