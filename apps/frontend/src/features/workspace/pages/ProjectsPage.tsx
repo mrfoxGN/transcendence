@@ -11,7 +11,7 @@ import { projectAppearance } from '../project-appearance';
 import type { PageHeading, Task } from '../types';
 import { useProjectPins } from '../useProjectPins';
 import { jsonRequest, workspaceRequest } from '../workspace-api';
-import { formatCalendarDate } from '../workspace-calendar';
+import { calendarDate, formatCalendarDate } from '../workspace-calendar';
 import {
   linkProjectTask,
   projectStatusLabels,
@@ -92,6 +92,7 @@ export function ProjectsPage({
   workspaceId,
   path,
   token,
+  today = calendarDate(new Date(), 'Africa/Casablanca'),
   readOnly,
 }: {
   pageHeading: PageHeading;
@@ -107,6 +108,7 @@ export function ProjectsPage({
   workspaceId: string;
   path: string;
   token: string | null;
+  today?: string;
   readOnly: boolean;
 }) {
   useLanguage();
@@ -184,7 +186,14 @@ export function ProjectsPage({
       setError('Enter a name.');
       return;
     }
-    const common = { name, targetDate: fields.get('targetDate') || null };
+    const targetDateValue = fields.get('targetDate');
+    const targetDate =
+      typeof targetDateValue === 'string' && targetDateValue ? targetDateValue : null;
+    if (targetDate && targetDate < today && targetDate !== editor.item?.targetDate) {
+      setError('Target date cannot be in the past.');
+      return;
+    }
+    const common = { name, targetDate };
     const isProject = editor.kind === 'project';
     if (!isProject && !project) return;
     const route = isProject ? path : path + '/' + project?.id + '/milestones';
@@ -509,7 +518,11 @@ export function ProjectsPage({
               <Input
                 name="targetDate"
                 type="date"
-                min="1000-01-01"
+                min={
+                  editor.item?.targetDate && editor.item.targetDate < today
+                    ? editor.item.targetDate
+                    : today
+                }
                 max="9999-12-31"
                 defaultValue={editor.item?.targetDate ?? ''}
               />

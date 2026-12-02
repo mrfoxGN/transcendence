@@ -1,4 +1,9 @@
-import { assertWorkspaceWritable, defaultWorkspaceTimeZone } from '../../workspaces/workspace-policy';
+import {
+  assertDateNotBeforeToday,
+  assertWorkspaceWritable,
+  defaultWorkspaceTimeZone,
+  workspaceCalendarDate,
+} from '../../workspaces/workspace-policy';
 import {
   BadRequestException,
   ConflictException,
@@ -69,7 +74,7 @@ export class TasksService {
 
     const now = new Date();
 
-    const dueAt = taskDeadline(
+    const dueAt = this.resolveDueAt(
       dto.dueDate,
       dto.dueAt,
       workspace.reportingTimeZone ?? defaultWorkspaceTimeZone,
@@ -286,10 +291,11 @@ export class TasksService {
     }
 
     if (dto.dueDate !== undefined || dto.dueAt !== undefined) {
-      changes.dueAt = taskDeadline(
+      changes.dueAt = this.resolveDueAt(
         dto.dueDate,
         dto.dueAt,
         workspace.reportingTimeZone ?? defaultWorkspaceTimeZone,
+        task.dueAt,
       );
     }
 
@@ -352,6 +358,13 @@ export class TasksService {
       userId,
     ));
 
+    if (existingTask.isBlocked)
+    {
+      throw new BadRequestException(
+          `Task is blocked`,
+        );
+    }
+
     const settings =
       dto.toStatus === TaskStatus.IN_PROGRESS ||
       dto.toStatus === TaskStatus.REVIEW
@@ -384,6 +397,27 @@ export class TasksService {
         throw new BadRequestException(
           `Cannot move task from ${task.status} to ${dto.toStatus}`,
         );
+      }
+      if (
+        dto.toStatus === TaskStatus.REVIEW ||
+        dto.toStatus === TaskStatus.DONE
+      ) {
+        const dependencies = await manager.getRepository(TaskDependency).find({
+          where: { taskId },
+        });
+      
+        const hasUnfinishedDependency = dependencies.some(
+          (dependency) =>
+            workspaceTasks.find(
+              (item) => item.id === dependency.dependsOnTaskId,
+            )?.status !== TaskStatus.DONE,
+        );
+      
+        if (hasUnfinishedDependency) {
+          throw new BadRequestException(
+            'All task dependencies must be completed first',
+          );
+        }
       }
 
       if (
@@ -424,6 +458,35 @@ export class TasksService {
       }
 
       await tasksRepository.save(task);
+      if (
+        previousStatus === TaskStatus.DONE &&
+        dto.toStatus === TaskStatus.REVIEW
+      ) {
+        const dependencies = await manager.getRepository(TaskDependency).find({
+          where: { dependsOnTaskId: taskId },
+        });
+      
+        const dependentTaskIds = new Set(
+          dependencies.map((dependency) => dependency.taskId),
+        );
+      
+        const affectedTasks = workspaceTasks.filter(
+          (item) =>
+            dependentTaskIds.has(item.id) &&
+            (item.status === TaskStatus.REVIEW ||
+              item.status === TaskStatus.DONE),
+        );
+      
+        for (const affectedTask of affectedTasks) {
+          affectedTask.status = TaskStatus.READY;
+          affectedTask.completedAt = null;
+          affectedTask.updatedAt = now;
+        }
+      
+        if (affectedTasks.length > 0) {
+          await tasksRepository.save(affectedTasks);
+        }
+      }
 
       const history = manager.getRepository(TaskStatusHistory).create({
         id: randomUUID(),
@@ -632,6 +695,12 @@ export class TasksService {
       if (!prerequisite) {
         throw new NotFoundException(
           'Dependency task not found in this workspace',
+        );
+      }
+
+      if (prerequisite.status === TaskStatus.CANCELLED) {
+        throw new BadRequestException(
+          'Cannot depend on a cancelled task',
         );
       }
 
@@ -1199,6 +1268,31 @@ export class TasksService {
     }
   }
   
+  private resolveDueAt(
+    dueDate: string | null | undefined,
+    dueAt: string | null | undefined,
+    timeZone: string,
+    existingDueAt: Date | null = null,
+  ): Date | null {
+    const resolved = taskDeadline(dueDate, dueAt, timeZone);
+    if (!resolved) {
+      return null;
+    }
+    if (Number.isNaN(resolved.getTime())) {
+      throw new BadRequestException('Due date is invalid.');
+    }
+    const existingDate = existingDueAt
+      ? workspaceCalendarDate(existingDueAt, timeZone)
+      : null;
+    assertDateNotBeforeToday(
+      workspaceCalendarDate(resolved, timeZone),
+      'Due date',
+      timeZone,
+      existingDate,
+    );
+    return resolved;
+  }
+
   private assertTaskMutable(task: Task): void {
     if (task.status === TaskStatus.CANCELLED) {
       throw new ConflictException('Cancelled tasks cannot be modified');

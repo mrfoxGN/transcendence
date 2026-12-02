@@ -1,5 +1,5 @@
 import { useFeedbackToast } from '../../shared/notifications/ToastProvider';
-import { formatTaskDue } from './workspace-calendar';
+import { calendarDate, formatTaskDue } from './workspace-calendar';
 import { i18nError, i18nLabel, i18nText } from '../../shared/i18n/ui';
 import { Button, Input, Textarea } from '../../shared/ui';
 import { getLocale } from '../../shared/i18n/locale';
@@ -42,6 +42,7 @@ export function TaskDetails({
   openFile,
   onBack,
   projectSection,
+  today = calendarDate(new Date(), 'Africa/Casablanca'),
   readOnly = false,
 }: {
   task: Task;
@@ -56,6 +57,7 @@ export function TaskDetails({
   openFile: (file: WorkspaceFile) => void;
   onBack?: () => void;
   projectSection?: ReactNode;
+  today?: string;
   readOnly?: boolean;
 }) {
   useLanguage();
@@ -438,12 +440,13 @@ export function TaskDetails({
               <Input
                 type="date"
                 name="dueDate"
-                min="1000-01-01"
+                min={today}
                 max="9999-12-31"
                 defaultValue={task.dueDate ?? ''}
                 onChange={(event) => {
                   const field = event.currentTarget;
                   if (field.validity.valid) save('dueDate', field.value || null);
+                  else field.reportValidity();
                 }}
               />
             </label>
@@ -545,17 +548,30 @@ export function TaskDetails({
               </button>
             </>
           ) : (
-            <label className="wu-field-label">
-              {i18nText('Reason')}{' '}
-              <Input
-                name="reason"
-                placeholder={i18nText('e.g. Waiting for API access')}
-                onBlur={(event) =>
-                  saveTextOnBlur(event, '', (reason) => void mutate('/block', 'POST', { reason }))
+            <form
+              className="wu-comment-form"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const reason = String(new FormData(form).get('reason')).trim();
+                if (!reason || pending.current) return;
+                if (await mutate('/block', 'POST', { reason })) {
+                  form.reset();
                 }
-                onKeyDown={finishInputEdit}
-              />
-            </label>
+              }}
+            >
+              <label className="wu-field-label">
+                {i18nText('Reason')}{' '}
+                <Input
+                  name="reason"
+                  placeholder={i18nText('e.g. Waiting for API access')}
+                  required
+                />
+              </label>
+              <button className="wu-button wu-button--secondary" disabled={busy}>
+                {i18nText('Block task')}{' '}
+              </button>
+            </form>
           )}
         </section>
         <section className="wu-drawer-section">

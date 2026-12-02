@@ -901,6 +901,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             workspaceId={workspaceId}
             path={projectsPath}
             token={token}
+            today={today}
             readOnly={archived}
           />
         );
@@ -1355,6 +1356,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
           }
           token={token}
           profileId={profileId}
+          today={today}
           onClose={() => setSelectedTask(null)}
           onChange={() => setBoardAttempt((value) => value + 1)}
           files={(workspaceFiles.items ?? []).filter((file) => file.taskId === selectedTask.id)}
@@ -1426,7 +1428,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                   <Input
                     name="dueDate"
                     type="date"
-                    min="1000-01-01"
+                    min={today}
                     max="9999-12-31"
                     readOnly={taskSaving}
                   />
