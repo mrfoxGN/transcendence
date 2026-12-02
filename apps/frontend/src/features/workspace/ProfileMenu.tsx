@@ -1,4 +1,4 @@
-import { ChevronRight, Contrast, LogOut, UserRound, UsersRound } from 'lucide-react';
+import { ChevronRight, Contrast, LogOut, UserRound } from 'lucide-react';
 import { useHoverDisclosure } from '../../shared/controls/useHoverDisclosure';
 import { useHoverPopover } from '../../shared/controls/useHoverPopover';
 import type { ThemePreference } from '../../shared/design-system/theme';
@@ -14,7 +14,6 @@ type ProfileMenuProps = {
   theme: ThemePreference;
   loggingOut: boolean;
   onSettings: () => void;
-  onSwitchAccount: () => void;
   onLogout: () => Promise<void>;
   onTheme: (theme: ThemePreference) => Promise<boolean>;
 };
@@ -28,7 +27,6 @@ export function ProfileMenu({
   theme,
   loggingOut,
   onSettings,
-  onSwitchAccount,
   onLogout,
   onTheme,
 }: ProfileMenuProps) {
@@ -116,10 +114,6 @@ export function ProfileMenu({
           }}
         />
         <div className="wu-profile-actions wu-profile-footer">
-          <button type="button" onClick={() => onSwitchAccount()}>
-            <UsersRound size={17} aria-hidden="true" />
-            {t('switchAccount')}
-          </button>
           <button type="button" disabled={loggingOut} onClick={() => void onLogout()}>
             <LogOut size={17} aria-hidden="true" />
             {loggingOut ? t('loggingOut') : t('logout')}

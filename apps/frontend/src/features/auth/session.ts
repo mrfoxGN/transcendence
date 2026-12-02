@@ -11,8 +11,3 @@ export function signOut(restoreDestination = false) {
       : '/login',
   );
 }
-
-export function switchAccount(destination = '/workspaces') {
-  sessionStorage.removeItem(sessionKey);
-  location.assign(authRoute('/login', destination));
-}

@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { Select } from '../shared/controls/Select';
 import { useLanguage } from '../shared/i18n/LanguageProvider';
 import { IllustratedEmptyState } from '../shared/illustrations/EmptyIllustration';
-import { sessionKey, signOut, switchAccount } from './auth/session';
+import { sessionKey, signOut } from './auth/session';
 import { cacheConfirmedTheme, readCachedTheme } from './auth/theme-cache';
 import './workspace-app.css';
 import { MessageToast } from './workspace/MessageToast';
@@ -1293,7 +1293,6 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
               theme={theme}
               loggingOut={loggingOut}
               onSettings={() => openSettings('profile')}
-              onSwitchAccount={switchAccount}
               onLogout={logout}
               onTheme={saveTheme}
             />

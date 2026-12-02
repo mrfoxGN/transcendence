@@ -2,7 +2,7 @@ import { useFeedbackToast } from '../shared/notifications/ToastProvider';
 import { i18nText } from '../shared/i18n/ui';
 import { getLocale } from '../shared/i18n/locale';
 import { useLanguage } from '../shared/i18n/LanguageProvider';
-import { SessionExpired, sessionKey, signOut, switchAccount } from './auth/session';
+import { SessionExpired, sessionKey, signOut } from './auth/session';
 import {
   workspacePickerRequest as request,
   type Workspace,
@@ -439,13 +439,6 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
             triggerRef={inboxButton}
             showBadge={data?.profile.notificationBadge}
           />
-          <button
-            className="button button--secondary"
-            type="button"
-            onClick={() => switchAccount()}
-          >
-            {ui('Switch account')}
-          </button>
           <button
             className="button button--secondary"
             type="button"
@@ -957,5 +950,5 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
     </main>
   );
 }
-export { SessionExpired, sessionKey, signOut, switchAccount } from './auth/session';
+export { SessionExpired, sessionKey, signOut } from './auth/session';
 export { listActiveWorkspaces, type Workspace } from './workspace/workspace-picker-api';
