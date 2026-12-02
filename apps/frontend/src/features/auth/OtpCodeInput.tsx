@@ -1,4 +1,3 @@
-import { i18nText } from '../../shared/i18n/ui';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import {
   useEffect,
@@ -136,7 +135,7 @@ export function OtpCodeInput({
         ))}
       </div>
       <span className="otp-separator" aria-hidden="true">
-        {i18nText('&ndash;')}{' '}
+        –
       </span>
       <div className="otp-digit-group">
         {[3, 4, 5].map((i) => (
