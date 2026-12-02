@@ -27,7 +27,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-      start_period: 20s
+      start_period: 120s
 
   migrate:
     image: ${BACKEND_IMAGE:-transcendence-backend:latest}

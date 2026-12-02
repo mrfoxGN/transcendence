@@ -263,6 +263,7 @@ export class TasksService {
     );
 
     assertWorkspaceWritable(workspace);
+    this.assertTaskMutable(task);
 
     const changes: Partial<Task> = {
       updatedAt: new Date(),
@@ -513,6 +514,7 @@ export class TasksService {
     );
 
     assertWorkspaceWritable(workspace);
+    this.assertTaskMutable(existingTask);
 
     await this.validateAssignee(existingTask.workspaceId, dto.userId);
 
@@ -532,6 +534,8 @@ export class TasksService {
       if (!task) {
         throw new NotFoundException('Task not found');
       }
+
+      this.assertTaskMutable(task);
 
       const assignmentsRepository = manager.getRepository(TaskAssignment);
 
@@ -595,6 +599,7 @@ export class TasksService {
       existingTask.workspaceId,
       userId,
     ));
+    this.assertTaskMutable(existingTask);
 
     return this.dataSource.transaction(async (manager) => {
       const workspaceTasks = await manager
@@ -613,6 +618,8 @@ export class TasksService {
       if (!task) {
         throw new NotFoundException('Task not found');
       }
+
+      this.assertTaskMutable(task);
 
       if (taskId === dto.dependsOnTaskId) {
         throw new BadRequestException('A task cannot depend on itself');
@@ -731,6 +738,7 @@ export class TasksService {
     );
 
     assertWorkspaceWritable(workspace);
+    this.assertTaskMutable(task);
     const result = await this.dataSource
       .getRepository(TaskDependency)
       .delete({ id: dependencyId, taskId });
@@ -766,6 +774,7 @@ export class TasksService {
     );
 
     assertWorkspaceWritable(workspace);
+    this.assertTaskMutable(task);
 
     const now = new Date();
 
@@ -813,6 +822,7 @@ export class TasksService {
     );
 
     assertWorkspaceWritable(workspace);
+    this.assertTaskMutable(task);
 
     const result = await this.tasksRepository.update(
       { id: taskId, deletedAt: IsNull(), isBlocked: true },
@@ -897,6 +907,7 @@ export class TasksService {
     );
 
     assertWorkspaceWritable(workspace);
+    this.assertTaskMutable(existingTask);
 
     await this.dataSource.transaction(async (manager) => {
       const task = await manager.getRepository(Task).findOne({
@@ -907,6 +918,8 @@ export class TasksService {
       if (!task) {
         throw new NotFoundException('Task not found');
       }
+
+      this.assertTaskMutable(task);
 
       const result = await manager
         .getRepository(TaskAssignment)
@@ -953,6 +966,7 @@ export class TasksService {
     );
 
     assertWorkspaceWritable(workspace);
+    this.assertTaskMutable(existingTask);
 
     return this.dataSource.transaction(async (manager) => {
       const task = await manager.getRepository(Task).findOne({
@@ -963,6 +977,8 @@ export class TasksService {
       if (!task) {
         throw new NotFoundException('Task not found');
       }
+
+      this.assertTaskMutable(task);
 
       const now = new Date();
 
@@ -1017,6 +1033,7 @@ export class TasksService {
       existingTask.workspaceId,
       userId,
     ));
+    this.assertTaskMutable(existingTask);
 
     return this.dataSource.transaction(async (manager) => {
       const task = await manager.getRepository(Task).findOne({
@@ -1027,6 +1044,8 @@ export class TasksService {
       if (!task) {
         throw new NotFoundException('Task not found');
       }
+
+      this.assertTaskMutable(task);
 
       const commentsRepository = manager.getRepository(TaskComment);
 
@@ -1104,6 +1123,7 @@ export class TasksService {
       existingTask.workspaceId,
       userId,
     ));
+    this.assertTaskMutable(existingTask);
 
     await this.dataSource.transaction(async (manager) => {
       const task = await manager.getRepository(Task).findOne({
@@ -1114,6 +1134,8 @@ export class TasksService {
       if (!task) {
         throw new NotFoundException('Task not found');
       }
+
+      this.assertTaskMutable(task);
 
       const commentsRepository = manager.getRepository(TaskComment);
 
@@ -1177,6 +1199,12 @@ export class TasksService {
     }
   }
   
+  private assertTaskMutable(task: Task): void {
+    if (task.status === TaskStatus.CANCELLED) {
+      throw new ConflictException('Cancelled tasks cannot be modified');
+    }
+  }
+
   private isAllowedTransition(from: TaskStatus, to: TaskStatus): boolean {
     if (from === TaskStatus.BACKLOG) {
       return to === TaskStatus.TODO || to === TaskStatus.CANCELLED;

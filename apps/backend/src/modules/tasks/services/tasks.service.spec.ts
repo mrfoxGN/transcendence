@@ -1147,4 +1147,118 @@ describe('TasksService', () => {
       },
     );
   });
+
+  describe('cancelled tasks', () => {
+    const mutatingOperations: Array<[string, () => Promise<unknown>]> = [
+      [
+        'update',
+        () =>
+          service.update(taskId, userId, {
+            title: 'Updated',
+            dueDate: '2026-12-01',
+          }),
+      ],
+      ['assign', () => service.assign(taskId, userId, { userId: otherUserId })],
+      ['unassign', () => service.unassign(taskId, userId)],
+      [
+        'block',
+        () => service.block(taskId, userId, { reason: 'Waiting for access' }),
+      ],
+      ['unblock', () => service.unblock(taskId, userId)],
+      [
+        'addDependency',
+        () =>
+          service.addDependency(taskId, userId, {
+            dependsOnTaskId: otherTaskId,
+          }),
+      ],
+      [
+        'removeDependency',
+        () => service.removeDependency(taskId, userId, dependencyId),
+      ],
+      [
+        'addComment',
+        () => service.addComment(taskId, userId, { content: 'Hello' }),
+      ],
+      [
+        'updateComment',
+        () =>
+          service.updateComment(taskId, commentId, userId, {
+            content: 'Edited',
+          }),
+      ],
+      ['removeComment', () => service.removeComment(taskId, commentId, userId)],
+    ];
+
+    it.each(mutatingOperations)(
+      '%s rejects modifying a cancelled task',
+      async (_, run) => {
+        const cancelled = makeTask({
+          status: TaskStatus.CANCELLED,
+          isBlocked: true,
+        });
+        tasks.findOne.mockResolvedValue(cancelled);
+        await expect(run()).rejects.toThrow(ConflictException);
+        expect(dataSource.transaction).not.toHaveBeenCalled();
+        expect(tasks.update).not.toHaveBeenCalled();
+        expect(dependencies.delete).not.toHaveBeenCalled();
+      },
+    );
+
+    const lockedMutatingOperations: Array<[string, () => Promise<unknown>]> = [
+      ['assign', () => service.assign(taskId, userId, { userId: otherUserId })],
+      ['unassign', () => service.unassign(taskId, userId)],
+      [
+        'addComment',
+        () => service.addComment(taskId, userId, { content: 'Hello' }),
+      ],
+      [
+        'updateComment',
+        () =>
+          service.updateComment(taskId, commentId, userId, {
+            content: 'Edited',
+          }),
+      ],
+      ['removeComment', () => service.removeComment(taskId, commentId, userId)],
+    ];
+
+    it.each(lockedMutatingOperations)(
+      '%s rejects if the task becomes cancelled before acquiring the lock',
+      async (_, run) => {
+        transactionTasks.findOne.mockResolvedValue(
+          makeTask({ status: TaskStatus.CANCELLED }),
+        );
+        await expect(run()).rejects.toThrow(ConflictException);
+        expect(assignments.save).not.toHaveBeenCalled();
+        expect(assignments.delete).not.toHaveBeenCalled();
+        expect(comments.save).not.toHaveBeenCalled();
+      },
+    );
+
+    it('still allows reading and deleting a cancelled task', async () => {
+      const cancelled = makeTask({
+        status: TaskStatus.CANCELLED,
+        cancelledAt: date,
+      });
+      tasks.findOne.mockResolvedValue(cancelled);
+
+      const found = await service.findById(taskId, userId);
+      expect(found.status).toBe(TaskStatus.CANCELLED);
+
+      await expect(service.getAssignment(taskId, userId)).resolves.toBeNull();
+      await expect(service.listComments(taskId, userId)).resolves.toEqual([]);
+      await expect(service.listDependencies(taskId, userId)).resolves.toEqual(
+        [],
+      );
+
+      await service.remove(taskId, userId);
+      expect(tasks.update).toHaveBeenCalledWith(
+        expect.objectContaining({ id: taskId }),
+        {
+          deletedAt: expect.any(Date) as unknown,
+          updatedAt: expect.any(Date) as unknown,
+        },
+      );
+    });
+  });
 });

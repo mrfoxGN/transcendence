@@ -547,7 +547,8 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     anchorTaskId?: string,
   ) {
     const task = allTasks.find((item) => item.id === id);
-    if (archived || !task || taskSaving || !token) return false;
+    if (archived || !task || statusCodes[task.status] === 'CANCELLED' || taskSaving || !token)
+      return false;
     setTaskSaving(true);
     setColumnError('');
     try {
@@ -1347,7 +1348,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
               retry={projects.retry}
               path={projectsPath}
               token={token}
-              readOnly={archived}
+              readOnly={archived || statusCodes[selectedTask.status] === 'CANCELLED'}
               openProject={(id) => navigate('projects', 'project-' + id)}
             />
           }
