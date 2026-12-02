@@ -113,6 +113,8 @@ export function TaskDetails({
   const latestEdits = useRef<Record<string, TaskEdit>>({});
   const queue = useRef(Promise.resolve());
   const pending = useRef(0);
+  const isCancelled = statusCodes[task.status] === 'CANCELLED';
+  const locked = readOnly || isCancelled;
 
   function mutate(
     suffix: string,
@@ -120,7 +122,9 @@ export function TaskDetails({
     body?: Record<string, unknown>,
     editKey?: string,
   ) {
-    if (!token || readOnly) return Promise.resolve(false);
+    if (!token || readOnly || (isCancelled && !(method === 'DELETE' && suffix === ''))) {
+      return Promise.resolve(false);
+    }
     const edit = { suffix, method, body };
     if (editKey) latestEdits.current[editKey] = edit;
     pending.current += 1;
@@ -160,7 +164,7 @@ export function TaskDetails({
   }
 
   function updateAssignee(userId: string) {
-    if (!token || readOnly) return Promise.resolve(false);
+    if (!token || locked) return Promise.resolve(false);
     setAssigneeDraft(userId);
     const targetUserId = userId || null;
     const currentAssigneeId = task.assigneeId ?? null;
@@ -363,7 +367,7 @@ export function TaskDetails({
         {(busy || (notice && !hasFailedEdits)) && (
           <p role="status">{busy ? i18nText('Saving changes…') : notice}</p>
         )}
-        {editingTask && !readOnly ? (
+        {editingTask && !locked ? (
           <section className="wu-column-form wu-task-editor">
             <div className="wu-panel-heading">
               <h3>{i18nText('Edit task')}</h3>
@@ -448,7 +452,7 @@ export function TaskDetails({
           <section className="wu-drawer-section">
             <div className="wu-panel-heading">
               <h3>{i18nText('Description')}</h3>
-              {!readOnly && (
+              {!locked && (
                 <button
                   className="wu-text-button"
                   type="button"
@@ -465,7 +469,7 @@ export function TaskDetails({
             </p>
           </section>
         )}
-        {!readOnly && !!destinations.length && (
+        {!locked && !!destinations.length && (
           <section className="wu-drawer-section">
             <h3>{i18nText('Move task')}</h3>
             <label className="wu-field-label">
@@ -493,7 +497,7 @@ export function TaskDetails({
         )}
         <section className="wu-drawer-section">
           <h3>{i18nText('Assignee')}</h3>
-          {readOnly ? (
+          {locked ? (
             <p>
               {members.find((member) => member.userId === task.assigneeId)?.username ??
                 (task.assigneeId ? 'Former member' : 'Unassigned')}
@@ -525,7 +529,7 @@ export function TaskDetails({
         </section>
         <section className="wu-drawer-section">
           <h3>{i18nText('Blocker')}</h3>
-          {readOnly ? (
+          {locked ? (
             <p>
               {task.isBlocked ? task.blockedReason || i18nText('Blocked') : i18nText('No blocker')}
             </p>
@@ -581,7 +585,7 @@ export function TaskDetails({
                   ) : (
                     'Unavailable task'
                   )}
-                  {!readOnly && (
+                  {!locked && (
                     <>
                       {' '}
                       <button
@@ -597,7 +601,7 @@ export function TaskDetails({
               );
             })
           )}
-          {!readOnly && (
+          {!locked && (
             <label className="wu-field-label">
               {i18nText('Depends on')}{' '}
               <Select
@@ -660,7 +664,7 @@ export function TaskDetails({
                   {members.find((member) => member.userId === comment.authorId)?.username ??
                     i18nText('Former member')}
                 </strong>
-                {!readOnly && editingComment === comment.id ? (
+                {!locked && editingComment === comment.id ? (
                   <label className="wu-field-label">
                     {i18nText('Edit comment')}{' '}
                     <Textarea
@@ -686,7 +690,7 @@ export function TaskDetails({
                 <time dateTime={comment.createdAt}>
                   {new Date(comment.createdAt).toLocaleString(getLocale())}
                 </time>
-                {!readOnly && profileId === comment.authorId && editingComment !== comment.id && (
+                {!locked && profileId === comment.authorId && editingComment !== comment.id && (
                   <>
                     <button
                       className="wu-text-button"
@@ -709,7 +713,7 @@ export function TaskDetails({
               </div>
             ))
           )}
-          {!readOnly && (
+          {!locked && (
             <form
               className="wu-comment-form"
               onSubmit={async (event) => {

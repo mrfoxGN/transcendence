@@ -259,7 +259,7 @@ function BoardColumn({
             key={task.id}
             task={task}
             columnId={column.id}
-            readOnly={readOnly}
+            readOnly={readOnly || statusCodes[task.status] === 'CANCELLED'}
             onOpen={() => onOpenTask(task)}
             onMove={() => onMoveTask(task)}
           />

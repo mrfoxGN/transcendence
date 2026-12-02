@@ -435,6 +435,10 @@ export class ProjectsService {
         throw new NotFoundException('Task not found.');
       }
 
+      if (task.status === TaskStatus.CANCELLED) {
+        throw new ConflictException('Cancelled tasks cannot be modified.');
+      }
+
       if (dto.projectId === undefined) {
         throw new BadRequestException(
           'Choose a project or explicitly unlink this task.',
