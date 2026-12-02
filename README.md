@@ -8,22 +8,55 @@ DevUP is a shared workspace for software teams. Teams plan work in a backlog and
 
 ## Instructions
 
-1. Install Docker Engine or Docker Desktop with Docker Compose v2.24 or newer. Start Docker and make sure ports 443, 8080, and 3306 are available. Set `HTTPS_PORT`, `FRONTEND_PORT`, or `MYSQL_PORT` in an optional `.env` to use different ports. See [.env.example](.env.example) for the supported settings.
-2. From the repository root, build and start the stack:
+1. Install Docker Engine, Docker Compose v2.24 or newer, and Make.
+2. From the repository root, create your private configuration if it does not exist:
 
 ```sh
-docker compose up --build
+cp -n devops/.env.example .env
 ```
 
-3. Open [DevUP](https://localhost) when the services are ready, or use the HTTPS port you configured. Compose starts MySQL, applies migrations, starts the API, and serves the frontend. Nginx redirects HTTP on port 8080 and serves the UI, API, and chat on the same HTTPS origin.
-4. Create an account, choose an avatar, then create a workspace or join one by invitation. Use a second account to try invitations, assignments, and chat.
-5. Stop the stack with `docker compose down`. Compose keeps the database and local TLS certificate in named volumes.
+Set the database, JWT, Grafana and email settings in `.env`. Never commit secrets.
+Deployment is restricted to localhost with fixed ports 80, 443 and 8443.
+Nginx binds only to `127.0.0.1`.
+MySQL and Backend have no published host ports.
 
-On first launch, the frontend generates a self-signed localhost certificate and keeps it in the `frontend_tls` volume. For warning-free local use, export only the public certificate with `docker compose cp frontend:/etc/nginx/tls/cert.pem ./devup-local-cert.pem` and trust it in the test browser or OS. Keep the private key in the volume.
+3. Build and start the application:
 
-Set `HTTPS_PORT` in `.env` if port 443 is occupied, and `FRONTEND_PORT` to change the HTTP redirect port. For a custom hostname, set `PUBLIC_ORIGIN` to the full HTTPS origin and use a Compose override to mount a trusted certificate chain and private key as `/etc/nginx/tls/cert.pem` and `/etc/nginx/tls/key.pem`. Compose derives account email links and the GitHub redirect URLs from that origin. Register the HTTPS callback at `/api/github/callback` in your GitHub OAuth app. Configure your own secrets before deploying outside local development.
+```sh
+make build
+make up
+make status
+```
 
-Set `AUTH_EMAIL_FROM` and `RESEND_API_KEY` to enable account and invitation emails. Set `GITHUB_OAUTH_CLIENT_ID` and `GITHUB_OAUTH_CLIENT_SECRET` to enable the optional GitHub integration.
+Open [DevUP](https://localhost) and accept or explicitly trust the local self-signed
+certificate. Create an account and workspace to start using the application.
+Grafana is available at `/grafana/`, and the status page at `https://localhost:8443/`.
+Ports are fixed; `.env` does not override them.
+
+4. Stop with `make down`. Named volumes and the root `backups/` directory are preserved.
+
+Run Make commands from the repository root. `make restart` restarts the stack
+without rebuilding. **`make fclean` deletes project volumes and service images;
+`make re` performs this cleanup and then builds and starts again. Both erase
+database and uploaded-file data stored in volumes.** Local `.env`, certificates
+and `backups/` are preserved.
+
+All deployment configuration is organized under [devops/](devops/README.md), including
+Dockerfiles, Compose, Nginx, monitoring, scripts and deployment documentation.
+The root Makefile forwards commands to `devops/Makefile`.
+`.env` and local backups stay at the repository root.
+Application build contexts retain their `.dockerignore` files under `apps/`.
+
+Nginx serves the built Frontend and proxies Backend and Socket.IO on the same HTTPS
+origin. TLS files are stored under ignored `devops/nginx/certs/`; keep the private key
+secret. Backend's runtime image is shared with the one-shot migration service.
+
+Automatic backups and restores use the native `databack/mysql-backup` image
+and cover **MySQL and uploaded files** using a short file-copy hook.
+Backups run at startup and every 24 hours, with seven-day retention for new
+dated backup folders containing `mysql.tgz` and a plain `files/` copy. See the
+[backup guide](devops/docs/BACKUP_AND_RESTORE.md) and
+[local deployment guide](devops/docs/LOCAL.md).
 
 ## Resources
 

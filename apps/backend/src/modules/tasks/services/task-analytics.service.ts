@@ -12,7 +12,9 @@ export class TaskAnalyticsService {
 
   async report(workspaceId: string, userId: string, days: number, day?: string, asOf?: string) {
     const workspace = await this.workspaces.findOneForUser(workspaceId, userId);
+
     const now = asOf ? new Date(asOf) : new Date();
+    
     if (!Number.isFinite(now.getTime()) || now.getTime() > Date.now()) throw new BadRequestException('Invalid report timestamp.');
     const window = analyticsWindow(now, days, workspace.reportingTimeZone ?? defaultWorkspaceTimeZone);
     const flowDay = day ?? window.today;

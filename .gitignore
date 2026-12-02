@@ -1,22 +1,25 @@
-# ============================================================
 # Environment / secrets
-# ============================================================
 .env
 .env.*
 !.env.example
+.env.github-oauth
 
-# ============================================================
-# Node / NestJS
-# ============================================================
+# TLS certificates
+/devops/nginx/certs/
+/devup-local-cert.pem
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Node / NestJS / React
 node_modules/
 dist/
 build/
 coverage/
 .nyc_output/
 
-# ============================================================
 # Logs
-# ============================================================
 *.log
 logs/
 npm-debug.log*
@@ -24,50 +27,40 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# ============================================================
+# Backups
+/backups/
+mysql_*.sql
+backup_*.sql
+*.sql.gz
+*.dump
+
 # Runtime / uploaded files
-# ============================================================
 data/
 uploads/
 tmp/
 temp/
+/apps/backend/storage/
+/storage/
+/devops/monitoring/status/data/
 
-# ============================================================
-# OS files
-# ============================================================
-.DS_Store
-Thumbs.db
-*Zone.Identifier*
+# Docker local overrides and temporary copies
+docker-compose.override.yml
+compose.override.yaml
+*.backup
+*.bak
+*.old
 
-# ============================================================
-# Editors / IDE
-# ============================================================
+# Editors / OS
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
+.DS_Store
+Thumbs.db
+*Zone.Identifier*
 
-# ============================================================
-# Test / cache files
-# ============================================================
+# Cache / TypeScript
 .cache/
 .eslintcache
-
-# ============================================================
-# Docker local overrides
-# ============================================================
-docker-compose.override.yml
-
-# ============================================================
-# TypeScript
-# ============================================================
 *.tsbuildinfo
-
-# Backend file storage
-/apps/backend/storage/
-
-.env.github-oauth
-
-compose.override.yaml
-/devup-local-cert.pem
