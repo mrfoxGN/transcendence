@@ -2134,6 +2134,114 @@ try {
     );
     process.exit(0);
   }
+  if (process.env.ACTIVITY_POSITION_ONLY === '1') {
+    let onlyPosition = false;
+    await page.route('**/api/workspaces/*/activities**', async (route) => {
+      const base = {
+        actorUserId: uid,
+        actorName: 'Alex Morgan',
+        resourceType: 'task',
+        resourceId: 't1',
+        createdAt: new Date().toISOString(),
+        resourceState: 'available',
+      };
+      const position = {
+        ...base,
+        id: 'position',
+        actionType: 'TASK_UPDATED',
+        metadata: { title: 'Position-only entry', changes: { position: 2 } },
+      };
+      const items = onlyPosition
+        ? [position]
+        : [
+            {
+              ...base,
+              id: 'move',
+              actionType: 'TASK_STATUS_CHANGED',
+              metadata: { title: 'Moved task entry', fromStatus: 'TODO', toStatus: 'READY' },
+            },
+            position,
+            {
+              ...base,
+              id: 'edit',
+              actionType: 'TASK_UPDATED',
+              metadata: { title: 'Task title edit', changes: { title: 'Changed title' } },
+            },
+            {
+              ...base,
+              id: 'mixed',
+              actionType: 'TASK_UPDATED',
+              metadata: {
+                title: 'Mixed position and content edit',
+                changes: { position: 3, description: 'Updated description' },
+              },
+            },
+            {
+              ...base,
+              id: 'workspace',
+              resourceType: 'workspace',
+              resourceId: wid,
+              actionType: 'WORKSPACE_UPDATED',
+              metadata: { title: 'Actual workspace settings change' },
+            },
+          ];
+      const response = new URL(route.request().url()).searchParams.has('limit')
+        ? items
+        : { items, hasNext: false };
+      await route.fulfill({ contentType: 'application/json', body: JSON.stringify(response) });
+    });
+    for (const theme of ['light', 'dark']) {
+      profile.theme = theme;
+      await page.goto(root + 'activity');
+      await page.locator('.wu-event-row').first().waitFor();
+      assert.equal(await page.locator('.wu-event-row').count(), 4);
+      assert.equal(await page.getByText('Position-only entry', { exact: true }).count(), 0);
+      assert.equal(
+        await page
+          .locator('.wu-event-copy > p')
+          .filter({ hasText: /moved a task/i })
+          .count(),
+        1,
+      );
+      assert.equal(
+        await page
+          .locator('.wu-event-copy > p')
+          .filter({ hasText: /updated a task/i })
+          .count(),
+        2,
+      );
+      assert.equal(
+        await page
+          .locator('.wu-event-copy > p')
+          .filter({ hasText: /updated the workspace/i })
+          .count(),
+        1,
+        'Real workspace changes remain',
+      );
+      await page.goto(root + 'home');
+      await page
+        .locator('.wu-home-activity')
+        .getByText('Moved task entry', { exact: true })
+        .waitFor();
+      assert.equal(
+        await page
+          .locator('.wu-home-activity')
+          .getByText('Position-only entry', { exact: true })
+          .count(),
+        0,
+      );
+    }
+    onlyPosition = true;
+    await page.goto(root + 'activity');
+    await page.getByText('No activity in this view', { exact: true }).waitFor();
+    assert.equal(await page.locator('.wu-event-row').count(), 0);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Activity position filter passed: movement shown once, task edits and genuine workspace updates preserved, both feeds/themes, and filtered empty state.',
+    );
+    process.exit(0);
+  }
   if (process.env.ACTIVITY_ONLY === '1') {
     for (const theme of ['light', 'dark'])
       for (const width of [1440, 390]) {
