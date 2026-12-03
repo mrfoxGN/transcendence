@@ -154,27 +154,51 @@ describe('UsersService authentication and verification', () => {
     ).rejects.toThrow(ConflictException);
   });
 
-  it.each(['missing', 'disabled', 'verified', 'cooldown'])(
+  it.each(['missing', 'disabled'])(
     'does not issue a verification code for %s',
     async (reason) => {
       if (reason === 'missing') repository.findOneBy.mockResolvedValue(null);
       if (reason === 'disabled') user.status = UserStatus.DISABLED;
-      if (reason === 'verified') user.verifiedEmail = email;
-      if (reason === 'cooldown')
-        user.emailVerifyExpiresAt = new Date(Date.now() + 590_000);
       await expect(service.createEmailVerificationCode(id)).resolves.toBeNull();
       expect(repository.update).not.toHaveBeenCalled();
     },
   );
 
+  it('reports an already-verified address without creating a code', async () => {
+    user.verifiedEmail = email;
+    await expect(service.createEmailVerificationCode(id)).resolves.toEqual({
+      alreadyVerified: true,
+    });
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it('reports the remaining cooldown without creating a code', async () => {
+    jest.useFakeTimers();
+    try {
+      user.emailVerifyExpiresAt = new Date(Date.now() + 585_000);
+      await expect(
+        service.createEmailVerificationCode(id),
+      ).rejects.toMatchObject({
+        status: 429,
+        response: { code: 'VERIFICATION_COOLDOWN', retryAfterSeconds: 45 },
+      });
+      expect(repository.update).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('issues a six-digit code and stores only its hash', async () => {
     const result = await service.createEmailVerificationCode(id);
     expect(result).toEqual({ email, code: expect.stringMatching(/^\d{6}$/) });
+    if (!result || !('code' in result)) {
+      throw new Error('Expected a verification code');
+    }
     const changes = repository.update.mock.calls[0][1] as Partial<User>;
-    expect(
-      await argon2.verify(changes.emailVerifyCodeHash!, result!.code),
-    ).toBe(true);
-    expect(changes.emailVerifyCodeHash).not.toBe(result!.code);
+    expect(await argon2.verify(changes.emailVerifyCodeHash!, result.code)).toBe(
+      true,
+    );
+    expect(changes.emailVerifyCodeHash).not.toBe(result.code);
     expect(changes.emailVerifyExpiresAt!.getTime()).toBeGreaterThan(
       Date.now() + 590_000,
     );

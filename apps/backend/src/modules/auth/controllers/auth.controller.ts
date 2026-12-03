@@ -90,12 +90,10 @@ export class AuthController {
   }
 
   @Post('email-verification/request')
-  @HttpCode(204)
+  @HttpCode(200)
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  requestEmailVerification(
-    @Req() request: AuthenticatedRequest,
-  ): Promise<void> {
+  requestEmailVerification(@Req() request: AuthenticatedRequest) {
     return this.authService.requestEmailVerification(request.user.id);
   }
 

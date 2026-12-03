@@ -1,7 +1,4 @@
-import {
-  ServiceUnavailableException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { UserStatus } from '../../../database/enums/database.enums';
@@ -119,12 +116,16 @@ describe('AuthService', () => {
     expect(workspace.disconnectUser).not.toHaveBeenCalled();
   });
 
-  it('skips email delivery when no verification code is issued', async () => {
-    users.createEmailVerificationCode.mockResolvedValue(null);
+  it('skips email delivery when the email is already verified', async () => {
+    users.createEmailVerificationCode.mockResolvedValue({
+      alreadyVerified: true,
+    });
     const fetchMock = jest
       .spyOn(globalThis, 'fetch')
       .mockRejectedValue(new Error('Unexpected email'));
-    await service.requestEmailVerification(id);
+    await expect(service.requestEmailVerification(id)).resolves.toEqual({
+      status: 'already_verified',
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -150,7 +151,10 @@ describe('AuthService', () => {
       const fetchMock = jest
         .spyOn(globalThis, 'fetch')
         .mockResolvedValue({ ok: true } as Response);
-      await service.requestEmailVerification(id);
+      await expect(service.requestEmailVerification(id)).resolves.toEqual({
+        status: 'sent',
+        retryAfterSeconds: 60,
+      });
       expect(fetchMock).toHaveBeenCalledWith(
         'https://api.resend.com/emails',
         expect.objectContaining({
@@ -174,9 +178,12 @@ describe('AuthService', () => {
           fetchMock.mockRejectedValue(new Error('Network unavailable'));
         else fetchMock.mockResolvedValue({ ok: false } as Response);
         if (reason === 'configuration') delete process.env.RESEND_API_KEY;
-        await expect(service.requestEmailVerification(id)).rejects.toThrow(
-          ServiceUnavailableException,
-        );
+        await expect(
+          service.requestEmailVerification(id),
+        ).rejects.toMatchObject({
+          status: 503,
+          response: { code: 'EMAIL_SEND_FAILED' },
+        });
         if (reason === 'configuration')
           expect(fetchMock).not.toHaveBeenCalled();
       },

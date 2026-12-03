@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -213,19 +214,37 @@ export class AuthService {
     this.workspaceChatGateway.disconnectUser(userId);
   }
 
-  async requestEmailVerification(userId: string): Promise<void> {
+  async requestEmailVerification(
+    userId: string,
+  ): Promise<
+    | { status: 'sent'; retryAfterSeconds: number }
+    | { status: 'already_verified' }
+  > {
     const verification =
       await this.usersService.createEmailVerificationCode(userId);
 
     if (verification === null) {
-      return;
+      throw new ConflictException('Could not issue a verification code');
     }
 
-    await this.sendCodeEmail(
-      verification.email,
-      verification.code,
-      'Verify your email',
-    );
+    if ('alreadyVerified' in verification) {
+      return { status: 'already_verified' };
+    }
+
+    try {
+      await this.sendCodeEmail(
+        verification.email,
+        verification.code,
+        'Verify your email',
+      );
+    } catch (error) {
+      if (error instanceof ServiceUnavailableException) {
+        throw new ServiceUnavailableException({ code: 'EMAIL_SEND_FAILED' });
+      }
+      throw error;
+    }
+
+    return { status: 'sent', retryAfterSeconds: 60 };
   }
 
   async requestPasswordReset(email: string): Promise<void> {
