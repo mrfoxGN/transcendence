@@ -1,6 +1,7 @@
 import { ToastProvider } from './shared/notifications/ToastProvider';
 import { SkipLink } from './shared/ui/SkipLink';
 import '@fontsource-variable/inter';
+import '@fontsource-variable/inter/wght-italic';
 import { StrictMode } from 'react';
 import { LanguageProvider } from './shared/i18n/LanguageProvider';
 import { createRoot } from 'react-dom/client';

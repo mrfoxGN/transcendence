@@ -1,4 +1,5 @@
 import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
+import { useChatPortraits } from '../useChatPortraits';
 import { FriendshipsDrawer } from './FriendshipsDrawer';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, IconButton, Input, Textarea } from '../../../shared/ui';
@@ -154,8 +155,12 @@ export function ChatPage({
   const [detailsCollapsed, setDetailsCollapsed] = useState(true);
   const messageList = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
-  const portraitUrl = (id: string | null | undefined) =>
-    roster.find((member) => member.userId === id)?.avatarUrl;
+  const portraitUrl = useChatPortraits(
+    token,
+    workspaceId,
+    roster,
+    chat.conversations.map((conversation) => conversation.otherUserId),
+  );
   const teammateName = (id: string | null) =>
     roster.find((member) => member.userId === id)?.username ??
     chat.conversations.find((item) => item.otherUserId === id)?.otherUsername ??
@@ -833,7 +838,6 @@ export function ChatPage({
                   : i18nText('Load older messages')}
               </button>
             )}
-            {chat.loading && <p role="status">{i18nText('Loading messages…')}</p>}
             {!chat.loading && !chat.error && !thread.messages.length && (
               <div className="wu-chat-empty-conversation">
                 <IllustratedEmptyState
@@ -882,12 +886,11 @@ export function ChatPage({
                       />
                     )}
                     <div className="wu-message-content">
-                      <div className="wu-message-meta">
-                        {!grouped && (
+                      {!grouped && (
+                        <div className="wu-message-meta">
                           <strong>{message.own ? i18nText('You') : message.author}</strong>
-                        )}
-                        <time dateTime={message.sentAt}>{clock.format(date)}</time>
-                      </div>
+                        </div>
+                      )}
                       <div className="wu-message-bubble">
                         {message.reply && (
                           <blockquote className="wu-chat-quote">
@@ -902,6 +905,9 @@ export function ChatPage({
                           </blockquote>
                         )}
                         {message.text && <p>{message.text}</p>}
+                        <time className="wu-message-time" dateTime={message.sentAt}>
+                          {clock.format(date)}
+                        </time>
                       </div>
                       {!readOnly && (
                         <button

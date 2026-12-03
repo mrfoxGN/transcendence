@@ -1,0 +1,108 @@
+import { useRef, useState, type FormEvent } from 'react';
+import { useLanguage } from '../shared/i18n/LanguageProvider';
+import { Dialog } from '../shared/ui/Dialog';
+import { AvatarPicker, type AvatarSelection } from './AvatarPicker';
+import { workspacePickerRequest } from './workspace/workspace-picker-api';
+import { SessionExpired, signOut } from './auth/session';
+import { ProfileIdentityFields } from './ProfileIdentityFields';
+import { useFeedbackToast } from '../shared/notifications/ToastProvider';
+import './workspace-profile-dialog.css';
+
+type Profile = {
+  id: string;
+  username: string;
+  email: string;
+  avatarUrl: string | null;
+  emailVerified?: boolean;
+};
+
+export function WorkspaceProfileDialog({
+  profile,
+  token,
+  onSaved,
+  onClose,
+}: {
+  profile: Profile;
+  token: string;
+  onSaved: (profile: Profile) => void;
+  onClose: () => void;
+}) {
+  const { ui, errorText } = useLanguage();
+  const [avatarOpen, setAvatarOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  useFeedbackToast(notice, 'success');
+  const [username, setUsername] = useState(profile.username);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const pending = useRef(false);
+
+  async function save(changes: { username: string } | AvatarSelection | { avatarUrl: null }) {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const updated = await workspacePickerRequest<Profile>(
+        'users/' + encodeURIComponent(profile.id),
+        token,
+        'PATCH',
+        changes,
+      );
+      onSaved(updated);
+      setAvatarOpen(false);
+      setNotice(ui('Changes saved.'));
+    } catch (error) {
+      if (error instanceof SessionExpired) signOut(true);
+      else
+        setError(
+          error instanceof Error ? error.message : 'Something went wrong. Please try again.',
+        );
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void save({ username: username.trim() });
+  }
+
+  return (
+    <Dialog
+      title={ui('Edit profile')}
+      variant="modal"
+      onClose={onClose}
+      closeDisabled={busy}
+      className="workspace-profile-dialog"
+    >
+      {error && <p role="alert">{errorText(error)}</p>}
+      {avatarOpen ? (
+        <AvatarPicker
+          saving={busy}
+          error=""
+          saveLabel="Save avatar"
+          skipLabel="Cancel"
+          onSkip={() => setAvatarOpen(false)}
+          onSave={(avatar) => void save(avatar)}
+        />
+      ) : (
+        <ProfileIdentityFields
+          profile={profile}
+          busy={busy}
+          usernameInput={username}
+          onUsernameChange={setUsername}
+          onSubmit={submit}
+          onChangeAvatar={() => {
+            setError('');
+            setAvatarOpen(true);
+          }}
+          onRemoveAvatar={() => {
+            void save({ avatarUrl: null });
+          }}
+        />
+      )}
+    </Dialog>
+  );
+}

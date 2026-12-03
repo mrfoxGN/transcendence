@@ -6,6 +6,8 @@ React + TypeScript + Vite. Changes in this directory implement the DevUP interfa
 - [Design foundations and reusable components](docs/DESIGN_SYSTEM.md)
 - [Migration notes](UI_MIGRATION.md)
 - [Current API limitations](API_LIMITATIONS.md)
+- [Multilingual backend handoff](docs/BACKEND_I18N_HANDOFF.md)
+- [Persistent user preferences backend handoff](docs/BACKEND_PERSISTENT_PREFERENCES.md)
 
 There is no component showcase route. The reusable system is used directly by production pages.
 

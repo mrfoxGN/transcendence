@@ -436,7 +436,12 @@ const apiFixture = async (route) => {
     if (path.includes('/messages')) return json([]);
   }
   if (path === 'auth/profile') return json(profile);
-  if (path === 'workspaces') return json([workspace]);
+  if (path === 'workspaces')
+    return json(
+      process.env.CHAT_AVATARS
+        ? [workspace, { ...workspace, id: 'avatar-workspace' }]
+        : [workspace],
+    );
   if (path === `workspaces/${wid}`) {
     if (method === 'PATCH') Object.assign(workspace, body);
     return json(workspace);
@@ -493,7 +498,15 @@ const apiFixture = async (route) => {
       reportingTimeZone: 'Africa/Casablanca',
       assigneesByTaskId: Object.fromEntries(tasks.map((t) => [t.id, uid])),
     });
-  if (path.endsWith('/members')) return json(members);
+  if (path.endsWith('/members')) {
+    if (process.env.CHAT_AVATARS)
+      return json(
+        path.includes('avatar-workspace')
+          ? members.map((member) => ({ ...member, avatarUrl: '/devup.svg' }))
+          : members.filter((member) => member.userId !== 'u2'),
+      );
+    return json(members);
+  }
   if (path.endsWith('/kanban-settings')) {
     if (method === 'PATCH') Object.assign(kanban, body);
     return json(kanban);
@@ -1698,6 +1711,212 @@ try {
     );
     process.exit(0);
   }
+  if (process.env.TASK_PREVIEW_ONLY === '1') {
+    let commentItems = [
+      { id: 'comment-1', authorId: uid, content: 'First update', createdAt: stamp },
+    ];
+    const mutations = [];
+    await page.route('**/api/tasks/*/comments**', async (route) => {
+      const request = route.request();
+      const method = request.method();
+      const id = new URL(request.url()).pathname.split('/comments/')[1];
+      const body = request.postDataJSON();
+      if (method !== 'GET') mutations.push({ method, body });
+      if (method === 'POST')
+        commentItems.push({
+          id: 'comment-2',
+          authorId: uid,
+          content: body.content,
+          createdAt: stamp,
+        });
+      if (method === 'PATCH')
+        commentItems = commentItems.map((item) =>
+          item.id === id ? { ...item, content: body.content } : item,
+        );
+      if (method === 'DELETE') commentItems = commentItems.filter((item) => item.id !== id);
+      await route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify(method === 'GET' ? commentItems : {}),
+      });
+    });
+    for (const theme of ['light', 'dark']) {
+      profile.theme = theme;
+      await page.setViewportSize({ width: theme === 'dark' ? 390 : 1440, height: 900 });
+      await page.goto(root + 'board');
+      await page.locator('.wu-task-card').first().click();
+      const inspector = page.locator('.wu-task-inspector');
+      await inspector.waitFor();
+      const column = inspector.getByRole('combobox', { name: 'Destination column', exact: true });
+      assert.ok(
+        !(await column.innerText()).includes('Choose a column'),
+        'Shows the current column',
+      );
+      await column.click();
+      const nextOption = page
+        .locator('.wu-select-popup:popover-open [role=option]:not([aria-disabled=true])')
+        .first();
+      const nextLabel = await nextOption.innerText();
+      await nextOption.click();
+      assert.equal(
+        await column.innerText(),
+        nextLabel.trim(),
+        'Keeps the chosen destination visible',
+      );
+      assert.ok(
+        writes.some((write) => write.path.endsWith('/transition') && write.body.toStatus),
+        'Uses the existing status transition API',
+      );
+      const comments = inspector.locator('.wu-task-comments');
+      const composer = comments.getByRole('textbox', { name: 'Add a comment', exact: true });
+      await comments.getByText('First update', { exact: true }).waitFor();
+      await composer.fill('A new update');
+      await comments.getByRole('button', { name: 'Post comment', exact: true }).click();
+      await comments.getByText('A new update', { exact: true }).waitFor();
+      await page.waitForFunction(
+        () => document.querySelector('.wu-comment-form textarea')?.value === '',
+      );
+      assert.equal(await composer.inputValue(), '');
+      const first = comments.locator('.wu-task-comment').first();
+      await first.getByRole('button', { name: 'Edit comment', exact: true }).click();
+      await first.getByRole('textbox', { name: 'Edit comment', exact: true }).fill('Edited update');
+      await first.getByRole('button', { name: 'Save comment', exact: true }).click();
+      await first.getByText('Edited update', { exact: true }).waitFor();
+      await first.getByRole('button', { name: 'Edit comment', exact: true }).click();
+      await first
+        .getByRole('textbox', { name: 'Edit comment', exact: true })
+        .fill('Cancelled update');
+      await first.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await first.getByText('Edited update', { exact: true }).waitFor();
+      const deletion = inspector.getByRole('button', { name: 'Delete task', exact: true });
+      assert.ok((await deletion.getAttribute('class')).includes('wu-button--danger'));
+      const dangerColor = await deletion.evaluate((node) => getComputedStyle(node).color);
+      const channels = dangerColor.match(/[\d.]+/g)?.map(Number) ?? [];
+      assert.ok(
+        channels[0] > channels[1] + 20,
+        'Delete action uses the danger color: ' + dangerColor,
+      );
+      await deletion.click();
+      assert.ok(
+        (
+          await inspector
+            .getByRole('button', { name: 'Confirm task deletion', exact: true })
+            .getAttribute('class')
+        ).includes('wu-button--danger'),
+      );
+      await inspector
+        .getByRole('region', { name: 'Confirm deletion', exact: true })
+        .getByRole('button', { name: 'Cancel', exact: true })
+        .click();
+      assert.equal(
+        await inspector.evaluate((node) => node.scrollWidth > node.clientWidth + 1),
+        false,
+        'No mobile overflow',
+      );
+      await page.screenshot({ path: '/tmp/task-preview-' + theme + '.png' });
+      commentItems = [
+        { id: 'comment-1', authorId: uid, content: 'First update', createdAt: stamp },
+      ];
+    }
+    assert.ok(
+      mutations.some((item) => item.method === 'PATCH' && item.body.content === 'Edited update'),
+    );
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Task preview passed: current/selected column, transition DTO, post/edit/cancel comments, destructive variants, mobile and both themes.',
+    );
+    process.exit(0);
+  }
+  if (process.env.NOTES_EDITOR_ONLY === '1') {
+    notes[0].content = '*Italic preview*';
+    for (const theme of ['light', 'dark']) {
+      profile.theme = theme;
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(root + 'notes');
+      await page.getByRole('button', { name: 'New note', exact: true }).click();
+      const editor = page.getByRole('textbox', { name: 'Note content', exact: true });
+      await editor.fill('Italic draft');
+      await editor.press('Control+a');
+      await page.getByRole('button', { name: 'Italic', exact: true }).click();
+      await editor.locator('em').waitFor();
+      assert.equal(
+        await editor.locator('em').evaluate((node) => getComputedStyle(node).fontStyle),
+        'italic',
+      );
+      await page.evaluate(() => document.fonts.load('italic 14px "Inter Variable"'));
+      assert.ok(
+        await page.evaluate(() =>
+          Array.from(document.fonts).some(
+            (font) =>
+              font.family.includes('Inter') && font.style === 'italic' && font.status === 'loaded',
+          ),
+        ),
+        'Real italic font is loaded',
+      );
+      await page.getByRole('button', { name: 'Close details', exact: true }).click();
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      assert.equal(
+        writes.filter((write) => write.method === 'POST' && write.path.endsWith('/notes')).length,
+        0,
+        'Closing an unsaved note does not create it',
+      );
+      await page.getByRole('button', { name: 'Edit note: Planning notes', exact: true }).click();
+      await page
+        .getByRole('textbox', { name: 'Note content', exact: true })
+        .fill('Uncommitted edit');
+      await page.getByRole('button', { name: 'Close details', exact: true }).click();
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await page.getByRole('button', { name: 'Planning notes', exact: true }).click();
+      const preview = page.locator('.wu-note-rich-editor--reading');
+      await preview.waitFor();
+      assert.equal(
+        await preview.evaluate((node) => getComputedStyle(node).backgroundColor),
+        'rgba(0, 0, 0, 0)',
+      );
+      assert.equal(
+        await preview
+          .locator('.wu-note-prose')
+          .evaluate((node) => getComputedStyle(node).backgroundColor),
+        'rgba(0, 0, 0, 0)',
+      );
+      await page.mouse.click(20, 200);
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await page.waitForFunction(() => !location.hash);
+      assert.ok(!new URL(page.url()).hash, 'Backdrop dismissal clears the note URL');
+    }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    await page.route('**/api/workspaces/*/notes', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ ...notes[0], id: 'late-note', title: 'Saving note' }),
+      });
+    });
+    await page.getByRole('button', { name: 'New note', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Saving note');
+    const saved = page.waitForResponse(
+      (response) => response.request().method() === 'POST' && response.url().endsWith('/notes'),
+    );
+    await page.getByRole('button', { name: 'Create note', exact: true }).click();
+    await page.getByRole('button', { name: 'Close details', exact: true }).click();
+    await saved;
+    await page.waitForFunction(() => !location.hash);
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    assert.equal(
+      await page.getByRole('dialog').count(),
+      0,
+      'A late create response cannot reopen a closed drawer',
+    );
+    assert.deepEqual(errors, []);
+    console.log(
+      'Notes editor passed: real italics, new/edit dismissal, closing during save without reopening, transparent preview and backdrop dismissal in both themes.',
+    );
+    process.exit(0);
+  }
   if (process.env.DROPDOWNS_ONLY === '1') {
     members.push(
       ...Array.from({ length: 18 }, (_, i) => ({
@@ -1757,6 +1976,52 @@ try {
         );
         assert.equal(await assignee.getAttribute('aria-expanded'), 'false');
         const priority = dialog.getByRole('combobox', { name: 'Priority', exact: true });
+        const nativePriority = dialog.locator('select[name=priority]');
+        assert.equal(
+          await nativePriority.evaluate((element) => getComputedStyle(element).display),
+          'none',
+          'Native backing control cannot show a browser picker',
+        );
+        await priority.evaluate((element) => element.closest('label').click());
+        await page
+          .locator('.wu-select-popup:popover-open')
+          .getByRole('option', { name: 'High', exact: true })
+          .waitFor();
+        assert.equal(
+          await priority.getAttribute('aria-expanded'),
+          'true',
+          'Clicking the associated label opens the custom list',
+        );
+        await page
+          .locator('.wu-select-popup:popover-open')
+          .getByRole('option', { name: 'High', exact: true })
+          .click();
+        await page.evaluate(
+          () =>
+            new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        );
+        assert.equal(await priority.innerText(), 'High');
+        assert.equal(
+          await priority.getAttribute('aria-expanded'),
+          'false',
+          'Mouse selection collapses the dropdown',
+        );
+        assert.equal(
+          await page.locator('.wu-select-popup:popover-open').count(),
+          0,
+          'Selection does not reopen the menu through its label',
+        );
+        await priority.click();
+        await page
+          .locator('.wu-select-popup:popover-open')
+          .getByRole('option', { name: 'High', exact: true })
+          .click();
+        assert.equal(
+          await priority.getAttribute('aria-expanded'),
+          'false',
+          'Selecting the current option also closes the menu',
+        );
+
         await assignee.click();
         await search.press('Tab');
         assert.equal(
@@ -2400,6 +2665,27 @@ try {
     );
     process.exit(0);
   }
+  if (process.env.CHAT_AVATARS === '1') {
+    await page.setViewportSize({ width: 1440, height: 850 });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await page.goto(root + 'chat');
+      const direct = page.locator('.wu-chat-conversations .wu-conversation').nth(1);
+      await direct.locator('img').waitFor();
+      assert.equal(await direct.locator('img').getAttribute('src'), '/devup.svg');
+      await direct.click();
+      await page.locator('.wu-chat-thread-head img').waitFor();
+      assert.equal(
+        await page.locator('.wu-chat-thread-head img').first().getAttribute('src'),
+        '/devup.svg',
+      );
+    }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Chat avatar fallback passed: participant absent from active roster, other accessible workspace, conversation list/header, and reload.',
+    );
+    process.exit(0);
+  }
   if (process.env.CHAT_ONLY === '1') {
     for (const theme of ['light', 'dark'])
       for (const width of [1440, 1100, 390]) {
@@ -2412,6 +2698,16 @@ try {
           'Consecutive messages are grouped',
         );
         assert.equal(await page.locator('.wu-message').count(), 18);
+        assert.equal(
+          await page.locator('.wu-message-bubble > time[datetime]').count(),
+          18,
+          'Every message timestamp is inside its bubble',
+        );
+        assert.equal(
+          await page.locator('.wu-message-meta time').count(),
+          0,
+          'No timestamps remain above the bubbles',
+        );
         assert.match(
           await page
             .locator('.wu-message.is-own .wu-message-bubble')

@@ -1,4 +1,14 @@
 export const uiMessages = {
+  'Save comment': ['Enregistrer le commentaire', 'Guardar comentario'],
+  'No comments yet.': ['Aucun commentaire pour le moment.', 'Todavía no hay comentarios.'],
+  'Edit profile': ['Modifier le profil', 'Editar perfil'],
+  'Previous review': ['Avis précédent', 'Reseña anterior'],
+  'Next review': ['Avis suivant', 'Reseña siguiente'],
+  'Review {current} of {total}': ['Avis {current} sur {total}', 'Reseña {current} de {total}'],
+  'Reviews {first}–{last} of {total}': [
+    'Avis {first}–{last} sur {total}',
+    'Reseñas {first}–{last} de {total}',
+  ],
   'Search tasks and pages': ['Rechercher des tâches et des pages', 'Buscar tareas y páginas'],
   'Open navigation': ['Ouvrir la navigation', 'Abrir navegación'],
   'Close navigation': ['Fermer la navigation', 'Cerrar navegación'],
@@ -760,7 +770,7 @@ export const uiMessages = {
   'Footer navigation': ['Navigation du pied de page', 'Navegación del pie de página'],
   Explore: ['Explorer', 'Explorar'],
   Account: ['Compte', 'Cuenta'],
-  '&copy; DevUP': ['© DevUP', '© DevUP'],
+  '© DevUP': ['© DevUP', '© DevUP'],
   'Back to top': ['Retour en haut', 'Volver arriba'],
   'Frontend developer': ['Développeur frontend', 'Desarrollador frontend'],
   'I can open a task and see the decision behind it before I touch the code.': [

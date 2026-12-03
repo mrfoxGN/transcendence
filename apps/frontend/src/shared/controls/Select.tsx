@@ -272,10 +272,17 @@ export function Select({
         {...props}
         ref={native}
         value={selected}
+        hidden
         tabIndex={-1}
         aria-hidden="true"
         className="wu-select-native"
         onFocus={() => trigger.current?.focus()}
+        onClick={(event) => {
+          // Labels activate their associated native control, even when it is visually hidden.
+          // Keep form semantics while routing activation to the single visible combobox.
+          event.preventDefault();
+          trigger.current?.click();
+        }}
         onChange={(event) => {
           setLocalValue(event.currentTarget.value);
           setInvalid(false);
@@ -373,7 +380,13 @@ export function Select({
                   if (!option.disabled) setActive(index);
                 }}
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => choose(option)}
+                onClick={(event) => {
+                  // An option may live inside the select's surrounding label.
+                  // Cancel label activation so closing cannot reopen the trigger.
+                  event.preventDefault();
+                  event.stopPropagation();
+                  choose(option);
+                }}
               >
                 <span>{option.label}</span>
                 {selected === option.value && <Check size={15} aria-hidden="true" />}

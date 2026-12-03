@@ -5,8 +5,8 @@
   --blue: #3b82f6;
   --orange: #fb923c;
   --pink: #ec4899;
-  --ink: #111827;
-  --muted: #596579;
+  --ink: var(--wu-ink);
+  --muted: var(--wu-muted);
   --card-bg: rgba(255,255,255,.96);
   position: relative;
   width: calc(100% - 48px);

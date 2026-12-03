@@ -1,11 +1,11 @@
-.devup-design .workspace-app .wu-button.wu-button--primary,
+.devup-design :is(.workspace-app,.landing) .wu-button.wu-button--primary,
 .devup-design .workspace-app[data-theme=dark] .wu-button.wu-button--primary,
 .devup-design .workspace-app .wu-chat-layout .wu-chat-composer .wu-chat-square,
 .devup-design .workspace-app[data-theme=dark] .wu-chat-layout .wu-chat-composer .wu-chat-square {
  background:linear-gradient(135deg,var(--wu-primary-start),var(--wu-primary-end)); border-color:var(--wu-primary-edge); color:#fff!important;
  box-shadow:inset 0 1px 0 #ffffff30,inset 0 0 0 1px #ffffff12,0 2px 4px #29164a14;
 }
-.devup-design .workspace-app .wu-button.wu-button--primary:hover:not(:disabled),
+.devup-design :is(.workspace-app,.landing) .wu-button.wu-button--primary:hover:not(:disabled),
 .devup-design .workspace-app .wu-chat-layout .wu-chat-composer .wu-chat-square:hover:not(:disabled),
 .devup-design .workspace-app[data-theme=dark] .wu-chat-layout .wu-chat-composer .wu-chat-square:hover:not(:disabled) { background:linear-gradient(135deg,color-mix(in srgb,var(--wu-primary-start) 92%,#fff),color-mix(in srgb,var(--wu-primary-end) 92%,#fff)); }
 .devup-design .workspace-app .wu-sidebar .wu-nav-item.is-active { background:#ffffffd9; color:#5939ad!important; box-shadow:0 1px 4px #3224500b; }

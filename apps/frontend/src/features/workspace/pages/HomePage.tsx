@@ -176,13 +176,6 @@ export function HomePage({
         <Panel className="wu-home-personal-summary">
           <div className="wu-panel-heading">
             <h2>{i18nText('My work')}</h2>
-            <button
-              className="wu-text-button"
-              type="button"
-              onClick={() => showTasks(homeFilters[0])}
-            >
-              {i18nText('View tasks')}{' '}
-            </button>
           </div>
           <div className="wu-home-personal-value">
             <strong>{assigned.length}</strong>
