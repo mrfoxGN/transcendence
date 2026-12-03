@@ -95,7 +95,8 @@
       transparent 70%
     );
 }
-.devup-design .workspace-app[data-theme='dark'] {
+.devup-design .workspace-app[data-theme='dark'],
+.devup-design .landing[data-theme='dark'] {
   --wu-canvas: #111216;
   --wu-surface: #1d1f25;
   --wu-surface-soft: #282b33;

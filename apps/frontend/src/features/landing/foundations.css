@@ -41,3 +41,12 @@
     background: ButtonFace; border-color: ButtonText; box-shadow: none;
   }
 }
+
+.landing[data-theme='dark'] {
+  --canvas: var(--wu-canvas); --surface: var(--wu-surface);
+  --hero-blue: #173868; --hero-violet: #413065; --hero-pink: #592b50;
+}
+.landing[data-theme='dark'] .landing-hero {
+  border-color: var(--wu-line);
+  background: radial-gradient(ellipse at 50% 72%,var(--hero-violet),transparent 58%),radial-gradient(ellipse at 6% 75%,var(--hero-blue),transparent 43%),radial-gradient(ellipse at 89% 76%,var(--hero-pink),transparent 43%),var(--wu-canvas);
+}

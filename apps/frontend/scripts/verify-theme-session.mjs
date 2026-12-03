@@ -47,28 +47,42 @@ try {
     });
   });
   await page.goto(base + '/login');
+  assert.equal(await page.locator('.entry-experience').getAttribute('data-theme'), 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForFunction(
+    () => document.querySelector('.entry-experience')?.dataset.theme === 'dark',
+  );
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.evaluate((token) => {
-    localStorage.setItem('devup.entry-theme', 'light');
+    localStorage.setItem('devup.device-theme', 'light');
     sessionStorage.setItem('devup.access-token', token);
   }, token);
   await page.goto(base + '/workspaces');
   await page.waitForFunction(
-    () => document.querySelector('.entry-experience')?.getAttribute('data-theme') === 'dark',
+    () => document.querySelector('.entry-experience')?.getAttribute('data-theme') === 'light',
   );
   assert.equal(
-    await page.evaluate(() => localStorage.getItem('devup.entry-theme')),
-    'dark',
-    'Confirmed account theme updates signed-out appearance',
+    await page.evaluate(() => localStorage.getItem('devup.device-theme')),
+    'light',
+    'An account profile must not overwrite the device theme',
   );
   await page.evaluate(() => sessionStorage.removeItem('devup.access-token'));
   await page.goto(base + '/login');
   assert.equal(
     await page.locator('.entry-experience').getAttribute('data-theme'),
-    'dark',
-    'Logout keeps the last confirmed theme',
+    'light',
+    'Logout keeps the device theme',
   );
   await page.evaluate((token) => sessionStorage.setItem('devup.access-token', token), token);
   await page.goto(base + '/workspaces');
+  await page.locator('label:has(input[name=entry-theme][value=dark])').click();
+  await page.waitForFunction(
+    () => document.querySelector('.entry-experience')?.dataset.theme === 'dark',
+  );
+  await page.locator('input[name=entry-theme][value=light]').waitFor({ state: 'attached' });
+  await page.waitForFunction(
+    () => !document.querySelector('input[name=entry-theme][value=light]').disabled,
+  );
   await page.locator('label:has(input[name=entry-theme][value=light])').click();
   await page.waitForFunction(
     () => document.querySelector('.entry-experience')?.getAttribute('data-theme') === 'light',
@@ -91,11 +105,24 @@ try {
   await page.waitForFunction(
     () => document.querySelector('.entry-experience')?.getAttribute('data-theme') === 'dark',
   );
-  assert.equal(await page.evaluate(() => localStorage.getItem('devup.entry-theme')), 'system');
+  assert.equal(await page.evaluate(() => localStorage.getItem('devup.device-theme')), 'system');
+  await page.goto(base + '/');
+  assert.equal(await page.locator('.landing').getAttribute('data-theme'), 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.waitForFunction(() => document.querySelector('.landing')?.dataset.theme === 'light');
+  await page.evaluate((token) => sessionStorage.setItem('devup.access-token', token), token);
+  await page.goto(base + '/workspaces/theme-workspace');
+  await page.waitForFunction(
+    () => document.querySelector('.workspace-app')?.dataset.theme === 'light',
+  );
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForFunction(
+    () => document.querySelector('.workspace-app')?.dataset.theme === 'dark',
+  );
   assert.deepEqual(errors, []);
   await context.close();
   console.log(
-    'Theme session passed: account/device synchronization, logout/login continuity, signed-in persistence, failed-save recovery and system preference.',
+    'Theme session passed: device theme isolation, logout/login continuity, signed-in persistence, failed-save recovery and system preference.',
   );
 } finally {
   await browser.close();

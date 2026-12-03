@@ -1,3 +1,4 @@
+import { useDeviceTheme } from '../auth/theme-cache';
 import HeroFlow from './HeroFlow';
 import { MotionPreference } from './motion-preference';
 import { i18nText } from '../../shared/i18n/ui';
@@ -45,6 +46,7 @@ function moveHeroGlow(event: PointerEvent<HTMLElement>) {
 }
 
 export function LandingPage() {
+  const { resolvedTheme } = useDeviceTheme();
   useLanguage();
   const [systemReduced, setSystemReduced] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -102,7 +104,12 @@ export function LandingPage() {
   }, []);
   return (
     <MotionPreference.Provider value={paused}>
-      <div className="landing" id="top" data-motion={paused ? 'paused' : 'playing'}>
+      <div
+        className="landing"
+        data-theme={resolvedTheme}
+        id="top"
+        data-motion={paused ? 'paused' : 'playing'}
+      >
         <header className="landing-navbar">
           <div className="landing-header section-wrap">
             <Brand />
