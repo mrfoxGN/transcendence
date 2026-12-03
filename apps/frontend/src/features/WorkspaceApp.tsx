@@ -1168,6 +1168,12 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
               workspaceFiles.setItems((current) => [file, ...(current ?? [])]);
               recentActivity.retry();
             }}
+            onRename={(updated) => {
+              workspaceFiles.setItems((current) =>
+                current?.map((file) => (file.id === updated.id ? updated : file)),
+              );
+              recentActivity.retry();
+            }}
             onDelete={(id) => {
               workspaceFiles.setItems((current) => current?.filter((file) => file.id !== id));
               recentActivity.retry();

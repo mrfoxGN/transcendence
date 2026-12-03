@@ -1,4 +1,16 @@
 export const uiMessages = {
+  'Use at most 255 characters, without slashes or control characters.': [
+    'Utilisez au maximum 255 caractères, sans barres obliques ni caractères de contrôle.',
+    'Usa un máximo de 255 caracteres, sin barras ni caracteres de control.',
+  ],
+  'You no longer have permission to rename this file.': [
+    'Vous n’avez plus l’autorisation de renommer ce fichier.',
+    'Ya no tienes permiso para cambiar el nombre de este archivo.',
+  ],
+  'This file is no longer available. Refresh the list and try again.': [
+    'Ce fichier n’est plus disponible. Actualisez la liste et réessayez.',
+    'Este archivo ya no está disponible. Actualiza la lista e inténtalo de nuevo.',
+  ],
   'The file contents do not match its type. Choose the original file.': [
     'Le contenu du fichier ne correspond pas à son type. Choisissez le fichier original.',
     'El contenido del archivo no coincide con su tipo. Selecciona el archivo original.',

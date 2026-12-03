@@ -1,9 +1,10 @@
+import { assertCurrentSession } from '../../auth/session-identity';
 import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, IconButton, Input } from '../../../shared/ui';
 import { getLocale } from '../../../shared/i18n/locale';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
-import { Download, LayoutGrid, Link2, List, Search, Upload } from 'lucide-react';
+import { Download, LayoutGrid, Link2, List, Pencil, Search, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Select } from '../../../shared/controls/Select';
 import { IllustratedEmptyState } from '../../../shared/illustrations/EmptyIllustration';
@@ -11,7 +12,14 @@ import { Panel } from '../components';
 import { FilePreview, FileThumbnail, FileTypeIcon, fileTypeAppearance } from '../FilePreview';
 import type { PageHeading } from '../types';
 import { uploadLimit, uploadWorkspaceFile } from '../upload-workspace-file';
-import { documentPageSize, fileSize, workspaceRequest, type WorkspaceFile } from '../workspace-api';
+import {
+  documentPageSize,
+  fileSize,
+  jsonRequest,
+  workspaceRequest,
+  WorkspaceRequestError,
+  type WorkspaceFile,
+} from '../workspace-api';
 import { useWorkspaceFiles } from '../workspace-files';
 import type { Member } from '../workspace-tasks';
 import { ActionMenu, DocumentPagination, Drawer, LoadingPanel } from '../WorkspaceControls';
@@ -25,6 +33,7 @@ type FilesPageProps = {
   members: Member[];
   onUpload: (file: WorkspaceFile) => void;
   onDelete: (id: string) => void;
+  onRename: (file: WorkspaceFile) => void;
   onOpenTask: (id: string) => void;
   owner: boolean;
   readOnly?: boolean;
@@ -40,6 +49,7 @@ export function FilesPage({
   members,
   onUpload,
   onDelete,
+  onRename,
   onOpenTask,
   owner,
   profileId,
@@ -79,6 +89,7 @@ export function FilesPage({
   const filtered = !!(kind || uploader || search.trim());
   const {
     items: allFiles,
+    setItems: setAllFiles,
     error: loadError,
     errorMessage: loadErrorMessage,
     retry,
@@ -127,6 +138,13 @@ export function FilesPage({
 
   const [removing, setRemoving] = useState<WorkspaceFile>();
   const [deleting, setDeleting] = useState(false);
+  const [renaming, setRenaming] = useState<WorkspaceFile>();
+  const [renameName, setRenameName] = useState('');
+  const [renameError, setRenameError] = useState('');
+  const [renamePending, setRenamePending] = useState(false);
+  const renameRequest = useRef<AbortController | null>(null);
+
+  useFeedbackToast(renameError);
   const file =
     allFiles?.find((item) => item.id === selectedId) ??
     files?.find((item) => item.id === selectedId) ??
@@ -135,7 +153,13 @@ export function FilesPage({
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     .slice(0, 4);
 
-  useEffect(() => () => uploadRequest.current?.abort(), []);
+  useEffect(
+    () => () => {
+      uploadRequest.current?.abort();
+      renameRequest.current?.abort();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!drawerOpen || !selectedId || !token) return;
@@ -188,6 +212,66 @@ export function FilesPage({
     );
   }
 
+  function beginRename(item: WorkspaceFile) {
+    if (readOnly || !(owner || item.uploaderId === profileId)) return;
+
+    setRenameName(item.displayName);
+    setRenameError('');
+    setRenaming(item);
+  }
+
+  async function renameFile() {
+    if (!renaming || !token || readOnly || renameRequest.current) return;
+    if (!(owner || renaming.uploaderId === profileId)) return;
+
+    const displayName = renameName.trim();
+
+    if (!displayName) {
+      setRenameError('Enter a filename.');
+      return;
+    }
+
+    if (displayName.length > 255 || /[\x00-\x1f\x7f/\\]/.test(displayName)) {
+      setRenameError('Use at most 255 characters, without slashes or control characters.');
+      return;
+    }
+
+    if (displayName === renaming.displayName) return;
+
+    const controller = new AbortController();
+    renameRequest.current = controller;
+    setRenamePending(true);
+    setRenameError('');
+
+    try {
+      const response = await workspaceRequest(path + '/' + encodeURIComponent(renaming.id), token, {
+        ...jsonRequest('PATCH', { displayName }),
+        signal: controller.signal,
+      });
+      const updated = (await response.json()) as WorkspaceFile;
+      assertCurrentSession(token);
+      if (controller.signal.aborted) return;
+
+      // Update each visible source so list, recent cards and the inspector agree immediately.
+      setAllFiles((current) => current?.map((item) => (item.id === updated.id ? updated : item)));
+      setLinkedFile((current) => (current?.id === updated.id ? updated : current));
+      onRename(updated);
+      setRenaming(undefined);
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      setRenameError(
+        error instanceof WorkspaceRequestError && error.status === 403
+          ? 'You no longer have permission to rename this file.'
+          : error instanceof WorkspaceRequestError && error.status === 404
+            ? 'This file is no longer available. Refresh the list and try again.'
+            : 'Could not rename the file.',
+      );
+    } finally {
+      renameRequest.current = null;
+      setRenamePending(false);
+    }
+  }
+
   function actions(item: WorkspaceFile) {
     return (
       <div className="wu-file-actions">
@@ -203,6 +287,12 @@ export function FilesPage({
           <ActionMenu
             label={i18nText('Actions for ') + item.displayName}
             actions={[
+              {
+                get label() {
+                  return i18nText('Rename file');
+                },
+                run: () => beginRename(item),
+              },
               {
                 get label() {
                   return i18nText('Delete file');
@@ -343,6 +433,17 @@ export function FilesPage({
             <Download size={15} aria-hidden="true" />
             {i18nText('Download')}{' '}
           </Button>
+          {!readOnly && (owner || item.uploaderId === profileId) && (
+            <Button
+              variant="secondary"
+              className="wu-button--with-icon"
+              type="button"
+              onClick={() => beginRename(item)}
+            >
+              <Pencil size={15} aria-hidden="true" />
+              {i18nText('Rename file')}
+            </Button>
+          )}
           {item.taskId && (
             <Button
               variant="secondary"
@@ -682,7 +783,7 @@ export function FilesPage({
         )}
         <DocumentPagination page={page} count={listedFiles?.length} onPage={setPage} />
       </Panel>
-      {drawerOpen && (
+      {drawerOpen && !renaming && (
         <Drawer title={i18nText('File details')} onClose={() => setDrawerOpen(false)}>
           <div className="wu-file-inspector">
             {fileError ? (
@@ -707,6 +808,66 @@ export function FilesPage({
             )}
             {error && <p>{i18nError(error)}</p>}
           </div>
+        </Drawer>
+      )}
+      {renaming && (
+        <Drawer
+          title={i18nText('Rename file')}
+          confirmation
+          closeDisabled={renamePending}
+          onClose={() => {
+            setRenaming(undefined);
+            setRenameError('');
+          }}
+        >
+          <form
+            className="wu-column-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void renameFile();
+            }}
+          >
+            <label className="wu-field-label">
+              {i18nText('Filename')}
+              <Input
+                autoFocus
+                required
+                maxLength={255}
+                value={renameName}
+                disabled={renamePending}
+                aria-describedby={renameError ? 'file-rename-error' : undefined}
+                onChange={(event) => {
+                  setRenameName(event.currentTarget.value);
+                  setRenameError('');
+                }}
+              />
+            </label>
+            {renameError && (
+              <p id="file-rename-error" role="alert">
+                {i18nError(renameError)}
+              </p>
+            )}
+            <div className="wu-modal-actions">
+              <Button
+                variant="secondary"
+                type="button"
+                disabled={renamePending}
+                onClick={() => {
+                  setRenaming(undefined);
+                  setRenameError('');
+                }}
+              >
+                {i18nText('Cancel')}
+              </Button>
+              <Button
+                variant="primary"
+                type="submit"
+                disabled={renamePending || renameName.trim() === renaming.displayName}
+              >
+                {renamePending ? i18nText('Renaming…') : i18nText('Rename')}
+              </Button>
+            </div>
+          </form>
         </Drawer>
       )}
       {removing && (

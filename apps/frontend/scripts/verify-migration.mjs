@@ -315,6 +315,8 @@ await page.route('**/socket.io/**', async (route) => {
     contentType: 'text/plain',
   });
 });
+let fileRenameFailure = 0;
+let fileRenameDelay = 0;
 const apiFixture = async (route) => {
   const request = route.request(),
     url = new URL(request.url()),
@@ -844,12 +846,20 @@ const apiFixture = async (route) => {
       files.push(uploaded);
       return json(uploaded);
     }
-    if (method === 'PATCH')
-      return route.fulfill({
-        status: 404,
-        contentType: 'application/json',
-        body: JSON.stringify({ message: 'File renaming is not exposed by the current API' }),
-      });
+    if (method === 'PATCH') {
+      assert.deepEqual(Object.keys(body), ['displayName'], 'Rename uses the current DTO');
+      if (fileRenameDelay) await new Promise((resolve) => setTimeout(resolve, fileRenameDelay));
+      if (fileRenameFailure)
+        return route.fulfill({
+          status: fileRenameFailure,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Rename unavailable' }),
+        });
+      const target = files.find((file) => file.id === id);
+      assert(target);
+      target.displayName = body.displayName;
+      return json(target);
+    }
     if (method === 'DELETE') {
       files = files.filter((file) => file.id !== id);
       return route.fulfill({ status: 204 });
@@ -3504,86 +3514,214 @@ try {
         actions: 'Actions for Upload check.txt',
         download: 'Download Design.pdf',
         remove: 'Delete file',
+        title: 'Rename file',
         rename: 'Rename',
+        filename: 'Filename',
+        cancel: 'Cancel',
+        pending: 'Renaming…',
       },
       fr: {
         actions: 'Actions pour Upload check.txt',
         download: 'Télécharger Design.pdf',
         remove: 'Supprimer le fichier',
+        title: 'Renommer le fichier',
         rename: 'Renommer',
+        filename: 'Nom du fichier',
+        cancel: 'Annuler',
+        pending: 'Renommage…',
       },
       es: {
         actions: 'Acciones para Upload check.txt',
         download: 'Descargar Design.pdf',
         remove: 'Eliminar archivo',
-        rename: 'Cambiar nombre|Renombrar',
+        title: 'Cambiar nombre del archivo',
+        rename: 'Cambiar nombre',
+        filename: 'Nombre del archivo',
+        cancel: 'Cancelar',
+        pending: 'Cambiando nombre…',
       },
     };
     await page.goto(root + 'files');
     for (const language of ['en', 'fr', 'es'])
-      for (const theme of ['light', 'dark'])
-        for (const width of [1440, 390]) {
-          files = originalFiles.map((file) => ({ ...file }));
-          profile.theme = theme;
-          await page.setViewportSize({ width, height: 950 });
-          await page.evaluate((code) => {
-            localStorage.setItem('devup.language', code);
+      for (const [theme, width] of [
+        ['light', 1440],
+        ['dark', 390],
+      ]) {
+        files = originalFiles.map((file) => ({ ...file }));
+        await page.setViewportSize({ width, height: 950 });
+        await page.evaluate(
+          ({ language, theme }) => {
+            localStorage.setItem('devup.language', language);
+            localStorage.setItem('devup.device-theme', theme);
             localStorage.setItem('devup:files:view', 'list');
-          }, language);
-          await page.goto(root + 'files');
-          await page.locator('.wu-files-table tbody tr').first().waitFor();
-          const downloaded = page.waitForEvent('download');
-          await page.getByRole('button', { name: copy[language].download, exact: true }).click();
-          assert.equal((await downloaded).suggestedFilename(), 'Design.pdf');
-          await page.locator('input[type=file]').setInputFiles({
-            name: 'Upload check.txt',
-            mimeType: 'text/plain',
-            buffer: Buffer.from('Upload regression'),
-          });
-          const action = page.getByRole('button', { name: copy[language].actions, exact: true });
-          await action.waitFor();
-          await page.locator('.wu-list-item-name').filter({ hasText: 'Upload check.txt' }).click();
-          await page.getByRole('dialog').waitFor();
-          assert.equal(
-            await page
-              .getByRole('dialog')
-              .getByRole('button', { name: new RegExp(copy[language].rename, 'i') })
-              .count(),
-            0,
-          );
-          await page.keyboard.press('Escape');
-          await page.getByRole('dialog').waitFor({ state: 'hidden' });
-          await action.focus();
-          await action.press('ArrowDown');
-          const menu = page.locator('.wu-action-menu:popover-open');
-          await menu.waitFor({ state: 'visible' });
-          assert.equal(await menu.getByRole('button').count(), 1);
-          await menu
-            .getByRole('button', { name: copy[language].remove, exact: true })
-            .press('Enter');
+          },
+          { language, theme },
+        );
+        await page.goto(root + 'files');
+        await page.locator('.wu-files-table tbody tr').first().waitFor();
+        const downloaded = page.waitForEvent('download');
+        await page.getByRole('button', { name: copy[language].download, exact: true }).click();
+        assert.equal((await downloaded).suggestedFilename(), 'Design.pdf');
+        await page.locator('input[type=file]').setInputFiles({
+          name: 'Upload check.txt',
+          mimeType: 'text/plain',
+          buffer: Buffer.from('Upload regression'),
+        });
+        const action = page.getByRole('button', { name: copy[language].actions, exact: true });
+        await action.waitFor();
+        await action.click();
+        await page
+          .locator('.wu-action-menu:popover-open')
+          .getByRole('button', { name: copy[language].title, exact: true })
+          .click();
+        let rename = page.getByRole('alertdialog', { name: copy[language].title, exact: true });
+        await rename.waitFor();
+        assert.equal(await rename.getByRole('textbox').inputValue(), 'Upload check.txt');
+        const writesBefore = writes.filter(
+          (w) => w.path.includes('/files/') && w.method === 'PATCH',
+        ).length;
+        await rename.getByRole('button', { name: copy[language].cancel, exact: true }).click();
+        await rename.waitFor({ state: 'hidden' });
+        assert.equal(
+          writes.filter((w) => w.path.includes('/files/') && w.method === 'PATCH').length,
+          writesBefore,
+        );
+        await page.locator('.wu-list-item-name').filter({ hasText: 'Upload check.txt' }).click();
+        await page
+          .getByRole('dialog')
+          .getByRole('button', { name: copy[language].title, exact: true })
+          .click();
+        rename = page.getByRole('alertdialog', { name: copy[language].title, exact: true });
+        const input = rename.getByRole('textbox', { name: copy[language].filename, exact: true });
+        const save = rename.getByRole('button', { name: copy[language].rename, exact: true });
+        assert(await save.isDisabled(), 'Unchanged names cannot be submitted');
+        await input.fill('bad/name.txt');
+        await save.click();
+        await rename.locator('#file-rename-error').waitFor();
+        assert.equal(
+          writes.filter((w) => w.path.includes('/files/') && w.method === 'PATCH').length,
+          writesBefore,
+        );
+        if (language === 'en' && theme === 'light')
+          for (const status of [500, 403, 404]) {
+            fileRenameFailure = status;
+            await input.fill('Renamed upload.txt');
+            await save.click();
+            await rename.locator('#file-rename-error').waitFor();
+            assert.equal(
+              files.find((file) => file.id === 'f3').displayName,
+              'Upload check.txt',
+              'Failed rename keeps the original name',
+            );
+            await input.fill('Try again.txt');
+          }
+        fileRenameFailure = 0;
+        fileRenameDelay = 350;
+        await input.fill('  Renamed upload.txt  ');
+        await save.click();
+        await rename.getByRole('button', { name: copy[language].pending, exact: true }).waitFor();
+        assert(await rename.getByRole('textbox').isDisabled());
+        await rename.waitFor({ state: 'hidden' });
+        fileRenameDelay = 0;
+        await page
+          .locator('.wu-file-detail-heading h3')
+          .filter({ hasText: 'Renamed upload.txt' })
+          .waitFor();
+        assert.equal(
+          await page.locator('.wu-recent-file').filter({ hasText: 'Renamed upload.txt' }).count(),
+          1,
+          'Recent files update immediately',
+        );
+        assert.equal(
           await page
-            .getByRole('alertdialog')
-            .getByRole('button', { name: copy[language].remove, exact: true })
-            .click();
-          await page.getByRole('alertdialog').waitFor({ state: 'hidden' });
-          await action.waitFor({ state: 'hidden' });
-          assert.equal(
-            files.some((file) => file.id === 'f3'),
-            false,
-          );
-          assert.equal(
-            await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
-            false,
-          );
-        }
+            .locator('.wu-files-table .wu-list-item-name')
+            .filter({ hasText: 'Renamed upload.txt' })
+            .count(),
+          1,
+          'List updates immediately',
+        );
+        const change = writes
+          .filter((w) => w.path.includes('/files/') && w.method === 'PATCH')
+          .at(-1);
+        assert.deepEqual(change.body, { displayName: 'Renamed upload.txt' });
+        await page.keyboard.press('Escape');
+        await page.getByRole('dialog').waitFor({ state: 'hidden' });
+        await page.reload();
+        const renamedAction = page.getByRole('button', {
+          name: copy[language].actions.replace('Upload check.txt', 'Renamed upload.txt'),
+          exact: true,
+        });
+        await renamedAction.waitFor();
+        const renamedDownload = page.waitForEvent('download');
+        await page
+          .getByRole('button', {
+            name: copy[language].download.replace('Design.pdf', 'Renamed upload.txt'),
+            exact: true,
+          })
+          .click();
+        assert.equal((await renamedDownload).suggestedFilename(), 'Renamed upload.txt');
+        await renamedAction.click();
+        const menu = page.locator('.wu-action-menu:popover-open');
+        await menu.waitFor({ state: 'visible' });
+        assert.equal(await menu.getByRole('button').count(), 2);
+        await menu.getByRole('button', { name: copy[language].remove, exact: true }).click();
+        await page
+          .getByRole('alertdialog')
+          .getByRole('button', { name: copy[language].remove, exact: true })
+          .click();
+        await page.getByRole('alertdialog').waitFor({ state: 'hidden' });
+        await renamedAction.waitFor({ state: 'hidden' });
+        assert.equal(
+          files.some((file) => file.id === 'f3'),
+          false,
+        );
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+          false,
+        );
+      }
+    files = originalFiles.map((file) => ({ ...file }));
+    workspace.ownerId = 'other-owner';
+    await page.evaluate(() => localStorage.setItem('devup.language', 'en'));
+    await page.goto(root + 'files');
+    await page.locator('.wu-files-table tbody tr').first().waitFor();
+    const foreign = originalFiles.find((file) => file.uploaderId !== uid);
+    const own = originalFiles.find((file) => file.uploaderId === uid);
     assert.equal(
-      writes.some((write) => write.path.includes('/files') && write.method === 'PATCH'),
-      false,
+      await page
+        .getByRole('button', { name: 'Actions for ' + own.displayName, exact: true })
+        .count(),
+      1,
+      'Uploaders retain rename access without being owners',
+    );
+    assert.equal(
+      await page
+        .getByRole('button', { name: 'Actions for ' + foreign.displayName, exact: true })
+        .count(),
+      0,
+      'Other uploaders cannot rename',
+    );
+    await page.locator('.wu-list-item-name').filter({ hasText: foreign.displayName }).click();
+    await page.getByRole('dialog').waitFor();
+    assert.equal(
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Rename file', exact: true })
+        .count(),
+      0,
+    );
+    workspace.archivedAt = stamp;
+    await page.goto(root + 'files');
+    await page.locator('.wu-files-table tbody tr').first().waitFor();
+    assert.equal(
+      await page.getByRole('button', { name: /^Actions for / }).count(),
+      0,
+      'Archived files are read-only',
     );
     assert.deepEqual(errors, []);
     assert.deepEqual(unknown, []);
     console.log(
-      'Supported file actions passed: upload, download, delete, no rename UI or PATCH, three languages, two themes, desktop/mobile.',
+      'Files passed: upload/download/rename/delete, cancel, validation before PATCH, 500/403/404 errors, pending feedback, immediate list/recent/preview updates, reload persistence, filename downloads, permissions, archived mode, EN/FR/ES and both themes/viewports.',
     );
     process.exit(0);
   }
