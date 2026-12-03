@@ -1,7 +1,9 @@
+import { MessageSquare, Pencil, Send, Trash2 } from 'lucide-react';
+import './task-details.css';
 import { useFeedbackToast } from '../../shared/notifications/ToastProvider';
 import { formatTaskDue } from './workspace-calendar';
 import { i18nError, i18nLabel, i18nText } from '../../shared/i18n/ui';
-import { Button, Input, Textarea } from '../../shared/ui';
+import { Avatar, Button, Input, Textarea } from '../../shared/ui';
 import { getLocale } from '../../shared/i18n/locale';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
@@ -103,6 +105,10 @@ export function TaskDetails({
   const [notice, setNotice] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editingComment, setEditingComment] = useState<string>();
+  const [commentDraft, setCommentDraft] = useState('');
+  const [newComment, setNewComment] = useState('');
+  const [columnDraft, setColumnDraft] = useState<string>();
+  useEffect(() => setColumnDraft(undefined), [task.id, task.status]);
   const [editingTask, setEditingTask] = useState(false);
   const [assigneeDraft, setAssigneeDraft] = useState<string>();
   const [failedEdits, setFailedEdits] = useState<
@@ -473,18 +479,25 @@ export function TaskDetails({
           <section className="wu-drawer-section">
             <h3>{i18nText('Move task')}</h3>
             <label className="wu-field-label">
-              {i18nText('Destination')}{' '}
+              {i18nText('Destination column')}{' '}
               <Select
                 name="column"
-                value=""
+                value={columnDraft ?? currentColumn?.id ?? ''}
                 disabled={busy}
                 onChange={(event) => {
                   const column = destinations.find((item) => item.id === event.currentTarget.value);
-                  if (column) void mutate('/transition', 'POST', { toStatus: column.status });
+                  if (column) {
+                    setColumnDraft(column.id);
+                    void mutate('/transition', 'POST', { toStatus: column.status }).then(
+                      (saved) => {
+                        if (!saved) setColumnDraft(undefined);
+                      },
+                    );
+                  }
                 }}
               >
-                <option value="" disabled>
-                  {i18nText('Choose a column')}{' '}
+                <option value={currentColumn?.id ?? ''} disabled>
+                  {currentColumn ? i18nLabel(currentColumn.label) : i18nText('Choose a column')}
                 </option>
                 {destinations.map((column) => (
                   <option key={column.id} value={column.id}>
@@ -646,98 +659,146 @@ export function TaskDetails({
             </ul>
           </section>
         )}
-        <section className="wu-drawer-section">
-          <h3>{i18nText('Comments')}</h3>
+        <section
+          className="wu-drawer-section wu-task-comments"
+          aria-labelledby="task-comments-title"
+        >
+          <div className="wu-panel-heading">
+            <h3 id="task-comments-title">
+              <MessageSquare size={16} aria-hidden="true" /> {i18nText('Comments')}
+            </h3>
+            {comments.items && <Pill>{comments.items.length}</Pill>}
+          </div>
           {comments.error ? (
             <p role="alert">
               {i18nText('Could not load comments.')}{' '}
-              <button type="button" onClick={comments.retry}>
-                {i18nText('Retry')}{' '}
-              </button>
+              <Button onClick={comments.retry}>{i18nText('Retry')}</Button>
             </p>
           ) : !comments.items ? (
             <p role="status">{i18nText('Loading comments…')}</p>
+          ) : !comments.items.length ? (
+            <p className="wu-muted">{i18nText('No comments yet.')}</p>
           ) : (
-            comments.items.map((comment) => (
-              <div key={comment.id}>
-                <strong>
-                  {members.find((member) => member.userId === comment.authorId)?.username ??
-                    i18nText('Former member')}
-                </strong>
-                {!locked && editingComment === comment.id ? (
-                  <label className="wu-field-label">
-                    {i18nText('Edit comment')}{' '}
-                    <Textarea
-                      autoFocus
-                      name="content"
-                      defaultValue={comment.content}
-                      placeholder={i18nText('Update your comment')}
-                      required
-                      onBlur={(event) => {
-                        const value = event.currentTarget.value.trim();
-                        if (value === comment.content.trim()) setEditingComment(undefined);
-                        else
-                          saveTextOnBlur(event, comment.content, async (content) => {
-                            if (await mutate('/comments/' + comment.id, 'PATCH', { content }))
-                              setEditingComment(undefined);
-                          });
-                      }}
+            <ul className="wu-task-comment-list">
+              {comments.items.map((comment) => {
+                const author =
+                  members.find((member) => member.userId === comment.authorId)?.username ??
+                  i18nText('Former member');
+                return (
+                  <li key={comment.id} className="wu-task-comment">
+                    <Avatar
+                      initials={author
+                        .split(' ')
+                        .map((part) => part[0])
+                        .slice(0, 2)
+                        .join('')}
+                      small
                     />
-                  </label>
-                ) : (
-                  <p>{comment.content}</p>
-                )}
-                <time dateTime={comment.createdAt}>
-                  {new Date(comment.createdAt).toLocaleString(getLocale())}
-                </time>
-                {!locked && profileId === comment.authorId && editingComment !== comment.id && (
-                  <>
-                    <button
-                      className="wu-text-button"
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setEditingComment(comment.id)}
-                    >
-                      {i18nText('Edit comment')}{' '}
-                    </button>
-                    <button
-                      className="wu-text-button"
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void mutate('/comments/' + comment.id, 'DELETE')}
-                    >
-                      {i18nText('Delete comment')}{' '}
-                    </button>
-                  </>
-                )}
-              </div>
-            ))
+                    <div className="wu-task-comment-body">
+                      <header>
+                        <strong>{author}</strong>
+                        <time dateTime={comment.createdAt}>
+                          {new Date(comment.createdAt).toLocaleString(getLocale())}
+                        </time>
+                      </header>
+                      {!locked && editingComment === comment.id ? (
+                        <form
+                          onSubmit={async (event) => {
+                            event.preventDefault();
+                            const content = commentDraft.trim();
+                            if (!content || busy) return;
+                            if (
+                              content === comment.content.trim() ||
+                              (await mutate('/comments/' + comment.id, 'PATCH', { content }))
+                            )
+                              setEditingComment(undefined);
+                          }}
+                        >
+                          <label className="wu-field-label">
+                            {i18nText('Edit comment')}
+                            <Textarea
+                              autoFocus
+                              value={commentDraft}
+                              onChange={(event) => setCommentDraft(event.target.value)}
+                              required
+                              rows={3}
+                              disabled={busy}
+                            />
+                          </label>
+                          <div className="wu-task-comment-actions">
+                            <Button disabled={busy} onClick={() => setEditingComment(undefined)}>
+                              {i18nText('Cancel')}
+                            </Button>
+                            <Button
+                              variant="primary"
+                              type="submit"
+                              disabled={busy || !commentDraft.trim()}
+                            >
+                              {i18nText('Save comment')}
+                            </Button>
+                          </div>
+                        </form>
+                      ) : (
+                        <p>{comment.content}</p>
+                      )}
+                      {!locked &&
+                        profileId === comment.authorId &&
+                        editingComment !== comment.id && (
+                          <div className="wu-task-comment-actions">
+                            <Button
+                              disabled={busy}
+                              onClick={() => {
+                                setCommentDraft(comment.content);
+                                setEditingComment(comment.id);
+                              }}
+                            >
+                              <Pencil size={14} aria-hidden="true" />
+                              {i18nText('Edit comment')}
+                            </Button>
+                            <Button
+                              variant="danger"
+                              disabled={busy}
+                              onClick={() => void mutate('/comments/' + comment.id, 'DELETE')}
+                            >
+                              <Trash2 size={14} aria-hidden="true" />
+                              {i18nText('Delete comment')}
+                            </Button>
+                          </div>
+                        )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
           {!locked && (
             <form
               className="wu-comment-form"
               onSubmit={async (event) => {
                 event.preventDefault();
-                const form = event.currentTarget;
-                const content = String(new FormData(form).get('content')).trim();
+                const content = newComment.trim();
                 if (!content || pending.current) return;
-                if (await mutate('/comments', 'POST', { content })) {
-                  form.reset();
-                }
+                if (await mutate('/comments', 'POST', { content })) setNewComment('');
               }}
             >
               <label className="wu-field-label">
-                {i18nText('Add a comment')}{' '}
+                {i18nText('Add a comment')}
                 <Textarea
                   name="content"
-                  rows={2}
+                  rows={3}
+                  value={newComment}
+                  onChange={(event) => setNewComment(event.target.value)}
                   placeholder={i18nText('Share an update')}
-                  required
+                  aria-required="true"
+                  disabled={busy}
                 />
               </label>
-              <button className="wu-button wu-button--secondary" disabled={busy}>
-                {i18nText('Post comment')}{' '}
-              </button>
+              <div className="wu-task-comment-actions">
+                <Button variant="primary" type="submit" disabled={busy || !newComment.trim()}>
+                  <Send size={14} aria-hidden="true" />
+                  {i18nText('Post comment')}
+                </Button>
+              </div>
             </form>
           )}
         </section>
@@ -754,7 +815,7 @@ export function TaskDetails({
                   {i18nText('Cancel')}{' '}
                 </Button>
                 <Button
-                  variant="primary"
+                  variant="danger"
                   type="button"
                   disabled={busy}
                   onClick={async () => {
@@ -766,9 +827,10 @@ export function TaskDetails({
               </div>
             </section>
           ) : (
-            <button className="wu-text-button" type="button" onClick={() => setConfirmDelete(true)}>
-              {i18nText('Delete task')}{' '}
-            </button>
+            <Button variant="danger" disabled={busy} onClick={() => setConfirmDelete(true)}>
+              <Trash2 size={14} aria-hidden="true" />
+              {i18nText('Delete task')}
+            </Button>
           ))}
       </div>
     </Drawer>

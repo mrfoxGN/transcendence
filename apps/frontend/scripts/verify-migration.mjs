@@ -1711,6 +1711,122 @@ try {
     );
     process.exit(0);
   }
+  if (process.env.TASK_PREVIEW_ONLY === '1') {
+    let commentItems = [
+      { id: 'comment-1', authorId: uid, content: 'First update', createdAt: stamp },
+    ];
+    const mutations = [];
+    await page.route('**/api/tasks/*/comments**', async (route) => {
+      const request = route.request();
+      const method = request.method();
+      const id = new URL(request.url()).pathname.split('/comments/')[1];
+      const body = request.postDataJSON();
+      if (method !== 'GET') mutations.push({ method, body });
+      if (method === 'POST')
+        commentItems.push({
+          id: 'comment-2',
+          authorId: uid,
+          content: body.content,
+          createdAt: stamp,
+        });
+      if (method === 'PATCH')
+        commentItems = commentItems.map((item) =>
+          item.id === id ? { ...item, content: body.content } : item,
+        );
+      if (method === 'DELETE') commentItems = commentItems.filter((item) => item.id !== id);
+      await route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify(method === 'GET' ? commentItems : {}),
+      });
+    });
+    for (const theme of ['light', 'dark']) {
+      profile.theme = theme;
+      await page.setViewportSize({ width: theme === 'dark' ? 390 : 1440, height: 900 });
+      await page.goto(root + 'board');
+      await page.locator('.wu-task-card').first().click();
+      const inspector = page.locator('.wu-task-inspector');
+      await inspector.waitFor();
+      const column = inspector.getByRole('combobox', { name: 'Destination column', exact: true });
+      assert.ok(
+        !(await column.innerText()).includes('Choose a column'),
+        'Shows the current column',
+      );
+      await column.click();
+      const nextOption = page
+        .locator('.wu-select-popup:popover-open [role=option]:not([aria-disabled=true])')
+        .first();
+      const nextLabel = await nextOption.innerText();
+      await nextOption.click();
+      assert.equal(
+        await column.innerText(),
+        nextLabel.trim(),
+        'Keeps the chosen destination visible',
+      );
+      assert.ok(
+        writes.some((write) => write.path.endsWith('/transition') && write.body.toStatus),
+        'Uses the existing status transition API',
+      );
+      const comments = inspector.locator('.wu-task-comments');
+      const composer = comments.getByRole('textbox', { name: 'Add a comment', exact: true });
+      await comments.getByText('First update', { exact: true }).waitFor();
+      await composer.fill('A new update');
+      await comments.getByRole('button', { name: 'Post comment', exact: true }).click();
+      await comments.getByText('A new update', { exact: true }).waitFor();
+      await page.waitForFunction(
+        () => document.querySelector('.wu-comment-form textarea')?.value === '',
+      );
+      assert.equal(await composer.inputValue(), '');
+      const first = comments.locator('.wu-task-comment').first();
+      await first.getByRole('button', { name: 'Edit comment', exact: true }).click();
+      await first.getByRole('textbox', { name: 'Edit comment', exact: true }).fill('Edited update');
+      await first.getByRole('button', { name: 'Save comment', exact: true }).click();
+      await first.getByText('Edited update', { exact: true }).waitFor();
+      await first.getByRole('button', { name: 'Edit comment', exact: true }).click();
+      await first
+        .getByRole('textbox', { name: 'Edit comment', exact: true })
+        .fill('Cancelled update');
+      await first.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await first.getByText('Edited update', { exact: true }).waitFor();
+      const deletion = inspector.getByRole('button', { name: 'Delete task', exact: true });
+      assert.ok((await deletion.getAttribute('class')).includes('wu-button--danger'));
+      const dangerColor = await deletion.evaluate((node) => getComputedStyle(node).color);
+      const channels = dangerColor.match(/[\d.]+/g)?.map(Number) ?? [];
+      assert.ok(
+        channels[0] > channels[1] + 20,
+        'Delete action uses the danger color: ' + dangerColor,
+      );
+      await deletion.click();
+      assert.ok(
+        (
+          await inspector
+            .getByRole('button', { name: 'Confirm task deletion', exact: true })
+            .getAttribute('class')
+        ).includes('wu-button--danger'),
+      );
+      await inspector
+        .getByRole('region', { name: 'Confirm deletion', exact: true })
+        .getByRole('button', { name: 'Cancel', exact: true })
+        .click();
+      assert.equal(
+        await inspector.evaluate((node) => node.scrollWidth > node.clientWidth + 1),
+        false,
+        'No mobile overflow',
+      );
+      await page.screenshot({ path: '/tmp/task-preview-' + theme + '.png' });
+      commentItems = [
+        { id: 'comment-1', authorId: uid, content: 'First update', createdAt: stamp },
+      ];
+    }
+    assert.ok(
+      mutations.some((item) => item.method === 'PATCH' && item.body.content === 'Edited update'),
+    );
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Task preview passed: current/selected column, transition DTO, post/edit/cancel comments, destructive variants, mobile and both themes.',
+    );
+    process.exit(0);
+  }
   if (process.env.NOTES_EDITOR_ONLY === '1') {
     notes[0].content = '*Italic preview*';
     for (const theme of ['light', 'dark']) {

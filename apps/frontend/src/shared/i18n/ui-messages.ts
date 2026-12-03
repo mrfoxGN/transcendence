@@ -1,4 +1,6 @@
 export const uiMessages = {
+  'Save comment': ['Enregistrer le commentaire', 'Guardar comentario'],
+  'No comments yet.': ['Aucun commentaire pour le moment.', 'Todavía no hay comentarios.'],
   'Edit profile': ['Modifier le profil', 'Editar perfil'],
   'Previous review': ['Avis précédent', 'Reseña anterior'],
   'Next review': ['Avis suivant', 'Reseña siguiente'],
