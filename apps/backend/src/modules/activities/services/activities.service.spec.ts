@@ -233,8 +233,12 @@ describe('ActivitiesService', () => {
   });
 
   it('separates current and legacy audit events from the shared feed', async () => {
-    await service.findAllForWorkspace(workspaceId, {});
-    await service.findPageForWorkspace(workspaceId, {}, true);
+    await service.findAllForWorkspace(workspaceId, { page: 1, limit: 20 });
+    await service.findPageForWorkspace(
+      workspaceId,
+      { page: 1, limit: 20 },
+      true,
+    );
     const [shared, audit] = repository.find.mock.calls.map(([options]) =>
       (
         options as {

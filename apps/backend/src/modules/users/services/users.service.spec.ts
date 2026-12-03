@@ -90,7 +90,7 @@ describe('UsersService', () => {
     expect(response.avatarUrl).toBeNull();
     expect(response).not.toHaveProperty('passwordHash');
 
-    const changes = repository.save.mock.calls[0][0] as User;
+    const changes = (repository.save.mock.calls as unknown[][])[0][0] as User;
     expect(changes.verifiedEmail).toBeNull();
     expect(changes.emailVerifyCodeHash).toBeNull();
     expect(changes.emailVerifyExpiresAt).toBeNull();
@@ -223,9 +223,13 @@ describe('UsersService', () => {
       findOneBy: jest.fn().mockResolvedValue(makeUser()),
       existsBy: jest.fn().mockResolvedValue(false),
       save: jest.fn().mockRejectedValue(
-        new QueryFailedError('UPDATE', [], {
-          code: 'ER_DUP_ENTRY',
-        }),
+        new QueryFailedError(
+          'UPDATE',
+          [],
+          Object.assign(new Error('Duplicate entry'), {
+            code: 'ER_DUP_ENTRY',
+          }),
+        ),
       ),
     };
 
@@ -255,9 +259,13 @@ describe('UsersService', () => {
       findOne: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockImplementation((user: unknown) => user),
       save: jest.fn().mockRejectedValue(
-        new QueryFailedError('INSERT', [], {
-          code: 'ER_DUP_ENTRY',
-        }),
+        new QueryFailedError(
+          'INSERT',
+          [],
+          Object.assign(new Error('Duplicate entry'), {
+            code: 'ER_DUP_ENTRY',
+          }),
+        ),
       ),
     };
 

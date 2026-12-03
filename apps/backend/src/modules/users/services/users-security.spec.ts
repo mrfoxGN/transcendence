@@ -190,11 +190,16 @@ describe('UsersService authentication and verification', () => {
 
   it('issues a six-digit code and stores only its hash', async () => {
     const result = await service.createEmailVerificationCode(id);
-    expect(result).toEqual({ email, code: expect.stringMatching(/^\d{6}$/) });
+    expect(result).toEqual({
+      email,
+      code: expect.stringMatching(/^\d{6}$/) as unknown,
+    });
     if (!result || !('code' in result)) {
       throw new Error('Expected a verification code');
     }
-    const changes = repository.update.mock.calls[0][1] as Partial<User>;
+    const changes = (
+      repository.update.mock.calls as unknown[][]
+    )[0][1] as Partial<User>;
     expect(await argon2.verify(changes.emailVerifyCodeHash!, result.code)).toBe(
       true,
     );
@@ -260,7 +265,7 @@ describe('UsersService authentication and verification', () => {
         email,
         emailVerifyCodeHash: codeHash,
         emailVerifyAttempts: LessThan(5),
-        emailVerifyExpiresAt: expect.anything(),
+        emailVerifyExpiresAt: expect.anything() as unknown,
       }),
       expect.objectContaining({
         verifiedEmail: email,
@@ -269,7 +274,7 @@ describe('UsersService authentication and verification', () => {
         emailVerifyAttempts: 0,
       }),
     );
-    const criteria = repository.update.mock.calls[0][0] as {
+    const criteria = (repository.update.mock.calls as unknown[][])[0][0] as {
       emailVerifyExpiresAt: ReturnType<typeof MoreThan>;
     };
     expect(criteria.emailVerifyExpiresAt.type).toBe('moreThan');

@@ -1,6 +1,5 @@
 import { TaskResponseDto } from '../dto/task-response.dto';
 import { Task } from '../entities/task.entity';
-import { legacyDeadlineDate } from '../workspace-calendar';
 
 export class TaskMapper {
   static toResponse(task: Task): TaskResponseDto {

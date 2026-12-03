@@ -137,7 +137,7 @@ export class WorkspaceChatGateway
     @ConnectedSocket() client: Socket,
     @MessageBody() workspaceId: string,
   ): Promise<void> {
-    const userId: unknown = client.data.userId;
+    const { userId } = client.data as { userId?: unknown };
     if (typeof userId !== 'string') return;
     await this.withSubscriptionAccess(workspaceId, userId, async () => {
       await client.join(`workspace-unread:${workspaceId}`);
@@ -163,8 +163,10 @@ export class WorkspaceChatGateway
     @ConnectedSocket() client: Socket,
     @MessageBody() workspaceId: string,
   ): Promise<void> {
-    if (client.data.activeWorkspace === workspaceId)
-      delete client.data.activeWorkspace;
+    const socketData = client.data as { activeWorkspace?: string };
+    if (socketData.activeWorkspace === workspaceId) {
+      delete socketData.activeWorkspace;
+    }
     await client.leave(`workspace:${workspaceId}`);
   }
 

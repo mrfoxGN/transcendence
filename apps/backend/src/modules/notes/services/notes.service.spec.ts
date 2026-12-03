@@ -40,24 +40,12 @@ function makeNote(overrides: Partial<Note> = {}): Note {
 }
 
 function makeRepository() {
-  const repository = {
+  return {
     create: jest.fn((value: object) => value),
     save: jest.fn((value: object) => Promise.resolve(value)),
     find: jest.fn().mockResolvedValue([]),
     findOne: jest.fn().mockResolvedValue(null),
     update: jest.fn().mockResolvedValue({ affected: 1 }),
-  };
-  const manager = {
-    getRepository: jest.fn(() => repository),
-    query: jest.fn().mockResolvedValue([]),
-    save: jest.fn().mockResolvedValue({}),
-  };
-  return {
-    ...repository,
-    manager: {
-      ...manager,
-      transaction: jest.fn(async (callback) => callback(manager)),
-    },
   };
 }
 

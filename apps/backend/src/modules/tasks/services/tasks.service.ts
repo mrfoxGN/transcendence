@@ -122,14 +122,14 @@ export class TasksService {
 
       const tasksRepository = manager.getRepository(Task);
 
-      const { max } = await tasksRepository
+      const taskNumberResult = await tasksRepository
         .createQueryBuilder('task')
         .withDeleted()
         .select('MAX(task.taskNumber)', 'max')
         .where('task.workspaceId = :workspaceId', { workspaceId })
-        .getRawOne();
+        .getRawOne<{ max: number | string | null }>();
 
-      task.taskNumber = Number(max ?? 0) + 1;
+      task.taskNumber = Number(taskNumberResult?.max ?? 0) + 1;
 
       if (assigneeId) {
         await this.workspacesService.lockAssignmentMemberships(
