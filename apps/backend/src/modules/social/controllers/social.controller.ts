@@ -11,7 +11,6 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request } from 'express';
 
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
@@ -28,7 +27,6 @@ type AuthenticatedRequest = Request & {
 
 @Controller('direct-conversations')
 @UseGuards(JwtAuthGuard)
-@ApiBearerAuth()
 export class SocialController {
   constructor(private readonly socialService: SocialService) {}
 

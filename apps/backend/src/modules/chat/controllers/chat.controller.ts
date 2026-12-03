@@ -11,7 +11,6 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request } from 'express';
 
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
@@ -27,7 +26,6 @@ type AuthenticatedRequest = Request & {
 
 @Controller('workspaces/:workspaceId/messages')
 @UseGuards(JwtAuthGuard)
-@ApiBearerAuth()
 export class ChatController {
   constructor(private readonly chatService: ChatService) {}
 

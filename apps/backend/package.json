@@ -31,7 +31,6 @@
     "@nestjs/jwt": "^11.0.2",
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/platform-socket.io": "^11.2.7",
-    "@nestjs/swagger": "^11.4.7",
     "@nestjs/typeorm": "^12.0.1",
     "@nestjs/websockets": "^11.2.7",
     "argon2": "^0.45.1",

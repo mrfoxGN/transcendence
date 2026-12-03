@@ -8,7 +8,6 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request } from 'express';
 
 import { CreateUserDto } from '../../users/dto/create-user.dto';
@@ -60,7 +59,6 @@ export class AuthController {
 
   @Get('profile')
   @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   getProfile(@Req() request: AuthenticatedRequest): UserResponseDto {
     return request.user;
   }
@@ -68,7 +66,6 @@ export class AuthController {
   @Post('logout')
   @HttpCode(200)
   @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   async logout(@Req() request: AuthenticatedRequest) {
     await this.authService.logout(request.user.id);
 
@@ -81,7 +78,6 @@ export class AuthController {
   @Patch('password')
   @HttpCode(204)
   @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   changePassword(
     @Req() request: AuthenticatedRequest,
     @Body() dto: ChangePasswordDto,
@@ -92,7 +88,6 @@ export class AuthController {
   @Post('email-verification/request')
   @HttpCode(200)
   @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   requestEmailVerification(@Req() request: AuthenticatedRequest) {
     return this.authService.requestEmailVerification(request.user.id);
   }
@@ -100,7 +95,6 @@ export class AuthController {
   @Post('email-verification/confirm')
   @HttpCode(204)
   @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   confirmEmailVerification(
     @Req() request: AuthenticatedRequest,
     @Body() dto: ConfirmEmailVerificationDto,
@@ -127,7 +121,6 @@ export class AuthController {
   @Post('2fa/request-enable')
   @HttpCode(204)
   @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   requestEnableTwoFactor(@Req() request: AuthenticatedRequest): Promise<void> {
     return this.authService.requestEnableTwoFactor(request.user.id);
   }
@@ -135,7 +128,6 @@ export class AuthController {
   @Post('2fa/confirm-enable')
   @HttpCode(200)
   @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   confirmEnableTwoFactor(
     @Req() request: AuthenticatedRequest,
     @Body() dto: ConfirmEnableTwoFactorDto,
@@ -146,7 +138,6 @@ export class AuthController {
   @Post('2fa/disable')
   @HttpCode(200)
   @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   disableTwoFactor(
     @Req() request: AuthenticatedRequest,
   ): Promise<UserResponseDto> {

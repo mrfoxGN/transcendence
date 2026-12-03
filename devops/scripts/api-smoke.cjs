@@ -1,6 +1,6 @@
 /* Run from repository root in WSL bash:
-   use: docker compose exec -T backend node < scripts/api-smoke.cjs (WSL bash).
-   Creates uniquely named fixtures and retains them for manual Swagger testing. */
+   use: docker compose exec -T backend node < devops/scripts/api-smoke.cjs (WSL bash).
+   Creates uniquely named fixtures and retains them for manual API testing. */
 const assert = require('node:assert/strict');
 const base = process.env.API_URL || 'http://127.0.0.1:3000';
 let token;
@@ -17,10 +17,6 @@ async function req(method, path, body, expected = 200, auth = true) {
 }
 (async () => {
   await req('GET', '/health');
-  const spec = await req('GET', '/api-json');
-  const ops = Object.values(spec.paths).flatMap(Object.values);
-  const schemas = Object.values(spec.components.schemas || {});
-  console.log('SWAGGER', JSON.stringify({operations:ops.length, schemas:schemas.length, schemasWithProperties:schemas.filter(s=>s.properties && Object.keys(s.properties).length).length, securedOperations:ops.filter(o=>o.security).length}));
   await req('GET', '/workspaces', undefined, 401, false);
   const stamp = Date.now().toString();
   const creds = {email:`smoke${stamp}@example.com`, password:'SmokeTest123!'};

@@ -17,7 +17,6 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import { createReadStream } from 'fs';
 import type { Request, Response } from 'express';
 
@@ -36,12 +35,10 @@ interface AuthenticatedRequest extends Request {
 
 @Controller('workspaces/:workspaceId/files')
 @UseGuards(JwtAuthGuard)
-@ApiBearerAuth()
 export class FilesController {
   constructor(private readonly filesService: FilesService) {}
 
   @Post()
-  @ApiConsumes('multipart/form-data')
   @UseInterceptors(
     FileInterceptor('file', {
       limits: {

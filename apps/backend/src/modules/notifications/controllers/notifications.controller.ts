@@ -9,7 +9,6 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth } from '@nestjs/swagger';
 import { IsBoolean, IsIn } from 'class-validator';
 import { configurableCategories } from '../notification-events';
 import type { Request } from 'express';
@@ -35,7 +34,6 @@ class NotificationPreferenceDto {
 
 @Controller('notifications')
 @UseGuards(JwtAuthGuard)
-@ApiBearerAuth()
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
