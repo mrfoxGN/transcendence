@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { authRoute, requestedWorkspace } from '../auth-routing';
+import { authRoute, requestedWorkspace, resolveWorkspaceDestination } from '../auth-routing';
 import { EntryThemeControl } from './EntryAppearance';
 import { OtpCodeInput } from './OtpCodeInput';
 import { ResendCodeButton } from './ResendCodeButton';
@@ -141,11 +141,12 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
         return;
       }
 
+      const next = await resolveWorkspaceDestination(destination, result.accessToken);
       sessionStorage.setItem(sessionKey, result.accessToken);
 
       const onboarding = new URLSearchParams(window.location.search).get('onboarding') === '1';
 
-      window.location.replace(onboarding ? authRoute('/onboarding', destination) : destination);
+      window.location.replace(onboarding ? authRoute('/onboarding', next) : next);
     } catch {
       setErrorMessage('authVerifyConnection');
     } finally {
@@ -227,11 +228,12 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
           return;
         }
 
+        const next = await resolveWorkspaceDestination(destination, result.accessToken);
         sessionStorage.setItem(sessionKey, result.accessToken);
 
         const onboarding = new URLSearchParams(window.location.search).get('onboarding') === '1';
 
-        window.location.replace(onboarding ? authRoute('/onboarding', destination) : destination);
+        window.location.replace(onboarding ? authRoute('/onboarding', next) : next);
 
         return;
       }
@@ -246,9 +248,10 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
         const credentials = await login.json().catch(() => null);
 
         if (login.ok && typeof credentials?.accessToken === 'string' && credentials.accessToken) {
+          const next = await resolveWorkspaceDestination(destination, credentials.accessToken);
           sessionStorage.setItem(sessionKey, credentials.accessToken);
           // Redirect to onboarding (avatar then email verification)
-          window.location.replace(authRoute('/onboarding', destination));
+          window.location.replace(authRoute('/onboarding', next));
 
           return;
         }
