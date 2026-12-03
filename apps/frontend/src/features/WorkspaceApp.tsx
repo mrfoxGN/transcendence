@@ -17,7 +17,7 @@ import { Select } from '../shared/controls/Select';
 import { useLanguage } from '../shared/i18n/LanguageProvider';
 import { IllustratedEmptyState } from '../shared/illustrations/EmptyIllustration';
 import { sessionKey, signOut } from './auth/session';
-import { cacheConfirmedTheme, readCachedTheme } from './auth/theme-cache';
+import { cacheConfirmedTheme, readCachedTheme, readDeviceTheme } from './auth/theme-cache';
 import './workspace-app.css';
 import { MessageToast } from './workspace/MessageToast';
 import { NotificationInbox } from './workspace/NotificationInbox';
@@ -246,7 +246,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     id: '',
     username: 'Workspace member',
     email: '',
-    theme: readCachedTheme(token) ?? 'system',
+    theme: readCachedTheme(token) ?? readDeviceTheme(),
   }));
   const {
     id: profileId,
