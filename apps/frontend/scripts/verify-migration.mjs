@@ -933,6 +933,104 @@ const root =
   (process.env.DEVUP_APP_URL || 'http://localhost:5182') + '/workspaces/' + wid + '?page=';
 await fs.mkdir('/tmp/devup-migration-artifacts', { recursive: true });
 try {
+  if (process.env.BACKLOG_PICKER_ONLY === '1') {
+    tasks.push(
+      {
+        ...tasks[0],
+        id: 'backlog-blocked',
+        taskKey: 'TASK-99',
+        title: 'Blocked audio transitions',
+        isBlocked: true,
+        blockedReason: 'Waiting for review',
+      },
+      {
+        ...tasks[0],
+        id: 'backlog-long',
+        taskKey: 'TASK-100',
+        title:
+          'Organize the asset library folders and document the complete production workflow for every team member',
+      },
+    );
+    const copy = {
+      en: { open: 'Add task from backlog', add: 'Add to board', empty: 'No matching tasks' },
+      fr: {
+        open: 'Ajouter une tâche du backlog',
+        add: 'Ajouter au tableau',
+        empty: 'Aucune tâche correspondante',
+      },
+      es: {
+        open: 'Añadir una tarea pendiente',
+        add: 'Añadir al tablero',
+        empty: 'No hay tareas coincidentes',
+      },
+    };
+    await page.goto(root + 'board');
+    for (const language of ['en', 'fr', 'es'])
+      for (const [theme, width] of [
+        ['light', 1440],
+        ['dark', 390],
+      ]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(
+          ({ language, theme }) => {
+            localStorage.setItem('devup.language', language);
+            localStorage.setItem('devup.device-theme', theme);
+          },
+          { language, theme },
+        );
+        await page.goto(root + 'board');
+        await page.getByRole('button', { name: copy[language].open, exact: true }).click();
+        const form = page.locator('.wu-backlog-picker');
+        await form.waitFor();
+        assert.equal(
+          await form.getByRole('combobox').count(),
+          0,
+          'One search list replaces duplicate dropdown',
+        );
+        const search = form.getByRole('searchbox');
+        const add = form.getByRole('button', { name: copy[language].add, exact: true });
+        const before = writes.filter((w) => w.path.endsWith('/transition')).length;
+        await form.getByRole('radio').first().focus();
+        await page.keyboard.press('ArrowDown');
+        assert(
+          await form.getByRole('radio', { name: /TASK-99/ }).isChecked(),
+          'Native radio keyboard selection',
+        );
+        assert(await add.isDisabled(), 'Blocked tasks cannot be submitted');
+        await form.locator('#backlog-blocked-hint').waitFor();
+        assert.equal(writes.filter((w) => w.path.endsWith('/transition')).length, before);
+        await search.fill('does-not-exist');
+        await form.getByText(copy[language].empty, { exact: true }).waitFor();
+        assert(await add.isDisabled());
+        await search.fill('TASK-100');
+        assert.equal(await form.getByRole('radio').count(), 1);
+        await form.getByRole('radio').check();
+        assert(await add.isEnabled());
+        const content = form.locator('.wu-backlog-picker-content');
+        const idBox = await content.locator(':scope > small').boundingBox();
+        const titleBox = await content.locator(':scope > strong').boundingBox();
+        assert(idBox.y + idBox.height <= titleBox.y, 'ID appears on its own line above title');
+        assert.equal(
+          await form.evaluate((el) => el.scrollWidth > el.clientWidth),
+          false,
+          'Long title does not overflow',
+        );
+        await page.screenshot({
+          path: `/tmp/devup-migration-artifacts/backlog-picker-${language}-${theme}.png`,
+        });
+        await add.click();
+        await form.waitFor({ state: 'hidden' });
+        const move = writes.filter((w) => w.path.endsWith('/transition')).at(-1);
+        assert.equal(move.path, 'tasks/backlog-long/transition');
+        assert.deepEqual(move.body, { toStatus: 'TODO' });
+      }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Backlog picker passed: search by ID, empty state, native radio keyboard selection, blocked restriction, title/ID separation, long-title wrapping, existing transition DTO, EN/FR/ES and light desktop/dark mobile.',
+    );
+    process.exit(0);
+  }
   if (process.env.SEPARATORS_ONLY === '1') {
     async function verifyTables() {
       const tables = page.locator('.workspace-app table');

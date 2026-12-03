@@ -2953,5 +2953,10 @@ export const uiMessages = {
     'Animations désactivées par les réglages de votre appareil',
     'Animaciones pausadas por los ajustes de tu dispositivo',
   ],
+  'Add to board': ['Ajouter au tableau', 'Añadir al tablero'],
+  'Unblock this task in its details before adding it to the board.': [
+    'Débloquez cette tâche dans ses détails avant de l’ajouter au tableau.',
+    'Desbloquea esta tarea en sus detalles antes de añadirla al tablero.',
+  ],
 } as const;
 export type UiMessageKey = keyof typeof uiMessages;

@@ -74,3 +74,22 @@
 .wu-add-card:hover { background: var(--wu-surface); border-color: var(--wu-subtle); }
 
 #board-review { scroll-margin: 88px 8px 0; }
+
+.wu-backlog-picker-list { display: grid; gap: 10px; max-height: min(360px, 45dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 3px 10px 3px 3px; }
+.wu-backlog-picker-card { display: flex; align-items: flex-start; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--wu-line); border-radius: 10px; background: var(--wu-surface); cursor: pointer; }
+.wu-backlog-picker-card[data-selected='true'] { border-color: var(--wu-violet); box-shadow: inset 0 0 0 1px var(--wu-violet); background: var(--wu-surface-soft); }
+.wu-backlog-picker-card:hover { border-color: var(--wu-violet); }
+.wu-backlog-picker-card:focus-within { outline: 2px solid var(--wu-focus); outline-offset: -2px; box-shadow: none; }
+.wu-backlog-picker-card > input[type='radio'] { flex: none; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--wu-violet); }
+.wu-backlog-picker-content { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.wu-backlog-picker-content > strong { font-size: 14px; font-weight: 550; line-height: 1.45; overflow-wrap: anywhere; }
+.wu-backlog-picker-content > small { display: block; }
+.wu-backlog-picker .wu-modal-actions { border-top: 1px solid var(--wu-line); padding-top: 16px; margin-top: 0; }
+
+.wu-backlog-picker-content { align-self: stretch; }
+.wu-backlog-picker-content .wu-task-card-foot { gap: 8px 12px; padding-top: 4px; }
+.wu-backlog-picker-content .wu-task-card-foot > span:first-child { flex: 1 1 150px; }
+.wu-backlog-picker-content .wu-task-card-foot > span:last-child:not(:first-child) { flex: none; white-space: nowrap; }
+.wu-backlog-picker-blocked { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--wu-line); border-radius: 10px; background: var(--wu-surface-soft); }
+.wu-backlog-picker-blocked p { flex: 1 1 210px; margin: 0; font-size: 12px; line-height: 1.5; }
+.wu-backlog-picker-blocked .wu-button { flex: none; }

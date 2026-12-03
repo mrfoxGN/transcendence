@@ -1,6 +1,6 @@
 import { formatTaskDue } from '../workspace-calendar';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
-import { Button, IconButton } from '../../../shared/ui';
+import { Button, IconButton, Input } from '../../../shared/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import {
   DndContext,
@@ -306,6 +306,15 @@ export function BoardPage({
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [pickingFromBacklog, setPickingFromBacklog] = useState(false);
   const [selectedBacklogTaskId, setSelectedBacklogTaskId] = useState('');
+  const [backlogSearch, setBacklogSearch] = useState('');
+  const matchingBacklogTasks = backlogTasks.filter((task) =>
+    `${task.taskKey ?? ''} ${task.title} ${task.person}`
+      .toLocaleLowerCase()
+      .includes(backlogSearch.trim().toLocaleLowerCase()),
+  );
+  const selectedBacklogTask = matchingBacklogTasks.find(
+    (task) => task.id === selectedBacklogTaskId,
+  );
 
   const tasksInColumn = (column: BoardColumnConfig) =>
     allTasks
@@ -449,6 +458,7 @@ export function BoardPage({
                   onOpenTask={setSelectedTask}
                   onSelectFromBacklog={() => {
                     setSelectedBacklogTaskId(backlogTasks[0]?.id ?? '');
+                    setBacklogSearch('');
                     setPickingFromBacklog(true);
                   }}
                   onMoveTask={() => {
@@ -579,10 +589,10 @@ export function BoardPage({
             </div>
           ) : (
             <form
-              className="wu-column-form"
+              className="wu-column-form wu-backlog-picker"
               onSubmit={async (event) => {
                 event.preventDefault();
-                if (!selectedBacklogTaskId) return;
+                if (movingTask || !selectedBacklogTask || selectedBacklogTask.isBlocked) return;
                 const todoColumn = columns.find((column) => column.status === 'TODO');
                 if (!todoColumn) return;
                 if (await onMoveTask(selectedBacklogTaskId, todoColumn, 'end')) {
@@ -592,61 +602,70 @@ export function BoardPage({
               }}
             >
               <label className="wu-field-label">
-                {i18nText('Backlog task')}{' '}
-                <Select
-                  value={selectedBacklogTaskId}
+                {i18nText('Search backlog tasks')}
+                <Input
+                  type="search"
+                  value={backlogSearch}
                   disabled={movingTask}
-                  onChange={(event) => setSelectedBacklogTaskId(event.currentTarget.value)}
-                  required
-                >
-                  <option value="" disabled>
-                    {i18nText('Choose a task')}{' '}
-                  </option>
-                  {backlogTasks.map((task) => (
-                    <option key={task.id} value={task.id}>
-                      {task.taskKey ? `${task.taskKey}: ` : ''}
-                      {task.title}
-                    </option>
-                  ))}
-                </Select>
+                  placeholder={i18nText('Search backlog tasks') + '…'}
+                  onChange={(event) => setBacklogSearch(event.currentTarget.value)}
+                />
               </label>
               <div
-                className="wu-board-cards"
-                style={{ maxHeight: '240px', overflowY: 'auto' }}
-                role="listbox"
+                className="wu-backlog-picker-list"
+                role="radiogroup"
                 aria-label={i18nText('Backlog tasks list')}
               >
-                {backlogTasks.map((task) => {
+                {matchingBacklogTasks.map((task) => {
                   const isSelected = selectedBacklogTaskId === task.id;
                   return (
-                    <div
+                    <label
                       key={task.id}
-                      role="option"
-                      aria-selected={isSelected}
-                      tabIndex={0}
-                      style={{
-                        cursor: 'pointer',
-                        marginBottom: '8px',
-                        borderRadius: '10px',
-                        border: isSelected
-                          ? '2px solid var(--wu-blue)'
-                          : '1px solid var(--wu-line)',
-                        background: isSelected ? 'var(--wu-surface-soft)' : 'var(--wu-surface)',
-                        padding: '10px',
-                      }}
-                      onClick={() => setSelectedBacklogTaskId(task.id)}
-                      onKeyDown={(event) => {
-                        if (event.key === ' ' || event.key === 'Enter') {
-                          event.preventDefault();
-                          setSelectedBacklogTaskId(task.id);
-                        }
-                      }}
+                      className="wu-backlog-picker-card"
+                      data-selected={isSelected}
                     >
-                      <TaskCardContent task={task} />
-                    </div>
+                      <input
+                        type="radio"
+                        name="backlog-task"
+                        checked={isSelected}
+                        disabled={movingTask}
+                        onChange={() => setSelectedBacklogTaskId(task.id)}
+                        aria-label={[task.taskKey, task.title].filter(Boolean).join(': ')}
+                        aria-describedby={
+                          isSelected && task.isBlocked ? 'backlog-blocked-hint' : undefined
+                        }
+                      />
+                      <span className="wu-backlog-picker-content">
+                        {task.taskKey && <small className="wu-muted">{task.taskKey}</small>}
+                        <TaskCardContent task={{ ...task, taskKey: undefined }} />
+                      </span>
+                    </label>
                   );
                 })}
               </div>
+              {!matchingBacklogTasks.length && (
+                <p className="wu-muted" role="status">
+                  {i18nText('No matching tasks')}
+                </p>
+              )}
+              {selectedBacklogTask?.isBlocked && (
+                <div className="wu-backlog-picker-blocked">
+                  <p id="backlog-blocked-hint" className="wu-muted" role="status">
+                    {i18nText('Unblock this task in its details before adding it to the board.')}
+                  </p>
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    disabled={movingTask}
+                    onClick={() => {
+                      setPickingFromBacklog(false);
+                      setSelectedTask(selectedBacklogTask);
+                    }}
+                  >
+                    {i18nText('Open task')}
+                  </Button>
+                </div>
+              )}
               {error && <p role="alert">{i18nError(error)}</p>}
               <div className="wu-modal-actions">
                 <Button
@@ -663,9 +682,9 @@ export function BoardPage({
                 <Button
                   variant="primary"
                   type="submit"
-                  disabled={movingTask || !selectedBacklogTaskId}
+                  disabled={movingTask || !selectedBacklogTask || selectedBacklogTask.isBlocked}
                 >
-                  {i18nText('Move to To do')}{' '}
+                  {i18nText('Add to board')}{' '}
                 </Button>
               </div>
             </form>
