@@ -23,37 +23,37 @@ function makeTransactionManager(mocks: {
   replyToMessage?: DirectMessage | null;
 }) {
   return {
-    findOne: jest.fn(
-      async (entity: unknown, options: { where: { id?: string } }) => {
-        if (entity === DirectConversation) {
-          return mocks.conversation !== undefined
+    findOne: jest.fn((entity: unknown, options: { where: { id?: string } }) => {
+      if (entity === DirectConversation) {
+        return Promise.resolve(
+          mocks.conversation !== undefined
             ? mocks.conversation
             : {
                 id: options.where.id,
                 userAId: '11111111-1111-4111-8111-111111111111',
                 userBId: '22222222-2222-4222-8222-222222222222',
-              };
-        }
-        if (entity === DirectMessage) {
-          if (options.where.id === mocks.previousMessage?.id)
-            return mocks.previousMessage;
-          if (options.where.id === mocks.replyToMessage?.id)
-            return mocks.replyToMessage;
-          return null;
-        }
-        return null;
-      },
-    ),
+              },
+        );
+      }
+      if (entity === DirectMessage) {
+        if (options.where.id === mocks.previousMessage?.id)
+          return Promise.resolve(mocks.previousMessage);
+        if (options.where.id === mocks.replyToMessage?.id)
+          return Promise.resolve(mocks.replyToMessage);
+        return Promise.resolve(null);
+      }
+      return Promise.resolve(null);
+    }),
     create: jest.fn(
       (_entity: unknown, data: Partial<DirectMessage>): DirectMessage =>
         Object.assign(new DirectMessage(), data),
     ),
-    insert: jest.fn(async () => ({
+    insert: jest.fn().mockResolvedValue({
       identifiers: [],
       generatedMaps: [],
       raw: [],
-    })),
-    update: jest.fn(async () => ({ affected: 1 })),
+    }),
+    update: jest.fn().mockResolvedValue({ affected: 1 }),
   };
 }
 
@@ -61,7 +61,6 @@ describe('SocialService', () => {
   const senderId = '11111111-1111-4111-8111-111111111111';
   const recipientId = '22222222-2222-4222-8222-222222222222';
   const conversationId = '33333333-3333-4333-8333-333333333333';
-  const messageId = '44444444-4444-4444-8444-444444444444';
 
   let service: SocialService;
 
@@ -100,7 +99,7 @@ describe('SocialService', () => {
       create: jest.fn((data: Partial<DirectConversation>) =>
         Object.assign(new DirectConversation(), data),
       ),
-      save: jest.fn(async (conv: DirectConversation) => conv),
+      save: jest.fn((conv: DirectConversation) => Promise.resolve(conv)),
       update: jest.fn().mockResolvedValue({ affected: 1 }),
     };
 
@@ -149,7 +148,7 @@ describe('SocialService', () => {
     it('throws NotFoundException when other user is not active', async () => {
       usersService.findById.mockResolvedValue({
         id: recipientId,
-        status: UserStatus.SUSPENDED,
+        status: UserStatus.DISABLED,
       });
       await expect(
         service.openConversation(senderId, recipientId),
@@ -273,7 +272,9 @@ describe('SocialService', () => {
       await service.markRead(senderId, conversationId);
       expect(conversationsRepository.update).toHaveBeenCalledWith(
         { id: conversationId },
-        expect.objectContaining({ userALastReadAt: expect.any(Date) }),
+        expect.objectContaining({
+          userALastReadAt: expect.any(Date) as unknown,
+        }),
       );
       expect(directChatGateway.emitReadUpdated).toHaveBeenCalledWith(senderId);
     });
@@ -288,7 +289,9 @@ describe('SocialService', () => {
       await service.markRead(senderId, conversationId);
       expect(conversationsRepository.update).toHaveBeenCalledWith(
         { id: conversationId },
-        expect.objectContaining({ userBLastReadAt: expect.any(Date) }),
+        expect.objectContaining({
+          userBLastReadAt: expect.any(Date) as unknown,
+        }),
       );
       expect(directChatGateway.emitReadUpdated).toHaveBeenCalledWith(senderId);
     });
@@ -495,7 +498,7 @@ describe('SocialService', () => {
       const result = await service.listMessages(senderId, conversationId, {});
       expect(messagesRepository.find).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { conversationId, deletedAt: expect.anything() },
+          where: { conversationId, deletedAt: expect.anything() as unknown },
           order: { createdAt: 'DESC', id: 'DESC' },
           skip: 0,
           take: 20,

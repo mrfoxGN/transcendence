@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { InvitationStatus } from '../../../database/enums/database.enums';
 import { randomUUID } from 'crypto';
 import { In, IsNull, Repository } from 'typeorm';
 
@@ -100,7 +101,7 @@ export class NotificationsService {
         notification.relatedResourceId ?? '',
       );
       const expired =
-        invitation?.status === 'PENDING' &&
+        invitation?.status === InvitationStatus.PENDING &&
         invitation.expiresAt &&
         invitation.expiresAt <= new Date();
       return {

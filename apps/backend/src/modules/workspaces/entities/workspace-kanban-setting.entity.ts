@@ -58,7 +58,7 @@ export class WorkspaceKanbanSetting {
   definitionOfDone!: unknown;
 
   @Column({ name: 'board_columns', type: 'json', nullable: true })
-  boardColumns?: unknown | null;
+  boardColumns?: unknown;
 
   @Column({
     name: 'created_at',

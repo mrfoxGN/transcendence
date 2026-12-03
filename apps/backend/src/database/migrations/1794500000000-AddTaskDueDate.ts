@@ -9,7 +9,9 @@ export class AddTaskDueDate1794500000000 implements MigrationInterface {
 
     let after = '';
     while (true) {
-      const rows: { id: string; legacyUtc: string }[] = await queryRunner.query(
+      const rows = await queryRunner.manager.query<
+        { id: string; legacyUtc: string }[]
+      >(
         `SELECT id, DATE_FORMAT(due_at, '%Y-%m-%dT%H:%i:%s.%fZ') AS legacyUtc
          FROM tasks WHERE due_at IS NOT NULL AND due_date IS NULL AND id > ?
          ORDER BY id LIMIT 500`,

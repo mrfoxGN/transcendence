@@ -63,7 +63,7 @@ describe('Friendships endpoints', () => {
 
     app = module.createNestApplication();
 
-    app.use((httpRequest, _response, next) => {
+    app.use((httpRequest: Request, _response: unknown, next: () => void) => {
       const authenticatedRequest = httpRequest as Request & {
         user?: { id: string };
       };

@@ -83,7 +83,7 @@ describe('AuthService', () => {
     });
     const result = await service.login({ email, password });
     expect(Object.keys(result)).toEqual(['accessToken']);
-    const payload = await jwt.verifyAsync(result.accessToken);
+    const payload = await jwt.verifyAsync<{ sub: string }>(result.accessToken!);
     expect(payload).toMatchObject({
       sub: id,
       tokenType: 'access',
@@ -93,8 +93,9 @@ describe('AuthService', () => {
   });
 
   it('revokes tokens before disconnecting a logged-out user', async () => {
-    users.revokeTokens.mockImplementation(async () => {
+    users.revokeTokens.mockImplementation(() => {
       expect(workspace.disconnectUser).not.toHaveBeenCalled();
+      return Promise.resolve();
     });
     await service.logout(id);
     expect(users.revokeTokens).toHaveBeenCalledWith(id);
@@ -150,14 +151,14 @@ describe('AuthService', () => {
         'https://api.resend.com/emails',
         expect.objectContaining({
           method: 'POST',
-          body: expect.any(String),
+          body: expect.any(String) as unknown,
         }),
       );
       const options = fetchMock.mock.calls[0][1] as RequestInit;
       expect(JSON.parse(options.body as string)).toMatchObject({
         to: [email],
         subject: 'Verify your email',
-        text: expect.stringContaining('012345'),
+        text: expect.stringContaining('012345') as unknown,
       });
     });
 
@@ -221,7 +222,9 @@ describe('AuthService', () => {
       expect(result.twoFactorRequired).toBe(true);
       expect(result.twoFactorToken).toBeDefined();
 
-      const payload = await jwt.verifyAsync(result.twoFactorToken!);
+      const payload = await jwt.verifyAsync<Record<string, unknown>>(
+        result.twoFactorToken!,
+      );
       expect(payload).toMatchObject({
         sub: id,
         purpose: '2fa_login',
@@ -247,7 +250,9 @@ describe('AuthService', () => {
       });
       expect(result.accessToken).toBeDefined();
 
-      const payload = await jwt.verifyAsync(result.accessToken!);
+      const payload = await jwt.verifyAsync<Record<string, unknown>>(
+        result.accessToken!,
+      );
       expect(payload).toMatchObject({
         sub: id,
         tokenType: 'access',

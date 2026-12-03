@@ -13,8 +13,8 @@ import {
   Or,
   Repository,
 } from 'typeorm';
-
 import { WorkspaceMembership } from '../../workspaces/entities/workspace-membership.entity';
+
 import { Workspace } from '../../workspaces/entities/workspace.entity';
 import { WorkspacesService } from '../../workspaces/services/workspaces.service';
 import { ChatMessage } from '../entities/chat-message.entity';
@@ -31,35 +31,35 @@ function makeTransactionManager(mocks: {
   replyToMessage?: ChatMessage | null;
 }) {
   return {
-    findOne: jest.fn(
-      async (entity: unknown, options: { where: { id?: string } }) => {
-        if (entity === Workspace) {
-          return mocks.workspace !== undefined
+    findOne: jest.fn((entity: unknown, options: { where: { id?: string } }) => {
+      if (entity === Workspace) {
+        return Promise.resolve(
+          mocks.workspace !== undefined
             ? mocks.workspace
             : Object.assign(new Workspace(), {
                 id: options.where.id,
                 archivedAt: null,
-              });
-        }
-        if (entity === ChatMessage) {
-          if (options.where.id === mocks.previousMessage?.id)
-            return mocks.previousMessage;
-          if (options.where.id === mocks.replyToMessage?.id)
-            return mocks.replyToMessage;
-          return null;
-        }
-        return null;
-      },
-    ),
+              }),
+        );
+      }
+      if (entity === ChatMessage) {
+        if (options.where.id === mocks.previousMessage?.id)
+          return Promise.resolve(mocks.previousMessage);
+        if (options.where.id === mocks.replyToMessage?.id)
+          return Promise.resolve(mocks.replyToMessage);
+        return Promise.resolve(null);
+      }
+      return Promise.resolve(null);
+    }),
     create: jest.fn(
       (_entity: unknown, data: Partial<ChatMessage>): ChatMessage =>
         Object.assign(new ChatMessage(), data),
     ),
-    insert: jest.fn(async () => ({
+    insert: jest.fn().mockResolvedValue({
       identifiers: [],
       generatedMaps: [],
       raw: [],
-    })),
+    }),
   };
 }
 
@@ -316,7 +316,7 @@ describe('ChatService', () => {
           where: {
             id: replyTargetId,
             workspaceId,
-            deletedAt: expect.anything(),
+            deletedAt: expect.anything() as unknown,
           },
         }),
       );
@@ -430,7 +430,7 @@ describe('ChatService', () => {
       );
       expect(chatMessagesRepository.find).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { workspaceId, deletedAt: expect.anything() },
+          where: { workspaceId, deletedAt: expect.anything() as unknown },
           relations: { replyTo: true },
           order: { createdAt: 'DESC', id: 'DESC' },
           skip: 0,

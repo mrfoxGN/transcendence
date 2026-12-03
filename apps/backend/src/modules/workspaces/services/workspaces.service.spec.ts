@@ -453,8 +453,8 @@ describe('WorkspacesService archive/unarchive/delete', () => {
 
     const service = createTestWorkspacesService(
       dataSource,
-      undefined as never,
-      undefined as never,
+      undefined,
+      undefined,
       activitySink(),
     );
 
@@ -520,8 +520,8 @@ describe('WorkspacesService archive/unarchive/delete', () => {
 
     const service = createTestWorkspacesService(
       dataSource,
-      undefined as never,
-      undefined as never,
+      undefined,
+      undefined,
       activitySink(),
     );
 
@@ -835,8 +835,8 @@ describe('WorkspacesService removeMember', () => {
 
     const service = createTestWorkspacesService(
       dataSource,
-      undefined as never,
-      undefined as never,
+      undefined,
+      undefined,
       activitiesService as never,
     );
 
@@ -910,8 +910,8 @@ describe('WorkspacesService removeMember', () => {
 
     const service = createTestWorkspacesService(
       dataSource,
-      undefined as never,
-      undefined as never,
+      undefined,
+      undefined,
       activitiesService as never,
     );
 
@@ -1077,11 +1077,13 @@ describe('WorkspacesService createInvitation', () => {
     };
 
     const transactionManager = {
-      save: jest.fn(async (_entity: unknown, data: unknown) => data),
+      save: jest.fn((_entity: unknown, data: unknown) => Promise.resolve(data)),
     };
 
     const dataSource = {
-      transaction: jest.fn(async (callback) => callback(transactionManager)),
+      transaction: jest.fn((callback: (manager: unknown) => Promise<unknown>) =>
+        callback(transactionManager),
+      ),
       getRepository: jest.fn((entity) => {
         if (entity === Workspace) {
           return workspaceRepository;
@@ -1171,7 +1173,7 @@ describe('WorkspacesService createInvitation', () => {
         workspaceId,
         type: 'WORKSPACE_INVITATION',
         relatedResourceType: 'workspace_invitation',
-        relatedResourceId: expect.any(String),
+        relatedResourceId: expect.any(String) as unknown,
       }),
     );
 
@@ -1198,12 +1200,16 @@ describe('WorkspacesService createInvitation', () => {
     };
 
     const transactionManager = {
-      save: jest.fn(async (entity: unknown, data: unknown) => {
-        if (entity === WorkspaceInvitation) return data;
-        throw new Error('Notification unavailable');
+      save: jest.fn((entity: unknown, data: unknown) => {
+        if (entity === WorkspaceInvitation) return Promise.resolve(data);
+        return Promise.reject(new Error('Notification unavailable'));
       }),
     };
 
+    const transaction = jest.fn(
+      (callback: (manager: unknown) => Promise<unknown>) =>
+        callback(transactionManager),
+    );
     const dataSource = {
       getRepository: jest.fn((entity) => {
         if (entity === Workspace) return workspaceRepository;
@@ -1211,10 +1217,7 @@ describe('WorkspacesService createInvitation', () => {
         if (entity === WorkspaceInvitation) return invitationRepository;
         throw new Error('Unexpected repository');
       }),
-      transaction: jest.fn(
-        async (callback: (manager: unknown) => Promise<unknown>) =>
-          callback(transactionManager),
-      ),
+      transaction,
     } as unknown as DataSource;
 
     const usersService = {
@@ -1243,7 +1246,7 @@ describe('WorkspacesService createInvitation', () => {
       }),
     ).rejects.toThrow('Notification unavailable');
 
-    expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+    expect(transaction).toHaveBeenCalledTimes(1);
     expect(transactionManager.save).toHaveBeenCalledTimes(2);
 
     expect(transactionManager.save).toHaveBeenNthCalledWith(
@@ -2243,7 +2246,7 @@ describe('WorkspacesService cancelInvitation', () => {
     const service = createTestWorkspacesService(
       dataSource,
       {} as UsersService,
-      undefined as never,
+      undefined,
       activitySink(),
     );
 
@@ -2450,7 +2453,7 @@ describe('WorkspacesService kanban settings', () => {
     const service = createTestWorkspacesService(
       dataSource,
       {} as UsersService,
-      undefined as never,
+      undefined,
       activitySink(),
     );
 

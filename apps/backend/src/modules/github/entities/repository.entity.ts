@@ -9,7 +9,6 @@ import {
 
 import { RepositoryVisibility } from '../../../database/enums/database.enums';
 
-import { GitHubInstallation } from './github-installation.entity';
 import { User } from '../../users/entities/user.entity';
 import { Workspace } from '../../workspaces/entities/workspace.entity';
 
@@ -39,23 +38,6 @@ export class Repository {
     name: 'workspace_id',
   })
   workspace!: Workspace;
-
-  @Column({
-    name: 'installation_id',
-    type: 'char',
-    length: 36,
-    nullable: true,
-  })
-  installationId!: string | null;
-
-  @ManyToOne(() => GitHubInstallation, {
-    nullable: true,
-    onDelete: 'SET NULL',
-  })
-  @JoinColumn({
-    name: 'installation_id',
-  })
-  installation!: GitHubInstallation | null;
 
   @Column({
     name: 'connected_by_id',

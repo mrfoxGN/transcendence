@@ -1,8 +1,7 @@
 import request from 'supertest';
 
 describe('Application E2E', () => {
-  const baseUrl =
-    process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3000';
+  const baseUrl = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3000';
 
   it('GET /', async () => {
     await request(baseUrl)
@@ -12,8 +11,6 @@ describe('Application E2E', () => {
   });
 
   it('GET /health', async () => {
-    await request(baseUrl)
-      .get('/health')
-      .expect(200);
+    await request(baseUrl).get('/health').expect(200);
   });
 });

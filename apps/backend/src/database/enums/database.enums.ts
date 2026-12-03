@@ -40,33 +40,8 @@ export enum TaskPriority {
   URGENT = 'URGENT',
 }
 
-export enum GitHubAccountType {
-  USER = 'USER',
-  ORGANIZATION = 'ORGANIZATION',
-}
-
-export enum GitHubInstallationStatus {
-  ACTIVE = 'ACTIVE',
-  SUSPENDED = 'SUSPENDED',
-  DELETED = 'DELETED',
-}
-
 export enum RepositoryVisibility {
   PUBLIC = 'PUBLIC',
   PRIVATE = 'PRIVATE',
   INTERNAL = 'INTERNAL',
-}
-
-export enum RepositoryEntryType {
-  FILE = 'FILE',
-  DIRECTORY = 'DIRECTORY',
-  SYMLINK = 'SYMLINK',
-  SUBMODULE = 'SUBMODULE',
-}
-
-export enum TaskRepositoryLinkType {
-  REPOSITORY = 'REPOSITORY',
-  BRANCH = 'BRANCH',
-  FILE = 'FILE',
-  COMMIT = 'COMMIT',
 }

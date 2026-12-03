@@ -136,8 +136,9 @@ describe('GitHubSyncService', () => {
     dataSource.getRepository.mockReturnValue(databaseRepository);
 
     dataSource.transaction.mockImplementation(
-      async (callback: (manager: typeof manager) => Promise<unknown>) =>
-        callback(manager),
+      async (
+        callback: (transactionManager: typeof manager) => Promise<unknown>,
+      ) => callback(manager),
     );
 
     service = new GitHubSyncService(

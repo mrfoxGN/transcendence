@@ -26,16 +26,7 @@ export class InitialSchema1789763235441 implements MigrationInterface {
       `CREATE TABLE \`friendships\` (\`id\` char(36) NOT NULL, \`user_a_id\` char(36) NOT NULL, \`user_b_id\` char(36) NOT NULL, \`requested_by_id\` char(36) NOT NULL, \`status\` enum ('PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED') NOT NULL, \`requested_at\` datetime(6) NOT NULL, \`responded_at\` datetime(6) NULL, UNIQUE INDEX \`uq_friendships_user_pair\` (\`user_a_id\`, \`user_b_id\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
     );
     await queryRunner.query(
-      `CREATE TABLE \`github_accounts\` (\`id\` char(36) NOT NULL, \`user_id\` char(36) NOT NULL, \`github_user_id\` varchar(32) NOT NULL, \`github_login\` varchar(255) NOT NULL, \`avatar_url\` varchar(500) NULL, \`profile_url\` varchar(500) NULL, \`connected_at\` datetime(6) NOT NULL, \`updated_at\` datetime(6) NOT NULL, UNIQUE INDEX \`IDX_706b85c143ca9fce6b0d2109b3\` (\`github_user_id\`), UNIQUE INDEX \`REL_2abe4d09959ff963e5489f345d\` (\`user_id\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
-    );
-    await queryRunner.query(
-      `CREATE TABLE \`github_installations\` (\`id\` char(36) NOT NULL, \`github_installation_id\` varchar(32) NOT NULL, \`connected_by_id\` char(36) NULL, \`target_github_id\` varchar(32) NOT NULL, \`target_login\` varchar(255) NOT NULL, \`target_type\` enum ('USER', 'ORGANIZATION') NOT NULL, \`status\` enum ('ACTIVE', 'SUSPENDED', 'DELETED') NOT NULL, \`created_at\` datetime(6) NOT NULL, \`updated_at\` datetime(6) NOT NULL, UNIQUE INDEX \`IDX_c50669ae15455855ae68a7ce5b\` (\`github_installation_id\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
-    );
-    await queryRunner.query(
-      `CREATE TABLE \`repositories\` (\`id\` char(36) NOT NULL, \`workspace_id\` char(36) NOT NULL, \`installation_id\` char(36) NULL, \`connected_by_id\` char(36) NULL, \`github_repository_id\` varchar(32) NOT NULL, \`owner_login\` varchar(255) NOT NULL, \`name\` varchar(255) NOT NULL, \`full_name\` varchar(512) NOT NULL, \`repository_url\` varchar(1000) NOT NULL, \`default_branch\` varchar(255) NOT NULL, \`visibility\` enum ('PUBLIC', 'PRIVATE', 'INTERNAL') NOT NULL, \`last_synced_at\` datetime(6) NULL, \`created_at\` datetime(6) NOT NULL, \`updated_at\` datetime(6) NOT NULL, \`disconnected_at\` datetime(6) NULL, UNIQUE INDEX \`uq_repositories_workspace_github_repository\` (\`workspace_id\`, \`github_repository_id\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
-    );
-    await queryRunner.query(
-      `CREATE TABLE \`github_webhook_deliveries\` (\`id\` char(36) NOT NULL, \`delivery_id\` varchar(100) NOT NULL, \`repository_id\` char(36) NULL, \`event_type\` varchar(100) NOT NULL, \`event_action\` varchar(100) NULL, \`status\` enum ('RECEIVED', 'PROCESSING', 'PROCESSED', 'FAILED', 'IGNORED') NOT NULL, \`received_at\` datetime(6) NOT NULL, \`processed_at\` datetime(6) NULL, \`error_message\` text NULL, UNIQUE INDEX \`IDX_f4d16026490647e7eede5bdca1\` (\`delivery_id\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
+      `CREATE TABLE \`repositories\` (\`id\` char(36) NOT NULL, \`workspace_id\` char(36) NOT NULL, \`connected_by_id\` char(36) NULL, \`github_repository_id\` varchar(32) NOT NULL, \`owner_login\` varchar(255) NOT NULL, \`name\` varchar(255) NOT NULL, \`full_name\` varchar(512) NOT NULL, \`repository_url\` varchar(1000) NOT NULL, \`default_branch\` varchar(255) NOT NULL, \`visibility\` enum ('PUBLIC', 'PRIVATE', 'INTERNAL') NOT NULL, \`last_synced_at\` datetime(6) NULL, \`created_at\` datetime(6) NOT NULL, \`updated_at\` datetime(6) NOT NULL, \`disconnected_at\` datetime(6) NULL, UNIQUE INDEX \`uq_repositories_workspace_github_repository\` (\`workspace_id\`, \`github_repository_id\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
     );
     await queryRunner.query(
       `CREATE TABLE \`notes\` (\`id\` char(36) NOT NULL, \`workspace_id\` char(36) NOT NULL, \`creator_id\` char(36) NULL, \`title\` varchar(200) NOT NULL, \`content\` longtext NULL, \`created_at\` datetime(6) NOT NULL, \`updated_at\` datetime(6) NOT NULL, \`deleted_at\` datetime(6) NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
@@ -45,9 +36,6 @@ export class InitialSchema1789763235441 implements MigrationInterface {
     );
     await queryRunner.query(
       `CREATE TABLE \`repository_commits\` (\`id\` char(36) NOT NULL, \`repository_id\` char(36) NOT NULL, \`sha\` varchar(64) NOT NULL, \`message\` text NOT NULL, \`author_github_user_id\` varchar(32) NULL, \`author_name\` varchar(255) NULL, \`committer_name\` varchar(255) NULL, \`matched_user_id\` char(36) NULL, \`committed_at\` datetime(6) NOT NULL, \`github_url\` varchar(1000) NULL, \`created_at\` datetime(6) NOT NULL, INDEX \`idx_repository_commits_repository_committed_at\` (\`repository_id\`, \`committed_at\`), UNIQUE INDEX \`uq_repository_commits_repository_sha\` (\`repository_id\`, \`sha\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
-    );
-    await queryRunner.query(
-      `CREATE TABLE \`repository_entries\` (\`id\` char(36) NOT NULL, \`repository_id\` char(36) NOT NULL, \`branch_name\` varchar(255) NOT NULL, \`path\` varchar(2048) NOT NULL, \`path_hash\` char(64) NOT NULL, \`parent_path\` varchar(2048) NULL, \`name\` varchar(255) NOT NULL, \`entry_type\` enum ('FILE', 'DIRECTORY', 'SYMLINK', 'SUBMODULE') NOT NULL, \`object_sha\` varchar(64) NULL, \`size_bytes\` bigint NULL, \`last_synced_at\` datetime(6) NOT NULL, UNIQUE INDEX \`uq_repository_entries_repository_branch_path_hash\` (\`repository_id\`, \`branch_name\`, \`path_hash\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
     );
     await queryRunner.query(
       `CREATE TABLE \`tasks\` (\`id\` char(36) NOT NULL, \`workspace_id\` char(36) NOT NULL, \`creator_id\` char(36) NULL, \`title\` varchar(200) NOT NULL, \`description\` text NULL, \`acceptance_criteria\` text NULL, \`status\` enum ('BACKLOG', 'READY', 'IN_PROGRESS', 'REVIEW', 'DONE', 'CANCELLED') NOT NULL, \`priority\` enum ('LOW', 'MEDIUM', 'HIGH', 'URGENT') NULL, \`position\` int NOT NULL DEFAULT '0', \`is_blocked\` tinyint NOT NULL DEFAULT 0, \`blocked_reason\` text NULL, \`blocked_at\` datetime(6) NULL, \`due_at\` datetime(6) NULL, \`created_at\` datetime(6) NOT NULL, \`updated_at\` datetime(6) NOT NULL, \`completed_at\` datetime(6) NULL, \`cancelled_at\` datetime(6) NULL, \`deleted_at\` datetime(6) NULL, INDEX \`idx_tasks_due_at\` (\`due_at\`), INDEX \`idx_tasks_workspace_priority\` (\`workspace_id\`, \`priority\`), INDEX \`idx_tasks_workspace_status_position\` (\`workspace_id\`, \`status\`, \`position\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
@@ -60,9 +48,6 @@ export class InitialSchema1789763235441 implements MigrationInterface {
     );
     await queryRunner.query(
       `CREATE TABLE \`task_dependencies\` (\`id\` char(36) NOT NULL, \`task_id\` char(36) NOT NULL, \`depends_on_task_id\` char(36) NOT NULL, \`created_by_id\` char(36) NULL, \`created_at\` datetime(6) NOT NULL, UNIQUE INDEX \`uq_task_dependencies_task_depends_on\` (\`task_id\`, \`depends_on_task_id\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
-    );
-    await queryRunner.query(
-      `CREATE TABLE \`task_repository_links\` (\`id\` char(36) NOT NULL, \`task_id\` char(36) NOT NULL, \`repository_id\` char(36) NOT NULL, \`link_type\` enum ('REPOSITORY', 'BRANCH', 'FILE', 'COMMIT') NOT NULL, \`branch_name\` varchar(255) NULL, \`file_path\` varchar(2048) NULL, \`commit_sha\` varchar(64) NULL, \`created_by_id\` char(36) NULL, \`created_at\` datetime(6) NOT NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
     );
     await queryRunner.query(
       `CREATE TABLE \`task_status_history\` (\`id\` char(36) NOT NULL, \`task_id\` char(36) NOT NULL, \`from_status\` enum ('BACKLOG', 'READY', 'IN_PROGRESS', 'REVIEW', 'DONE', 'CANCELLED') NULL, \`to_status\` enum ('BACKLOG', 'READY', 'IN_PROGRESS', 'REVIEW', 'DONE', 'CANCELLED') NOT NULL, \`changed_by_id\` char(36) NULL, \`changed_at\` datetime(6) NOT NULL, \`note\` varchar(500) NULL, INDEX \`idx_task_status_history_task_changed_at\` (\`task_id\`, \`changed_at\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`,
@@ -119,22 +104,10 @@ export class InitialSchema1789763235441 implements MigrationInterface {
       `ALTER TABLE \`friendships\` ADD CONSTRAINT \`FK_febba0019c98bc0b79d77179752\` FOREIGN KEY (\`requested_by_id\`) REFERENCES \`users\`(\`id\`) ON DELETE RESTRICT ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
-      `ALTER TABLE \`github_accounts\` ADD CONSTRAINT \`FK_2abe4d09959ff963e5489f345da\` FOREIGN KEY (\`user_id\`) REFERENCES \`users\`(\`id\`) ON DELETE CASCADE ON UPDATE NO ACTION`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE \`github_installations\` ADD CONSTRAINT \`FK_923bd25e02122ac6f74be2274b4\` FOREIGN KEY (\`connected_by_id\`) REFERENCES \`users\`(\`id\`) ON DELETE SET NULL ON UPDATE NO ACTION`,
-    );
-    await queryRunner.query(
       `ALTER TABLE \`repositories\` ADD CONSTRAINT \`FK_ef165ed919cfdafd420660e3186\` FOREIGN KEY (\`workspace_id\`) REFERENCES \`workspaces\`(\`id\`) ON DELETE CASCADE ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
-      `ALTER TABLE \`repositories\` ADD CONSTRAINT \`FK_04528850550bd0f2bd69dda3d49\` FOREIGN KEY (\`installation_id\`) REFERENCES \`github_installations\`(\`id\`) ON DELETE SET NULL ON UPDATE NO ACTION`,
-    );
-    await queryRunner.query(
       `ALTER TABLE \`repositories\` ADD CONSTRAINT \`FK_05b35066384060058a231317747\` FOREIGN KEY (\`connected_by_id\`) REFERENCES \`users\`(\`id\`) ON DELETE SET NULL ON UPDATE NO ACTION`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE \`github_webhook_deliveries\` ADD CONSTRAINT \`FK_ae9365beebcbc3abf589929cac4\` FOREIGN KEY (\`repository_id\`) REFERENCES \`repositories\`(\`id\`) ON DELETE SET NULL ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
       `ALTER TABLE \`notes\` ADD CONSTRAINT \`FK_9d730754849395585397c08042e\` FOREIGN KEY (\`workspace_id\`) REFERENCES \`workspaces\`(\`id\`) ON DELETE CASCADE ON UPDATE NO ACTION`,
@@ -153,9 +126,6 @@ export class InitialSchema1789763235441 implements MigrationInterface {
     );
     await queryRunner.query(
       `ALTER TABLE \`repository_commits\` ADD CONSTRAINT \`FK_63f6eea59c8cede6de01524440f\` FOREIGN KEY (\`matched_user_id\`) REFERENCES \`users\`(\`id\`) ON DELETE SET NULL ON UPDATE NO ACTION`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE \`repository_entries\` ADD CONSTRAINT \`FK_cc98aa72298df2b9d1d048dbe80\` FOREIGN KEY (\`repository_id\`) REFERENCES \`repositories\`(\`id\`) ON DELETE CASCADE ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
       `ALTER TABLE \`tasks\` ADD CONSTRAINT \`FK_5cb6ca4667dfa947871694da959\` FOREIGN KEY (\`workspace_id\`) REFERENCES \`workspaces\`(\`id\`) ON DELETE CASCADE ON UPDATE NO ACTION`,
@@ -186,15 +156,6 @@ export class InitialSchema1789763235441 implements MigrationInterface {
     );
     await queryRunner.query(
       `ALTER TABLE \`task_dependencies\` ADD CONSTRAINT \`FK_d6cc17fed2cece5ec14626b7a55\` FOREIGN KEY (\`created_by_id\`) REFERENCES \`users\`(\`id\`) ON DELETE SET NULL ON UPDATE NO ACTION`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE \`task_repository_links\` ADD CONSTRAINT \`FK_3db54f950a0afc927f2ea855f14\` FOREIGN KEY (\`task_id\`) REFERENCES \`tasks\`(\`id\`) ON DELETE CASCADE ON UPDATE NO ACTION`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE \`task_repository_links\` ADD CONSTRAINT \`FK_6c05ed7b2768758c96af7f41d20\` FOREIGN KEY (\`repository_id\`) REFERENCES \`repositories\`(\`id\`) ON DELETE CASCADE ON UPDATE NO ACTION`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE \`task_repository_links\` ADD CONSTRAINT \`FK_91eb094a874229ecd49d184eb11\` FOREIGN KEY (\`created_by_id\`) REFERENCES \`users\`(\`id\`) ON DELETE SET NULL ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
       `ALTER TABLE \`task_status_history\` ADD CONSTRAINT \`FK_984dd79c26d9f7dfec056068176\` FOREIGN KEY (\`task_id\`) REFERENCES \`tasks\`(\`id\`) ON DELETE CASCADE ON UPDATE NO ACTION`,
@@ -266,15 +227,6 @@ export class InitialSchema1789763235441 implements MigrationInterface {
       `ALTER TABLE \`task_status_history\` DROP FOREIGN KEY \`FK_984dd79c26d9f7dfec056068176\``,
     );
     await queryRunner.query(
-      `ALTER TABLE \`task_repository_links\` DROP FOREIGN KEY \`FK_91eb094a874229ecd49d184eb11\``,
-    );
-    await queryRunner.query(
-      `ALTER TABLE \`task_repository_links\` DROP FOREIGN KEY \`FK_6c05ed7b2768758c96af7f41d20\``,
-    );
-    await queryRunner.query(
-      `ALTER TABLE \`task_repository_links\` DROP FOREIGN KEY \`FK_3db54f950a0afc927f2ea855f14\``,
-    );
-    await queryRunner.query(
       `ALTER TABLE \`task_dependencies\` DROP FOREIGN KEY \`FK_d6cc17fed2cece5ec14626b7a55\``,
     );
     await queryRunner.query(
@@ -305,9 +257,6 @@ export class InitialSchema1789763235441 implements MigrationInterface {
       `ALTER TABLE \`tasks\` DROP FOREIGN KEY \`FK_5cb6ca4667dfa947871694da959\``,
     );
     await queryRunner.query(
-      `ALTER TABLE \`repository_entries\` DROP FOREIGN KEY \`FK_cc98aa72298df2b9d1d048dbe80\``,
-    );
-    await queryRunner.query(
       `ALTER TABLE \`repository_commits\` DROP FOREIGN KEY \`FK_63f6eea59c8cede6de01524440f\``,
     );
     await queryRunner.query(
@@ -326,22 +275,10 @@ export class InitialSchema1789763235441 implements MigrationInterface {
       `ALTER TABLE \`notes\` DROP FOREIGN KEY \`FK_9d730754849395585397c08042e\``,
     );
     await queryRunner.query(
-      `ALTER TABLE \`github_webhook_deliveries\` DROP FOREIGN KEY \`FK_ae9365beebcbc3abf589929cac4\``,
-    );
-    await queryRunner.query(
       `ALTER TABLE \`repositories\` DROP FOREIGN KEY \`FK_05b35066384060058a231317747\``,
     );
     await queryRunner.query(
-      `ALTER TABLE \`repositories\` DROP FOREIGN KEY \`FK_04528850550bd0f2bd69dda3d49\``,
-    );
-    await queryRunner.query(
       `ALTER TABLE \`repositories\` DROP FOREIGN KEY \`FK_ef165ed919cfdafd420660e3186\``,
-    );
-    await queryRunner.query(
-      `ALTER TABLE \`github_installations\` DROP FOREIGN KEY \`FK_923bd25e02122ac6f74be2274b4\``,
-    );
-    await queryRunner.query(
-      `ALTER TABLE \`github_accounts\` DROP FOREIGN KEY \`FK_2abe4d09959ff963e5489f345da\``,
     );
     await queryRunner.query(
       `ALTER TABLE \`friendships\` DROP FOREIGN KEY \`FK_febba0019c98bc0b79d77179752\``,
@@ -396,7 +333,6 @@ export class InitialSchema1789763235441 implements MigrationInterface {
       `DROP INDEX \`idx_task_status_history_task_changed_at\` ON \`task_status_history\``,
     );
     await queryRunner.query(`DROP TABLE \`task_status_history\``);
-    await queryRunner.query(`DROP TABLE \`task_repository_links\``);
     await queryRunner.query(
       `DROP INDEX \`uq_task_dependencies_task_depends_on\` ON \`task_dependencies\``,
     );
@@ -418,10 +354,6 @@ export class InitialSchema1789763235441 implements MigrationInterface {
     await queryRunner.query(`DROP INDEX \`idx_tasks_due_at\` ON \`tasks\``);
     await queryRunner.query(`DROP TABLE \`tasks\``);
     await queryRunner.query(
-      `DROP INDEX \`uq_repository_entries_repository_branch_path_hash\` ON \`repository_entries\``,
-    );
-    await queryRunner.query(`DROP TABLE \`repository_entries\``);
-    await queryRunner.query(
       `DROP INDEX \`uq_repository_commits_repository_sha\` ON \`repository_commits\``,
     );
     await queryRunner.query(
@@ -434,24 +366,9 @@ export class InitialSchema1789763235441 implements MigrationInterface {
     await queryRunner.query(`DROP TABLE \`notifications\``);
     await queryRunner.query(`DROP TABLE \`notes\``);
     await queryRunner.query(
-      `DROP INDEX \`IDX_f4d16026490647e7eede5bdca1\` ON \`github_webhook_deliveries\``,
-    );
-    await queryRunner.query(`DROP TABLE \`github_webhook_deliveries\``);
-    await queryRunner.query(
       `DROP INDEX \`uq_repositories_workspace_github_repository\` ON \`repositories\``,
     );
     await queryRunner.query(`DROP TABLE \`repositories\``);
-    await queryRunner.query(
-      `DROP INDEX \`IDX_c50669ae15455855ae68a7ce5b\` ON \`github_installations\``,
-    );
-    await queryRunner.query(`DROP TABLE \`github_installations\``);
-    await queryRunner.query(
-      `DROP INDEX \`REL_2abe4d09959ff963e5489f345d\` ON \`github_accounts\``,
-    );
-    await queryRunner.query(
-      `DROP INDEX \`IDX_706b85c143ca9fce6b0d2109b3\` ON \`github_accounts\``,
-    );
-    await queryRunner.query(`DROP TABLE \`github_accounts\``);
     await queryRunner.query(
       `DROP INDEX \`uq_friendships_user_pair\` ON \`friendships\``,
     );
