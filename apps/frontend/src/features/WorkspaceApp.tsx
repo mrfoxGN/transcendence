@@ -17,7 +17,7 @@ import { Select } from '../shared/controls/Select';
 import { useLanguage } from '../shared/i18n/LanguageProvider';
 import { IllustratedEmptyState } from '../shared/illustrations/EmptyIllustration';
 import { sessionKey, signOut } from './auth/session';
-import { cacheConfirmedTheme, readCachedTheme, readDeviceTheme } from './auth/theme-cache';
+import { cacheDeviceTheme, readDeviceTheme, useDeviceTheme } from './auth/theme-cache';
 import './workspace-app.css';
 import { MessageToast } from './workspace/MessageToast';
 import { NotificationInbox } from './workspace/NotificationInbox';
@@ -235,9 +235,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
   const [settingsSection, setSettingsSection] = useState(location.hash);
   const [projectSection, setProjectSection] = useState(() => location.hash.slice(1));
   const themeSaving = useRef(false);
-  const [browserDark, setBrowserDark] = useState(
-    () => matchMedia('(prefers-color-scheme: dark)').matches,
-  );
+  const { theme, resolvedTheme } = useDeviceTheme();
   const [workspace, setWorkspace] = useState<WorkspaceProfile>();
   const [workspaceError, setWorkspaceError] = useState('');
   const [workspaceAttempt, setWorkspaceAttempt] = useState(0);
@@ -246,14 +244,13 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     id: '',
     username: 'Workspace member',
     email: '',
-    theme: readCachedTheme(token) ?? readDeviceTheme(),
+    theme: readDeviceTheme(),
   }));
   const {
     id: profileId,
     username: profileName,
     email: profileEmail,
     avatarUrl: profileAvatar,
-    theme = 'system',
   } = profile;
   const archived = !!workspace?.archivedAt;
   const [chatThread, setChatThread] = useState(getChatThreadFromUrl);
@@ -363,7 +360,6 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         if (!response.ok) return;
         const profile = (await response.json()) as PersonalProfile;
         if (!controller.signal.aborted) {
-          cacheConfirmedTheme(token, profile.theme);
           setProfile(profile);
         }
       })
@@ -445,14 +441,6 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [page, language]);
-
-  useEffect(() => {
-    const preference = matchMedia('(prefers-color-scheme: dark)');
-    const sync = () => setBrowserDark(preference.matches);
-    preference.addEventListener('change', sync);
-    sync();
-    return () => preference.removeEventListener('change', sync);
-  }, []);
 
   const pageLabel = navigation.find((item) => item.key === page)?.label ?? 'Home';
   const reportingTimeZone =
@@ -661,7 +649,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     themeSaving.current = true;
     try {
       await workspaceRequest('users/' + profileId, token, jsonRequest('PATCH', { theme }));
-      cacheConfirmedTheme(token, theme);
+      cacheDeviceTheme(theme);
       dismissToast('theme-error', false);
       setProfile((current) => ({ ...current, theme }));
       return true;
@@ -1120,7 +1108,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             pageHeading={pageHeading}
             workspace={workspace}
             ownerName={members.items?.find((member) => member.isOwner)?.username}
-            profile={profile}
+            profile={{ ...profile, theme }}
             token={token}
             path={workspacePath}
             navigate={navigate}
@@ -1146,7 +1134,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       data-mobile-sidebar={mobileSidebarOpen ? 'open' : 'closed'}
       dir={direction}
       lang={language}
-      data-theme={theme === 'system' ? (browserDark ? 'dark' : 'light') : theme}
+      data-theme={resolvedTheme}
     >
       {mobileSidebarOpen && (
         <button

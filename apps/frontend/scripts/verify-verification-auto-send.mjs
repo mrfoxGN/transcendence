@@ -30,14 +30,18 @@ try {
                 avatarUrl: '/devup.svg',
                 theme: 'light',
               }
-            : {},
+            : endpoint.endsWith('/email-verification/request')
+              ? { status: 'sent', retryAfterSeconds: 60 }
+              : {},
         ),
       });
     });
     await page.goto(base + path);
     await page.getByRole('timer').waitFor();
     assert.equal(sends, 1, 'Entering the page sends once, including StrictMode');
-    await page.getByText('Code sent to alex@example.test', { exact: true }).waitFor();
+    await page
+      .getByText('Verification email requested. Check your inbox and spam folder.', { exact: true })
+      .waitFor();
     await page.reload();
     await page.getByRole('timer').waitFor();
     assert.equal(sends, 1, 'Reload during cooldown does not send again');
@@ -64,9 +68,11 @@ try {
     if (path.endsWith('/email-verification/request')) {
       sends++;
       return route.fulfill({
-        status: sends === 1 ? 503 : 204,
+        status: sends === 1 ? 503 : 200,
         contentType: 'application/json',
-        body: sends === 1 ? JSON.stringify({ message: 'Could not send email' }) : '',
+        body: JSON.stringify(
+          sends === 1 ? { code: 'EMAIL_SEND_FAILED' } : { status: 'sent', retryAfterSeconds: 60 },
+        ),
       });
     }
     return route.fulfill({
@@ -85,10 +91,12 @@ try {
     });
   });
   await page.goto(base + '/verify-email');
-  await page.getByText('Could not send email', { exact: true }).waitFor();
+  await page.getByText('Could not send verification email. Try again.', { exact: true }).waitFor();
   assert.equal(sends, 1);
   assert.equal(
-    await page.getByText('Code sent to alex@example.test', { exact: true }).count(),
+    await page
+      .getByText('Verification email requested. Check your inbox and spam folder.', { exact: true })
+      .count(),
     0,
     'Failure never claims delivery',
   );

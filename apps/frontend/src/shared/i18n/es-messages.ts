@@ -54,7 +54,9 @@ const authEs: Record<keyof typeof authEn, string> = {
   authCreateAnAccount: 'Crear una cuenta',
   authBackLabel: 'Volver',
   authBackHomeShort: 'Volver al inicio',
-  authVerificationSent: 'Se ha enviado un código de 6 dígitos. Caduca en 10 minutos.',
+  authVerificationSent:
+    'Correo de verificación solicitado. Revisa tu bandeja de entrada y el correo no deseado.',
+  authVerificationCooldown: 'Espera antes de solicitar otro correo de verificación.',
   authVerificationSendFailed: 'No se pudo enviar el correo de verificación. Inténtalo de nuevo.',
   authFullCode: 'Introduce los 6 dígitos del código de verificación.',
   authVerificationInvalid:

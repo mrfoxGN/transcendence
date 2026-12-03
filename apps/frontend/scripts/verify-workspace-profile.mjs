@@ -118,7 +118,7 @@ try {
     if (path === 'auth/profile') result = verificationProfile;
     if (path === 'auth/email-verification/request') {
       sends++;
-      result = {};
+      result = { status: 'sent', retryAfterSeconds: 60 };
     }
     if (path === 'auth/email-verification/confirm') {
       assert.deepEqual(route.request().postDataJSON(), { code: '123456' });

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import './account-onboarding.css';
-import { accountRequest, authRoute, requestedWorkspace } from './auth-routing';
+import { AccountRequestError, accountRequest, authRoute, requestedWorkspace } from './auth-routing';
 import { EntryThemeControl } from './auth/EntryAppearance';
 import { OtpCodeInput } from './auth/OtpCodeInput';
 import { ResendCodeButton } from './auth/ResendCodeButton';
@@ -28,6 +28,7 @@ export interface AccountShellProps {
   children: ReactNode;
   onboarding?: boolean;
   backHref?: string;
+  verification?: boolean;
 }
 export function AccountShell({
   title,
@@ -35,6 +36,7 @@ export function AccountShell({
   children,
   onboarding = false,
   backHref,
+  verification = false,
 }: AccountShellProps) {
   const { t, language } = useLanguage();
   const validation = useLocalizedValidation();
@@ -44,7 +46,10 @@ export function AccountShell({
       tabIndex={-1}
       {...validation}
       lang={language}
-      className={onboarding ? 'auth-page account-onboarding' : 'auth-page'}
+      className={
+        (onboarding ? 'auth-page account-onboarding' : 'auth-page') +
+        (verification ? ' account-verification' : '')
+      }
     >
       <header className="auth-header">
         <a href="/" className="brand" aria-label={t('brandHome')}>
@@ -77,11 +82,23 @@ export function AccountShell({
       </header>
 
       <section className="auth-shell" aria-labelledby="account-title">
-        <div className="auth-header-copy">
-          <h1 id="account-title">{title}</h1>
-          {subtitle && <p className="auth-description">{subtitle}</p>}
+        {!verification && (
+          <div className="auth-header-copy">
+            <h1 id="account-title">{title}</h1>
+            {subtitle && <p className="auth-description">{subtitle}</p>}
+          </div>
+        )}
+        <div className="auth-panel">
+          {verification && (
+            <>
+              <EmailArtwork />
+              <div className="auth-header-copy">
+                <h1 id="account-title">{title}</h1>
+              </div>
+            </>
+          )}
+          {children}
         </div>
-        <div className="auth-panel">{children}</div>
       </section>
     </main>
   );
@@ -106,26 +123,41 @@ export function EmailVerificationForm({
   email,
   autoSend = false,
 }: EmailVerificationFormProps) {
-  const { message, t, language } = useLanguage();
+  const { message, t } = useLanguage();
   const [code, setCode] = useState('');
   const [pending, setPending] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const [codeSent, setCodeSent] = useState(false);
+  function reportSendError(error: unknown) {
+    setStatusMessage('');
+    if (error instanceof AccountRequestError && error.code === 'VERIFICATION_COOLDOWN') {
+      setErrorMessage('');
+      setStatusMessage('authVerificationCooldown');
+    } else {
+      setErrorMessage('authVerificationSendFailed');
+    }
+  }
   async function sendVerificationCode() {
-    if (pending) return;
+    if (pending) return { retryAfterSeconds: 0 };
     setPending(true);
     setErrorMessage('');
     setStatusMessage('');
     try {
-      await accountRequest('email-verification/request', undefined, token);
-      setCodeSent(true);
+      const result = await accountRequest<
+        { status: 'sent'; retryAfterSeconds: number } | { status: 'already_verified' }
+      >('email-verification/request', undefined, token);
+      if (result?.status === 'already_verified') {
+        onVerified();
+        return { retryAfterSeconds: 0 };
+      }
+      if (
+        result?.status !== 'sent' ||
+        !Number.isFinite(result.retryAfterSeconds) ||
+        result.retryAfterSeconds < 0
+      )
+        throw new Error('Unexpected verification response');
       setStatusMessage('authVerificationSent');
-    } catch (err) {
-      setErrorMessage(
-        language === 'en' && err instanceof Error ? err.message : 'authVerificationSendFailed',
-      );
-      throw err;
+      return { retryAfterSeconds: result.retryAfterSeconds };
     } finally {
       setPending(false);
     }
@@ -140,12 +172,15 @@ export function EmailVerificationForm({
     }
     setPending(true);
     setErrorMessage('');
+    setStatusMessage('');
     try {
       await accountRequest('email-verification/confirm', { code: trimmedCode }, token);
       onVerified();
     } catch (err) {
       setErrorMessage(
-        language === 'en' && err instanceof Error ? err.message : 'authVerificationInvalid',
+        err instanceof AccountRequestError && err.status === 429
+          ? 'authTooMany'
+          : 'authVerificationInvalid',
       );
     } finally {
       setPending(false);
@@ -156,7 +191,7 @@ export function EmailVerificationForm({
       {email && (
         <div className="auth-target-info">
           <Mail size={16} className="auth-target-icon" aria-hidden="true" />
-          <span>{t(codeSent ? 'authCodeSent' : 'authConfirmEmail', { email })}</span>
+          <span>{t('authConfirmEmail', { email })}</span>
         </div>
       )}
 
@@ -196,17 +231,11 @@ export function EmailVerificationForm({
         <ResendCodeButton
           key={email ?? 'verification'}
           onResend={sendVerificationCode}
-          onError={(error) =>
-            setErrorMessage(
-              language === 'en' && error instanceof Error
-                ? error.message
-                : 'authVerificationSendFailed',
-            )
-          }
+          onError={reportSendError}
           autoSend={autoSend && !!email}
           storageKey={'devup.email-verification.cooldown:' + encodeURIComponent(email ?? 'current')}
           disabled={pending}
-          label={codeSent ? t('authResend') : t('authSendVerification')}
+          label={t('authSendVerification')}
           resendLabel={t('authResend')}
         />
       </div>
@@ -338,10 +367,9 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
       title={title}
       subtitle={subtitle}
       onboarding={mode === 'verify'}
+      verification={mode === 'verify'}
       backHref={authRoute('/login', destination)}
     >
-      {mode === 'verify' && <EmailArtwork />}
-
       {/* Mode: Verify Email */}
       {mode === 'verify' && (
         <>
@@ -695,7 +723,7 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
       : t('authVerifyUpdates')
     : t('authAvatarDescription');
   return (
-    <AccountShell title={title} subtitle={subtitle} onboarding>
+    <AccountShell title={title} subtitle={subtitle} onboarding verification={emailStep}>
       {loadError && (
         <div className="auth-alert auth-alert--error" role="alert">
           <AlertCircle size={16} aria-hidden="true" />
@@ -713,17 +741,18 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
       {profile &&
         (emailStep ? (
           <div className="account-email-step">
-            <EmailArtwork />
-            <div className="account-user-verified-header">
-              <VerifiedUserBadge isVerified={Boolean(profile.emailVerified)} size="medium" />
-              <p>
-                {profile.emailVerified ? (
-                  t('authEmailConfirmed')
-                ) : (
-                  <>{t('authConfirmEmail', { email: profile.email })}</>
-                )}
-              </p>
-            </div>
+            {profile.emailVerified && (
+              <div className="account-user-verified-header">
+                <VerifiedUserBadge isVerified={Boolean(profile.emailVerified)} size="medium" />
+                <p>
+                  {profile.emailVerified ? (
+                    t('authEmailConfirmed')
+                  ) : (
+                    <>{t('authConfirmEmail', { email: profile.email })}</>
+                  )}
+                </p>
+              </div>
+            )}
 
             {!profile.emailVerified && token && (
               <EmailVerificationForm
@@ -735,9 +764,7 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
             )}
 
             <a
-              className={
-                profile.emailVerified ? 'button button--primary' : 'button button--secondary'
-              }
+              className={profile.emailVerified ? 'button button--primary' : 'auth-text-link'}
               href={destination}
             >
               {profile.emailVerified ? t('authContinueDevup') : t('authVerifyLater')}

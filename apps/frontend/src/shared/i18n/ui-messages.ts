@@ -1,4 +1,12 @@
 export const uiMessages = {
+  'The file contents do not match its type. Choose the original file.': [
+    'Le contenu du fichier ne correspond pas à son type. Choisissez le fichier original.',
+    'El contenido del archivo no coincide con su tipo. Selecciona el archivo original.',
+  ],
+  'Image preview unavailable. Download the file to view it.': [
+    'Aperçu de l’image indisponible. Téléchargez le fichier pour le consulter.',
+    'Vista previa de la imagen no disponible. Descarga el archivo para verlo.',
+  ],
   'Updated a task': ['A modifié une tâche', 'Actualizó una tarea'],
   'Back to profile': ['Retour au profil', 'Volver al perfil'],
   'Save comment': ['Enregistrer le commentaire', 'Guardar comentario'],

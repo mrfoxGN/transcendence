@@ -46,7 +46,13 @@ try {
         ) {
           requests++;
           const failure = mode === 'reset' ? requests === 2 : requests === 1;
-          return failure ? json({ message: 'Could not send email' }, 503) : json({});
+          return failure
+            ? json({ code: 'EMAIL_SEND_FAILED', message: 'Could not send email' }, 503)
+            : json(
+                path === 'auth/email-verification/request'
+                  ? { status: 'sent', retryAfterSeconds: 60 }
+                  : {},
+              );
         }
         return json(path.includes('unread-count') ? { count: 0 } : []);
       });

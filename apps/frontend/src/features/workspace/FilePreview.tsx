@@ -12,7 +12,7 @@ import {
   FileText,
   FileVideo,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { workspaceRequest, type WorkspaceFile } from './workspace-api';
 
 const rasterTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif'];
@@ -188,6 +188,8 @@ export function FilePreview({
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    setPreview(undefined);
+    setFailed(false);
     if (!supported || !token) return;
     const controller = new AbortController();
     let objectUrl: string | undefined;
@@ -214,11 +216,13 @@ export function FilePreview({
 
   if (!supported || failed)
     return (
-      <div className="wu-file-preview wu-file-preview--fallback">
+      <div className="wu-file-preview wu-file-preview--fallback" role="status">
         <FileTypeIcon file={file} />
         <span>
           {failed
-            ? i18nText('Preview could not be loaded.')
+            ? raster
+              ? i18nText('Image preview unavailable. Download the file to view it.')
+              : i18nText('Preview could not be loaded.')
             : i18nText('Download this file to view it.')}
         </span>
       </div>
@@ -238,39 +242,11 @@ export function FilePreview({
   );
 }
 
-/** Fetch raster thumbnails only when their cards approach the viewport. */
-export function FileThumbnail({
-  file,
-  path,
-  token,
-}: {
-  file: WorkspaceFile;
-  path: string;
-  token: string | null;
-}) {
-  useLanguage();
-  const host = useRef<HTMLSpanElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '100px' },
-    );
-    if (host.current) observer.observe(host.current);
-    return () => observer.disconnect();
-  }, []);
+/** Cards use the same file-type treatment for every format. */
+export function FileThumbnail({ file }: { file: WorkspaceFile }) {
   return (
-    <span ref={host} className="wu-file-thumbnail">
-      {visible && rasterTypes.includes(file.mimeType ?? '') ? (
-        <FilePreview file={file} path={path} token={token} />
-      ) : (
-        <FileTypeIcon file={file} />
-      )}
+    <span className="wu-file-thumbnail">
+      <FileTypeIcon file={file} />
     </span>
   );
 }

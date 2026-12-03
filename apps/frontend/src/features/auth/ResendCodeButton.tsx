@@ -2,9 +2,10 @@ import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import './resend-code.css';
+import { AccountRequestError } from '../auth-routing';
 
 export interface ResendCodeButtonProps {
-  onResend: () => Promise<void>;
+  onResend: () => Promise<void | { retryAfterSeconds: number }>;
   onError?: (error: unknown) => void;
   autoSend?: boolean;
   cooldownSeconds?: number;
@@ -82,6 +83,19 @@ export function ResendCodeButton({
     return () => clearInterval(timer);
   }, [secondsLeft, storageKey]);
 
+  function startCooldown(seconds: number) {
+    const delay = Number.isFinite(seconds) ? Math.max(0, Math.ceil(seconds)) : cooldownSeconds;
+    setSecondsLeft(delay);
+    if (storageKey) {
+      try {
+        if (delay > 0) sessionStorage.setItem(storageKey, String(Date.now() + delay * 1000));
+        else sessionStorage.removeItem(storageKey);
+      } catch {
+        /* Storage is optional. */
+      }
+    }
+  }
+
   async function handleClick() {
     if (secondsLeft > 0 || sending.current || disabled) return;
 
@@ -90,17 +104,15 @@ export function ResendCodeButton({
     setLoading(true);
     setError('');
     try {
-      await onResend();
-      const expiresAt = Date.now() + cooldownSeconds * 1000;
-      setSecondsLeft(cooldownSeconds);
-      if (storageKey) {
-        try {
-          sessionStorage.setItem(storageKey, expiresAt.toString());
-        } catch {
-          // ignore
-        }
-      }
+      const result = await onResend();
+      startCooldown(result?.retryAfterSeconds ?? cooldownSeconds);
     } catch (error) {
+      if (
+        error instanceof AccountRequestError &&
+        error.status === 429 &&
+        error.retryAfterSeconds !== undefined
+      )
+        startCooldown(error.retryAfterSeconds);
       if (onError) onError(error);
       else setError('authResendFailed');
     } finally {

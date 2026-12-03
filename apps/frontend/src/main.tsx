@@ -1,3 +1,4 @@
+import { readDeviceTheme } from './features/auth/theme-cache';
 import { ToastProvider } from './shared/notifications/ToastProvider';
 import { SkipLink } from './shared/ui/SkipLink';
 import '@fontsource-variable/inter';
@@ -14,6 +15,16 @@ import { WorkspacePicker } from './features/WorkspacePicker';
 // Keep the global cascade after feature styles; its order is owned by app.css.
 import './app.css';
 
+// The public landing page always uses light appearance; keep the app preference intact.
+const preference = window.location.pathname === '/' ? 'light' : readDeviceTheme();
+const initialTheme =
+  preference === 'system'
+    ? matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light'
+    : preference;
+document.documentElement.dataset.theme = initialTheme;
+document.documentElement.style.colorScheme = initialTheme;
 document.body.classList.add('devup-design');
 
 const path = window.location.pathname.replace(/\/$/, '');

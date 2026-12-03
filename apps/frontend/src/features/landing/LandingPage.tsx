@@ -45,6 +45,10 @@ function moveHeroGlow(event: PointerEvent<HTMLElement>) {
 }
 
 export function LandingPage() {
+  useEffect(() => {
+    document.documentElement.dataset.theme = 'light';
+    document.documentElement.style.colorScheme = 'light';
+  }, []);
   useLanguage();
   const [systemReduced, setSystemReduced] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -102,7 +106,12 @@ export function LandingPage() {
   }, []);
   return (
     <MotionPreference.Provider value={paused}>
-      <div className="landing" id="top" data-motion={paused ? 'paused' : 'playing'}>
+      <div
+        className="landing"
+        data-theme="light"
+        id="top"
+        data-motion={paused ? 'paused' : 'playing'}
+      >
         <header className="landing-navbar">
           <div className="landing-header section-wrap">
             <Brand />

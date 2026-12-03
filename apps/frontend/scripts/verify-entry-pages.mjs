@@ -51,8 +51,9 @@ await page.route('**/api/**', async (route) => {
   if (path === 'auth/login')
     return json({ twoFactorRequired: true, twoFactorToken: 'challenge-token' });
   if (path === 'auth/login/2fa') return json({ message: 'Invalid verification code' }, 400);
-  if (path === 'auth/password-reset/request' || path === 'auth/email-verification/request')
-    return json({ ok: true });
+  if (path === 'auth/password-reset/request') return json({ ok: true });
+  if (path === 'auth/email-verification/request')
+    return json({ status: 'sent', retryAfterSeconds: 60 });
   if (path === 'auth/email-verification/confirm')
     return json({ message: 'Invalid verification code' }, 400);
   return json([]);

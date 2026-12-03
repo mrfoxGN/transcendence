@@ -692,28 +692,29 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       {deleteTarget && (
         <div className="workspace-create-overlay" role="presentation">
           <section
-            className="workspace-create-modal"
+            className="workspace-create-modal workspace-delete-modal"
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-workspace-title"
+            aria-describedby="delete-workspace-description"
           >
             <h2 id="delete-workspace-title">{ui('Delete workspace?')}</h2>
 
-            <p>
+            <p id="delete-workspace-description">
               {ui("You're about to delete")}
               <strong> {deleteTarget.name}</strong>
               {ui('. Members will lose access to this workspace.')}
             </p>
 
             <label className="workspace-delete-label">
-              {ui('Type')}
-              <strong>{deleteTarget.name}</strong>
-              {ui('to confirm')}
+              <span>
+                {ui('Type')} <strong>{deleteTarget.name}</strong> {ui('to confirm')}
+              </span>
               <input
                 type="text"
                 value={deleteConfirmation}
                 onChange={(event) => setDeleteConfirmation(event.target.value)}
-                placeholder={deleteTarget.name}
+                placeholder={ui('Workspace name')}
                 autoComplete="off"
               />
             </label>
