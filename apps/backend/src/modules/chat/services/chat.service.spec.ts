@@ -4,8 +4,17 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { Repository } from 'typeorm';
+import {
+  Equal,
+  IsNull,
+  LessThan,
+  MoreThanOrEqual,
+  Not,
+  Or,
+  Repository,
+} from 'typeorm';
 
+import { WorkspaceMembership } from '../../workspaces/entities/workspace-membership.entity';
 import { Workspace } from '../../workspaces/entities/workspace.entity';
 import { WorkspacesService } from '../../workspaces/services/workspaces.service';
 import { ChatMessage } from '../entities/chat-message.entity';
@@ -43,6 +52,8 @@ function makeTransactionManager(mocks: {
 function makeRepository() {
   const manager = {
     transaction: jest.fn(),
+    findOne: jest.fn(),
+    update: jest.fn(),
   };
 
   return {
@@ -53,7 +64,8 @@ function makeRepository() {
     save: jest.fn((message: ChatMessage): Promise<ChatMessage> =>
       Promise.resolve(message),
     ),
-    query: jest.fn(),
+    findOne: jest.fn(),
+    count: jest.fn(),
     find: jest.fn((options: unknown): Promise<ChatMessage[]> => {
       void options;
       return Promise.resolve([]);
@@ -97,35 +109,81 @@ describe('ChatService', () => {
 
   describe('unreadCount', () => {
     it('counts workspace unread messages only after checking membership', async () => {
-      chatMessagesRepository.query.mockResolvedValue([{ count: '3' }]);
+      const joinedAt = new Date('2026-11-01T00:00:00Z');
+      chatMessagesRepository.manager.findOne.mockResolvedValue({
+        joinedAt,
+        chatReadAt: null,
+        chatReadMessageId: null,
+      });
+      chatMessagesRepository.count.mockResolvedValue(3);
       await expect(service.unreadCount(workspaceId, userId)).resolves.toBe(3);
-      expect(workspacesService.findOneForUser).toHaveBeenCalledWith(workspaceId, userId);
-      expect(chatMessagesRepository.query).toHaveBeenCalledWith(
-        expect.stringContaining('message.sender_id <> membership.user_id'),
-        [workspaceId, userId],
+      expect(workspacesService.findOneForUser).toHaveBeenCalledWith(
+        workspaceId,
+        userId,
       );
+      expect(chatMessagesRepository.manager.findOne).toHaveBeenCalledWith(
+        WorkspaceMembership,
+        { where: { workspaceId, userId } },
+      );
+      expect(chatMessagesRepository.count).toHaveBeenCalledWith({
+        where: {
+          workspaceId,
+          deletedAt: IsNull(),
+          senderId: Or(IsNull(), Not(userId)),
+          createdAt: MoreThanOrEqual(joinedAt),
+        },
+      });
     });
   });
 
   describe('markRead', () => {
     it('rejects a read update from outside the workspace before touching the cursor', async () => {
-      workspacesService.findOneForUser.mockRejectedValue(new ForbiddenException());
-      await expect(service.markRead(workspaceId, userId, messageId)).rejects.toThrow(ForbiddenException);
-      expect(chatMessagesRepository.query).not.toHaveBeenCalled();
+      workspacesService.findOneForUser.mockRejectedValue(
+        new ForbiddenException(),
+      );
+      await expect(
+        service.markRead(workspaceId, userId, messageId),
+      ).rejects.toThrow(ForbiddenException);
+      expect(chatMessagesRepository.findOne).not.toHaveBeenCalled();
+      expect(chatMessagesRepository.manager.update).not.toHaveBeenCalled();
     });
 
     it('notifies the reader’s sessions only when the cursor moves forward', async () => {
-      chatMessagesRepository.query
-        .mockResolvedValueOnce({ affectedRows: 1 })
-        .mockResolvedValueOnce({ affectedRows: 0 });
+      const createdAt = new Date('2026-11-02T00:00:00Z');
+      chatMessagesRepository.findOne.mockResolvedValue({
+        id: messageId,
+        createdAt,
+      });
+      chatMessagesRepository.manager.update
+        .mockResolvedValueOnce({ affected: 1 })
+        .mockResolvedValueOnce({ affected: 0 });
       await service.markRead(workspaceId, userId, messageId);
       await service.markRead(workspaceId, userId, messageId);
-      expect(chatMessagesRepository.query).toHaveBeenCalledWith(
-        expect.stringContaining('(message.created_at, message.id) >'),
-        [workspaceId, userId, messageId],
+      expect(chatMessagesRepository.findOne).toHaveBeenCalledWith({
+        where: { id: messageId, workspaceId, deletedAt: IsNull() },
+      });
+      expect(chatMessagesRepository.manager.update).toHaveBeenCalledWith(
+        WorkspaceMembership,
+        [
+          {
+            workspaceId,
+            userId,
+            chatReadAt: Or(IsNull(), LessThan(createdAt)),
+          },
+          {
+            workspaceId,
+            userId,
+            chatReadAt: Equal(createdAt),
+            chatReadMessageId: LessThan(messageId),
+          },
+        ],
+        { chatReadAt: createdAt, chatReadMessageId: messageId },
       );
       expect(workspaceChatGateway.emitReadUpdated).toHaveBeenCalledTimes(1);
-      expect(workspaceChatGateway.emitReadUpdated).toHaveBeenCalledWith(userId, workspaceId);
+      expect(workspaceChatGateway.emitReadUpdated).toHaveBeenCalledWith(
+        userId,
+        workspaceId,
+      );
     });
   });
 

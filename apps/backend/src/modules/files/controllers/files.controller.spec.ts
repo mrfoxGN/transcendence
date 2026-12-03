@@ -223,10 +223,10 @@ describe('FilesController', () => {
     );
   });
 
-  it('rejects renaming with invalid characters or empty string', async () => {
+  it.each(['bad/filename', ''])('rejects an invalid display name %j', async (displayName) => {
     await request(httpServer())
       .patch(`/workspaces/${workspaceId}/files/${fileId}`)
-      .send({ displayName: 'bad/filename' })
+      .send({ displayName })
       .expect(400);
 
     expect(filesService.rename).not.toHaveBeenCalled();

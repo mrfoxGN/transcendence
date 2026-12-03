@@ -26,6 +26,7 @@ import {
 } from '../../../database/enums/database.enums';
 import type { UsersService } from '../../users/services/users.service';
 import type { WorkspacesService } from '../../workspaces/services/workspaces.service';
+import { Workspace } from '../../workspaces/entities/workspace.entity';
 import { WorkspaceKanbanSetting } from '../../workspaces/entities/workspace-kanban-setting.entity';
 import { Task } from '../entities/task.entity';
 import { TaskAssignment } from '../entities/task-assignment.entity';
@@ -126,7 +127,12 @@ describe('TasksService', () => {
       setLock: jest.fn().mockReturnThis(),
       getMany: jest.fn().mockResolvedValue([task]),
     };
-    transactionTasks.createQueryBuilder.mockReturnValue(query);
+    transactionTasks.createQueryBuilder.mockReturnValue({
+      ...query,
+      withDeleted: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      getRawOne: jest.fn().mockResolvedValue({ max: null }),
+    });
 
     workspaces = {
       findOneForUser: jest.fn().mockResolvedValue({ id: workspaceId }),
@@ -150,6 +156,10 @@ describe('TasksService', () => {
       ReturnType<typeof makeRepository>
     >([
       [Task, transactionTasks],
+      [Workspace, {
+        ...makeRepository(),
+        findOne: jest.fn().mockResolvedValue({ id: workspaceId }),
+      }],
       [TaskAssignment, assignments],
       [TaskComment, comments],
       [TaskDependency, dependencies],
@@ -259,7 +269,7 @@ describe('TasksService', () => {
         workspaceId,
         userId,
       );
-      expect(tasks.save).toHaveBeenCalledWith(
+      expect(transactionTasks.save).toHaveBeenCalledWith(
         expect.objectContaining({
           workspaceId,
           creatorId: userId,
@@ -310,7 +320,7 @@ describe('TasksService', () => {
       });
 
       expect(result.title).toBe('Build profile');
-      expect(tasks.save).toHaveBeenCalledTimes(1);
+      expect(transactionTasks.save).toHaveBeenCalledTimes(1);
       expect(activities.create).toHaveBeenCalledTimes(1);
     });
 
@@ -474,18 +484,18 @@ describe('TasksService', () => {
 
     it('soft-deletes a task instead of physically deleting it', async () => {
       await service.remove(taskId, userId);
-      expect(tasks.update).toHaveBeenCalledWith(
+      expect(transactionTasks.update).toHaveBeenCalledWith(
         expect.objectContaining({ id: taskId }),
         {
           deletedAt: expect.any(Date) as unknown,
           updatedAt: expect.any(Date) as unknown,
         },
       );
-      expect(tasks.delete).not.toHaveBeenCalled();
+      expect(transactionTasks.delete).not.toHaveBeenCalled();
     });
 
     it('returns 404 when a concurrent request already deleted the task', async () => {
-      tasks.update.mockResolvedValue({ affected: 0 });
+      transactionTasks.update.mockResolvedValue({ affected: 0 });
       await expect(service.remove(taskId, userId)).rejects.toThrow(
         NotFoundException,
       );
@@ -1311,7 +1321,7 @@ describe('TasksService', () => {
       );
 
       await service.remove(taskId, userId);
-      expect(tasks.update).toHaveBeenCalledWith(
+      expect(transactionTasks.update).toHaveBeenCalledWith(
         expect.objectContaining({ id: taskId }),
         {
           deletedAt: expect.any(Date) as unknown,

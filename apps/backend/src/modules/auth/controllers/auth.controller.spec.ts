@@ -16,7 +16,6 @@ import request from 'supertest';
 
 import { UserStatus } from '../../../database/enums/database.enums';
 import { WorkspaceChatGateway } from '../../chat/gateways/workspace-chat.gateway';
-import { DirectChatGateway } from '../../social/gateways/direct-chat.gateway';
 import { UsersService } from '../../users/services/users.service';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { AuthService } from '../services/auth.service';
@@ -61,7 +60,6 @@ describe('Auth endpoints', () => {
     findById: jest.fn(),
   };
 
-  const directChatGateway = { disconnectUser: jest.fn() };
   const workspaceChatGateway = { disconnectUser: jest.fn() };
 
   let app: INestApplication;
@@ -86,7 +84,6 @@ describe('Auth endpoints', () => {
         AuthService,
         JwtAuthGuard,
         { provide: UsersService, useValue: usersService },
-        { provide: DirectChatGateway, useValue: directChatGateway },
         { provide: WorkspaceChatGateway, useValue: workspaceChatGateway },
       ],
     }).compile();
@@ -428,7 +425,6 @@ describe('Auth endpoints', () => {
       loggedOut: true,
     });
     expect(usersService.revokeTokens).toHaveBeenCalledWith(id);
-    expect(directChatGateway.disconnectUser).toHaveBeenCalledWith(id);
     expect(workspaceChatGateway.disconnectUser).toHaveBeenCalledWith(id);
 
     await request(httpServer())
@@ -504,7 +500,7 @@ describe('Auth endpoints', () => {
       },
     );
 
-    it('changes a password and disconnects both chats', async () => {
+    it('changes a password and disconnects the user’s sockets', async () => {
       await request(httpServer())
         .patch('/auth/password')
         .set('Authorization', `Bearer ${token}`)
@@ -515,7 +511,6 @@ describe('Auth endpoints', () => {
         password,
         'new-password',
       );
-      expect(directChatGateway.disconnectUser).toHaveBeenCalledWith(id);
       expect(workspaceChatGateway.disconnectUser).toHaveBeenCalledWith(id);
     });
 
@@ -538,7 +533,7 @@ describe('Auth endpoints', () => {
       expect(usersService.changePassword).not.toHaveBeenCalled();
     });
 
-    it('rejects an incorrect current password without disconnecting chats', async () => {
+    it('rejects an incorrect current password without disconnecting sockets', async () => {
       usersService.changePassword.mockRejectedValueOnce(
         new UnauthorizedException(),
       );
@@ -550,7 +545,6 @@ describe('Auth endpoints', () => {
           newPassword: 'new-password',
         })
         .expect(401);
-      expect(directChatGateway.disconnectUser).not.toHaveBeenCalled();
       expect(workspaceChatGateway.disconnectUser).not.toHaveBeenCalled();
     });
 
