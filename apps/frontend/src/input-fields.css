@@ -17,6 +17,7 @@
 }
 
 /* Icon groups draw the field surface around the icon and its input together. */
+
 :is(.wu-field-label, .auth-form, .workspace-picker-form, .wu-board-rename) :is(input, textarea, select),
 :is(.wu-select, .wu-chat-composer textarea, .wu-chat-search, .wu-command-input) {
   box-sizing: border-box;
@@ -48,11 +49,18 @@
 }
 
 :is(.wu-field-label, .auth-form, .workspace-picker-form, .wu-board-rename, .wu-chat-composer) :is(input, textarea, select):disabled,
-.wu-select:disabled { opacity: .58; cursor: not-allowed; }
+.wu-select:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+}
 
-:is(.wu-chat-search, .wu-command-input) input:focus { outline: none; }
+:is(.wu-chat-search, .wu-command-input) input:focus {
+  outline: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   :is(.wu-field-label, .auth-form, .workspace-picker-form, .wu-board-rename) :is(input, textarea, select),
-  :is(.wu-select, .wu-chat-composer textarea, .wu-chat-search, .wu-command-input) { transition: none; }
+  :is(.wu-select, .wu-chat-composer textarea, .wu-chat-search, .wu-command-input) {
+    transition: none;
+  }
 }

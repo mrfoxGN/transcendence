@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { dictionaries, type TranslationKey } from './messages';
+
 export type { Language } from './locale';
 export { languageNames, isLanguage } from './locale';
 import {
@@ -21,11 +22,14 @@ import {
   isLanguage,
   type Language,
 } from './locale';
+
 function useLanguageState() {
   const language = useSyncExternalStore(subscribeLanguage, getLanguage, () => 'en' as Language);
+
   useLayoutEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = 'ltr';
+
     const titles: Record<string, UiMessageKey> = {
       '': 'From idea to impact',
       '/login': 'Sign in',
@@ -38,16 +42,21 @@ function useLanguageState() {
       '/workspaces': 'Choose a workspace',
     };
     const title = titles[location.pathname.replace(/\/$/, '')];
+
     if (title) document.title = `${i18nText(title)} · DevUP`;
   }, [language]);
+
   useEffect(() => {
     const sync = (event: StorageEvent) => {
       if (event.key === storageKey && isLanguage(event.newValue))
         changeLanguage(event.newValue, false);
     };
+
     window.addEventListener('storage', sync);
+
     return () => window.removeEventListener('storage', sync);
   }, []);
+
   return useMemo(
     () => ({
       language,
@@ -79,20 +88,29 @@ function useLanguageState() {
     [language],
   );
 }
+
 type LanguageContext = ReturnType<typeof useLanguageState>;
+
 const Context = createContext<LanguageContext | null>(null);
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const value = useLanguageState();
+
   useEffect(() => {
     const clear = (event: Event) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
         event.target.setCustomValidity('');
     };
+
     const invalid = (event: Event) => {
       const input = event.target;
+
       if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) return;
+
       input.setCustomValidity('');
+
       if (input.validity.valid) return;
+
       input.setCustomValidity(
         value.t(
           input.validity.valueMissing
@@ -105,21 +123,27 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         ),
       );
     };
+
     document.addEventListener('invalid', invalid, true);
     document.addEventListener('input', clear, true);
     document.querySelectorAll('input, textarea').forEach((input) => {
       if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)
         input.setCustomValidity('');
     });
+
     return () => {
       document.removeEventListener('invalid', invalid, true);
       document.removeEventListener('input', clear, true);
     };
   }, [value]);
+
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
+
 export function useLanguage() {
   const context = useContext(Context);
+
   if (!context) throw new Error('LanguageProvider is required.');
+
   return context;
 }

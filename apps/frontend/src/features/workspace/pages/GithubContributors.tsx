@@ -17,6 +17,7 @@ interface GithubContributorsProps {
 
 export function GithubContributors({ contributors }: GithubContributorsProps) {
   useLanguage();
+
   const sorted = [...contributors].sort((a, b) => b.contributions - a.contributions);
 
   const total = sorted.reduce((sum, contributor) => sum + contributor.contributions, 0);

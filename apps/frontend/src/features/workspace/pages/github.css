@@ -1,45 +1,195 @@
-.wu-github-actions { display: flex; gap: 5px; }
-.wu-repo-summary { padding: 14px 16px; margin: 0 0 16px; }
-.wu-repo-heading { display: flex; align-items: center; gap: 11px; }
-.wu-repo-heading > div { flex: 1; min-width: 0; }
-.wu-repo-heading h2 { margin: 0; font-size: 18px; }
-.wu-repo-heading p { margin: 5px 0 0; color: var(--wu-muted); font-size: 14px; }
-.wu-repo-heading p span { padding: 0 5px; }
-.wu-repo-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
-.wu-repo-stats > div { display: grid; gap: 5px; padding: 12px; border: 1px solid var(--wu-line); border-radius: 9px; color: var(--wu-muted); font-size: 14px; }
-.wu-repo-stats strong { color: var(--wu-ink); font-size: 24px; }
-.wu-github-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr); gap: 14px; }
-.wu-branch-list, .wu-commit-list { display: grid; }
-.wu-branch-row { display: flex; align-items: center; gap: 10px; min-height: 54px; border-bottom: 1px solid var(--wu-line); color: var(--wu-blue); }
-.wu-branch-row:last-child { border-bottom: 0; }
-.wu-branch-row > div { flex: 1; display: grid; min-width: 0; color: var(--wu-ink); }
-.wu-branch-row strong, .wu-commit-row strong { font-size: 16px; }
-.wu-branch-row small { color: var(--wu-muted); font-size: 13px; }
-.wu-branch-row .wu-text-button { margin-left: 12px; }
-.wu-commit-row { min-height: 54px; display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(65px, .4fr) minmax(90px, .6fr) minmax(100px, .7fr); align-items: center; gap: 8px; border-bottom: 1px solid var(--wu-line); color: var(--wu-muted); font-size: 13px; }
-.wu-commit-row:last-child { border-bottom: 0; }
-.wu-commit-row svg { color: var(--wu-blue); }
-.wu-commit-row strong { color: var(--wu-ink); }
-.wu-github-grid .wu-commit-row { grid-template-columns: 22px minmax(0, 1fr) auto; }
-.wu-commit-row > div { min-width: 0; overflow-wrap: anywhere; }
-.wu-alert { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin-bottom: 16px; border: 1px solid color-mix(in srgb, var(--wu-red) 25%, var(--wu-line)); border-radius: 10px; }
-.wu-alert--error { background: var(--wu-red-soft); color: var(--wu-red); }
-.wu-alert > div { display: grid; gap: 5px; }
-.wu-alert strong { font-size: 14px; }
-.wu-alert p { margin: 0 0 4px; font-size: 14px; }
+.wu-github-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.wu-repo-summary {
+  padding: 14px 16px;
+  margin: 0 0 16px;
+}
+
+.wu-repo-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.wu-repo-heading > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.wu-repo-heading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.wu-repo-heading p {
+  margin: 5px 0 0;
+  color: var(--wu-muted);
+  font-size: 14px;
+}
+
+.wu-repo-heading p span {
+  padding: 0 5px;
+}
+
+.wu-repo-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.wu-repo-stats > div {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid var(--wu-line);
+  border-radius: 9px;
+  color: var(--wu-muted);
+  font-size: 14px;
+}
+
+.wu-repo-stats strong {
+  color: var(--wu-ink);
+  font-size: 24px;
+}
+
+.wu-github-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr);
+  gap: 14px;
+}
+
+.wu-branch-list, .wu-commit-list {
+  display: grid;
+}
+
+.wu-branch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  border-bottom: 1px solid var(--wu-line);
+  color: var(--wu-blue);
+}
+
+.wu-branch-row:last-child {
+  border-bottom: 0;
+}
+
+.wu-branch-row > div {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+  color: var(--wu-ink);
+}
+
+.wu-branch-row strong, .wu-commit-row strong {
+  font-size: 16px;
+}
+
+.wu-branch-row small {
+  color: var(--wu-muted);
+  font-size: 13px;
+}
+
+.wu-branch-row .wu-text-button {
+  margin-left: 12px;
+}
+
+.wu-commit-row {
+  min-height: 54px;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) minmax(65px, .4fr) minmax(90px, .6fr) minmax(100px, .7fr);
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--wu-line);
+  color: var(--wu-muted);
+  font-size: 13px;
+}
+
+.wu-commit-row:last-child {
+  border-bottom: 0;
+}
+
+.wu-commit-row svg {
+  color: var(--wu-blue);
+}
+
+.wu-commit-row strong {
+  color: var(--wu-ink);
+}
+
+.wu-github-grid .wu-commit-row {
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+}
+
+.wu-commit-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wu-alert {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border: 1px solid color-mix(in srgb, var(--wu-red) 25%, var(--wu-line));
+  border-radius: 10px;
+}
+
+.wu-alert--error {
+  background: var(--wu-red-soft);
+  color: var(--wu-red);
+}
+
+.wu-alert > div {
+  display: grid;
+  gap: 5px;
+}
+
+.wu-alert strong {
+  font-size: 14px;
+}
+
+.wu-alert p {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
 
 @media (max-width: 680px) {
-  .wu-github-grid { grid-template-columns: minmax(0, 1fr); }
-  .wu-repo-heading { flex-wrap: wrap; }
-  .wu-repo-heading > div { flex-basis: calc(100% - 55px); }
-  .wu-repo-heading > .wu-button { margin-left: auto; }
-  .wu-repo-stats { gap: 6px; }
-  .wu-repo-stats > div { padding: 8px; font-size: 12px; }
-  .wu-commit-row { grid-template-columns: 18px minmax(120px, 1fr) 58px; }
-  .wu-commit-row > :nth-child(4), .wu-commit-row > :nth-child(5) { display: none; }
+  .wu-github-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wu-repo-heading {
+    flex-wrap: wrap;
+  }
+  .wu-repo-heading > div {
+    flex-basis: calc(100% - 55px);
+  }
+  .wu-repo-heading > .wu-button {
+    margin-left: auto;
+  }
+  .wu-repo-stats {
+    gap: 6px;
+  }
+  .wu-repo-stats > div {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .wu-commit-row {
+    grid-template-columns: 18px minmax(120px, 1fr) 58px;
+  }
+  .wu-commit-row > :nth-child(4), .wu-commit-row > :nth-child(5) {
+    display: none;
+  }
 }
 
 /* GitHub 7-day commit activity */
+
 .wu-commit-chart {
   margin-top: 28px;
   padding-top: 20px;
@@ -89,7 +239,6 @@
     gap: 5px;
   }
 }
-
 
 /* GitHub integration header */
 
@@ -298,7 +447,6 @@
     min-height: auto;
     padding: 24px 16px;
   }
-
   .wu-github-intro__actions {
     flex-wrap: wrap;
     justify-content: flex-start;
@@ -309,11 +457,9 @@
   .wu-github-intro__identity {
     gap: 12px;
   }
-
   .wu-github-intro h1 {
     font-size: 21px;
   }
-
   .wu-github-intro__logo {
     flex-basis: 44px;
     width: 44px;
@@ -351,8 +497,7 @@
   font-weight: 550;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    color 160ms ease,
+  transition: color 160ms ease,
     background-color 160ms ease,
     border-color 160ms ease,
     box-shadow 160ms ease;
@@ -394,7 +539,6 @@
     gap: 6px;
     padding: 0 12px 12px;
   }
-
   .wu-github-tab {
     min-height: 38px;
     padding: 0 12px;
@@ -486,7 +630,6 @@
   color: var(--wu-muted);
 }
 
-
 .wu-github-repository__sync {
   display: flex;
   align-items: center;
@@ -506,14 +649,12 @@
     align-items: flex-start;
     padding: 16px 0;
   }
-
   .wu-github-repository__logo {
     flex-basis: 52px;
     width: 52px;
     height: 52px;
     border-radius: 12px;
   }
-
   .wu-github-repository__logo img {
     width: 32px;
     height: 32px;

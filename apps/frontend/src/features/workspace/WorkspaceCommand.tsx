@@ -38,6 +38,7 @@ export function WorkspaceCommand({
         document.querySelector('dialog[open]')
       )
         return;
+
       if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         trigger.current?.click();
@@ -45,6 +46,7 @@ export function WorkspaceCommand({
     }
 
     window.addEventListener('keydown', handleShortcut);
+
     return () => window.removeEventListener('keydown', handleShortcut);
   }, [disabled]);
 

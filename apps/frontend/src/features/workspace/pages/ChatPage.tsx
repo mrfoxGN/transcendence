@@ -58,13 +58,17 @@ const sections = ['Details', 'Members', 'Links'] as const;
 
 function dayLabel(date: Date) {
   const today = new Date();
+
   if (date.toDateString() === today.toDateString()) return i18nText('Today');
+
   today.setDate(today.getDate() - 1);
+
   return date.toDateString() === today.toDateString() ? 'Yesterday' : calendar.format(date);
 }
 
 function Portrait({ name, small, url }: { name: string; small?: boolean; url?: string | null }) {
   useLanguage();
+
   const initials = name
     .trim()
     .split(/\s+/)
@@ -72,6 +76,7 @@ function Portrait({ name, small, url }: { name: string; small?: boolean; url?: s
     .map((part) => part[0])
     .join('')
     .toUpperCase();
+
   return (
     <span className={`wu-chat-portrait${small ? ' is-small' : ''}`} aria-hidden="true">
       <Avatar initials={initials} tone="violet" small={small} preview={false} />
@@ -102,11 +107,14 @@ export function ChatPage({
   workspaceArchived = false,
 }: ChatPageProps) {
   useLanguage();
+
   const [sending, setSending] = useState(false);
   const [sendErrors, setSendErrors] = useState<Record<string, string>>({});
   const [conversationError, setConversationError] = useState('');
+
   useFeedbackToast(conversationError);
   useFeedbackToast(sendErrors[selected]);
+
   const view = useRef<
     { thread: string; atLatest: boolean; anchor?: { id: string; offset: number } } | undefined
   >(undefined);
@@ -119,10 +127,14 @@ export function ChatPage({
   const [searchPage, setSearchPage] = useState(0);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
+
   useFeedbackToast(searchError);
+
   const [hasMoreResults, setHasMoreResults] = useState(false);
   const searchRequest = useRef<AbortController | undefined>(undefined);
+
   useEffect(() => () => searchRequest.current?.abort(), [selected]);
+
   const [filter, setFilter] = useState<(typeof filters)[number]>('All');
   const [section, setSection] = useState<(typeof sections)[number]>('Details');
   const draftKey = `devup:chat-drafts:${profileId}:${workspaceId}`;
@@ -133,6 +145,7 @@ export function ChatPage({
       return {};
     }
   });
+
   useEffect(() => {
     try {
       sessionStorage.setItem(draftKey, JSON.stringify(drafts));
@@ -140,17 +153,23 @@ export function ChatPage({
       /* Drafts remain available while this view is open. */
     }
   }, [draftKey, drafts]);
+
   const [drawer, setDrawer] = useState<'details' | 'new' | 'people'>();
   const [peopleView, setPeopleView] = useState<'friends' | 'received'>('friends');
+
   useEffect(() => {
     const open = () => {
       setPeopleView('received');
       setDrawer('people');
     };
+
     if (window.location.hash === '#people-received') open();
+
     window.addEventListener('devup:open-people', open);
+
     return () => window.removeEventListener('devup:open-people', open);
   }, []);
+
   const [showList, setShowList] = useState(false);
   const [detailsCollapsed, setDetailsCollapsed] = useState(true);
   const messageList = useRef<HTMLDivElement>(null);
@@ -161,10 +180,12 @@ export function ChatPage({
     roster,
     chat.conversations.map((conversation) => conversation.otherUserId),
   );
+
   const teammateName = (id: string | null) =>
     roster.find((member) => member.userId === id)?.username ??
     chat.conversations.find((item) => item.otherUserId === id)?.otherUsername ??
     'DevUP member';
+
   const threads = [
     {
       id: 'team',
@@ -243,7 +264,9 @@ export function ChatPage({
 
   function recordPosition() {
     const list = messageList.current;
+
     if (!list) return;
+
     const top = list.getBoundingClientRect().top;
     const atLatest = list.scrollHeight - list.clientHeight - list.scrollTop < 40;
     const firstVisible = atLatest
@@ -251,6 +274,7 @@ export function ChatPage({
       : Array.from(list.querySelectorAll<HTMLElement>('[data-message-id]')).find(
           (row) => row.getBoundingClientRect().bottom > top,
         );
+
     view.current = {
       thread: thread.id,
       atLatest,
@@ -266,47 +290,62 @@ export function ChatPage({
 
   useLayoutEffect(() => {
     const list = messageList.current;
+
     if (!list) return;
+
     const previous = view.current;
+
     if (!previous || previous.thread !== thread.id || previous.atLatest) {
       list.scrollTop = list.scrollHeight;
     } else if (previous.anchor) {
       const row = list.querySelector<HTMLElement>(
         `[data-message-id="${CSS.escape(previous.anchor.id)}"]`,
       );
+
       if (row)
         list.scrollTop +=
           row.getBoundingClientRect().top -
           list.getBoundingClientRect().top -
           previous.anchor.offset;
     }
+
     recordPosition();
   });
 
   useEffect(() => {
     const input = composer.current;
+
     if (!input) return;
+
     input.style.height = 'auto';
     input.style.height = Math.min(input.scrollHeight, 120) + 'px';
   }, [draft.text, thread.id]);
 
   async function searchHistory(page = 1) {
     const term = page === 1 ? searchTerm.trim() : searchedTerm;
+
     if (!term) return;
+
     searchRequest.current?.abort();
+
     const controller = new AbortController();
+
     searchRequest.current = controller;
     setSearching(true);
     setSearchError('');
+
     if (page === 1) {
       setResults([]);
       setSearchPage(0);
       setHasMoreResults(false);
       setSearchedTerm(term);
     }
+
     try {
       const matches = await chat.search(thread.id, term, page, controller.signal);
+
       if (controller.signal.aborted) return;
+
       setResults((current) =>
         page === 1
           ? matches
@@ -335,7 +374,9 @@ export function ChatPage({
     setSelected(id);
     setSection('Details');
     setShowList(false);
+
     const url = new URL(location.href);
+
     url.searchParams.delete('attachment');
     url.hash = id === 'team' ? '' : 'dm-' + id;
     history.replaceState(history.state, '', url);
@@ -343,10 +384,13 @@ export function ChatPage({
 
   async function startConversation(userId: string, username?: string) {
     if (sending) return;
+
     setSending(true);
     setConversationError('');
+
     try {
       const id = await chat.openConversation(userId, username);
+
       setFilter('All');
       setQuery('');
       selectThread(id);
@@ -362,12 +406,17 @@ export function ChatPage({
 
   async function submitMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     const body = draft.text.trim();
+
     if (!canSend || sending) return;
+
     setSending(true);
     setSendErrors((current) => ({ ...current, [thread.id]: '' }));
+
     try {
       const requestId = draft.requestId ?? crypto.randomUUID();
+
       setDrafts((current) => ({ ...current, [thread.id]: { ...draft, requestId } }));
       await chat.send(thread.id, body, requestId, draft.reply?.id);
       setDrafts((current) =>
@@ -447,6 +496,7 @@ export function ChatPage({
             <ul className="wu-chat-links">
               {links.map((link) => {
                 const address = new URL(link);
+
                 return (
                   <li key={link}>
                     <a href={link} target="_blank" rel="noreferrer" className="wu-chat-link-row">
@@ -482,14 +532,17 @@ export function ChatPage({
           initialView={peopleView}
           onClose={() => {
             setDrawer(undefined);
+
             if (window.location.hash === '#people-received') {
               const url = new URL(window.location.href);
+
               url.hash = '';
               history.replaceState(history.state, '', url);
             }
           }}
           onMessage={async (person) => {
             const id = await chat.openConversation(person.id, person.username);
+
             setFilter('All');
             setQuery('');
             selectThread(id);
@@ -549,6 +602,7 @@ export function ChatPage({
           >
             {visibleThreads.map((item) => {
               const latest = item.messages.at(-1);
+
               return (
                 <div key={item.id}>
                   {(item.id === 'team' ||
@@ -765,6 +819,7 @@ export function ChatPage({
                       disabled={sending}
                       onClick={() => {
                         const preview = (message.content || 'Message').slice(0, 100);
+
                         setDrafts((current) => ({
                           ...current,
                           [thread.id]: {
@@ -866,6 +921,7 @@ export function ChatPage({
                 message.senderId !== null &&
                 previous?.senderId === message.senderId &&
                 date.getTime() - new Date(previous.sentAt).getTime() < 5 * 60 * 1000;
+
               return (
                 <div key={message.id} data-message-id={message.id}>
                   {newDay && (
@@ -916,6 +972,7 @@ export function ChatPage({
                           disabled={sending}
                           onClick={() => {
                             const preview = (message.text || 'Message').slice(0, 100);
+
                             setDrafts((current) => ({
                               ...current,
                               [thread.id]: {
@@ -943,6 +1000,7 @@ export function ChatPage({
               onClick={() => {
                 if (messageList.current)
                   messageList.current.scrollTop = messageList.current.scrollHeight;
+
                 recordPosition();
               }}
             >

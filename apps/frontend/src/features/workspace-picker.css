@@ -1,12 +1,49 @@
-.workspace-picker .workspace-picker-shell { width: min(100%, 460px); }
-.workspace-picker-panel { overflow-wrap: anywhere; }
-.workspace-picker-panel > .button--primary { width: 100%; }
-.workspace-picker-panel p { margin: 0 0 18px; color: var(--muted); }
-.workspace-picker-panel h2 { margin: 0 0 8px; font-size: 15px; }
-.workspace-picker-search { display: grid; gap: 6px; margin-bottom: 16px; font-weight: 650; }
-.workspace-picker-search input { min-width: 0; padding: 9px 12px; }
-.workspace-picker-notifications { justify-content: flex-end; }
-.workspace-picker-list { display: grid; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
+.workspace-picker .workspace-picker-shell {
+  width: min(100%, 460px);
+}
+
+.workspace-picker-panel {
+  overflow-wrap: anywhere;
+}
+
+.workspace-picker-panel > .button--primary {
+  width: 100%;
+}
+
+.workspace-picker-panel p {
+  margin: 0 0 18px;
+  color: var(--muted);
+}
+
+.workspace-picker-panel h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.workspace-picker-search {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-weight: 650;
+}
+
+.workspace-picker-search input {
+  min-width: 0;
+  padding: 9px 12px;
+}
+
+.workspace-picker-notifications {
+  justify-content: flex-end;
+}
+
+.workspace-picker-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
 .workspace-picker-list a {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -17,21 +54,52 @@
   border-radius: 12px;
   background: #fbfcff;
 }
-.workspace-picker-list a:hover { background: #eaf2ff; }
-.workspace-picker-list small { display: block; margin-top: 4px; color: var(--muted); }
-.workspace-picker-form { display: grid; gap: 14px; }
-.workspace-picker-form label { display: grid; gap: 6px; font-weight: 650; }
+
+.workspace-picker-list a:hover {
+  background: #eaf2ff;
+}
+
+.workspace-picker-list small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+.workspace-picker-form {
+  display: grid;
+  gap: 14px;
+}
+
+.workspace-picker-form label {
+  display: grid;
+  gap: 6px;
+  font-weight: 650;
+}
+
 .workspace-picker-form :is(input, textarea) {
   min-width: 0;
   padding: 10px 12px;
   font: inherit;
   font-weight: 400;
 }
-.workspace-picker-form textarea { resize: vertical; }
-.workspace-picker-form [role='alert'] { margin: 0; color: #9a273e; }
-.workspace-picker-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.workspace-picker-form textarea {
+  resize: vertical;
+}
+
+.workspace-picker-form [role='alert'] {
+  margin: 0;
+  color: #9a273e;
+}
+
+.workspace-picker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 
 /* Personal dashboard — DevUP design system */
+
 .workspace-picker.workspace-dashboard {
   --dashboard-border: var(--line);
   --dashboard-radius: 20px;
@@ -76,8 +144,7 @@
   padding: clamp(24px, 4vw, 42px);
   border: 1px solid #e6e7fc;
   border-radius: 24px;
-  background:
-    radial-gradient(circle at 95% 15%, #dcd6ff 0, transparent 36%),
+  background: radial-gradient(circle at 95% 15%, #dcd6ff 0, transparent 36%),
     linear-gradient(115deg, #eff5ff, #f7f3ff 78%, #fff);
 }
 
@@ -86,7 +153,6 @@
     grid-template-columns: 1fr;
     padding-top: 16px;
   }
-
   .workspace-dashboard .workspace-dashboard-sidebar {
     position: static;
   }
@@ -103,6 +169,7 @@
 }
 
 /* Dashboard navigation */
+
 .workspace-dashboard .workspace-dashboard-sidebar-title {
   padding: 12px 14px 18px;
   color: var(--muted);
@@ -161,6 +228,7 @@
 }
 
 /* Welcome banner */
+
 .workspace-dashboard .workspace-dashboard-hero {
   position: relative;
   overflow: hidden;
@@ -203,6 +271,7 @@
 }
 
 /* Replace the narrow authentication layout */
+
 .workspace-dashboard .workspace-picker-shell {
   width: 100%;
   margin: 0;
@@ -223,13 +292,11 @@
   .workspace-dashboard .workspace-dashboard-nav {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-
   .workspace-dashboard .workspace-dashboard-nav :is(a, button) {
     justify-content: center;
     padding: 11px 6px;
     font-size: 12px;
   }
-
   .workspace-dashboard .workspace-dashboard-sidebar-footer,
   .workspace-dashboard .workspace-dashboard-sidebar-title {
     display: none;
@@ -237,6 +304,7 @@
 }
 
 /* DevUP welcome banner — reference design */
+
 .workspace-dashboard .workspace-dashboard-hero {
   min-height: 290px;
   display: flex;
@@ -244,8 +312,7 @@
   justify-content: center;
   align-items: flex-start;
   padding: clamp(28px, 4vw, 44px);
-  background:
-    url('/devupbackground.png') center center / cover no-repeat;
+  background: url('/devupbackground.png') center center / cover no-repeat;
   border: 1px solid #e4e8fb;
   border-radius: 24px;
 }
@@ -264,7 +331,6 @@
   .workspace-dashboard .workspace-dashboard-hero {
     background-position: 60% center;
   }
-
   .workspace-dashboard .workspace-dashboard-hero h2,
   .workspace-dashboard .workspace-dashboard-hero p {
     max-width: 65%;
@@ -277,7 +343,6 @@
     justify-content: flex-start;
     background-position: 70% center;
   }
-
   .workspace-dashboard .workspace-dashboard-hero h2,
   .workspace-dashboard .workspace-dashboard-hero p {
     max-width: 100%;
@@ -285,6 +350,7 @@
 }
 
 /* Create Workspace modal */
+
 .workspace-create-overlay {
   position: fixed;
   inset: 0;
@@ -403,6 +469,7 @@
 }
 
 /* Modern workspace cards */
+
 .workspace-dashboard .workspace-picker-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -426,8 +493,7 @@
   border-radius: 17px;
   background: #fff;
   box-shadow: 0 4px 16px rgba(36, 91, 201, .035);
-  transition:
-    transform .2s ease,
+  transition: transform .2s ease,
     box-shadow .2s ease,
     border-color .2s ease;
 }
@@ -491,13 +557,13 @@
   .workspace-dashboard .workspace-picker-list a {
     transition: none;
   }
-
   .workspace-dashboard .workspace-picker-list a:hover {
     transform: none;
   }
 }
 
 /* Clear workspace descriptions */
+
 .workspace-dashboard .workspace-picker-card-content {
   display: flex;
   flex-direction: column;
@@ -534,8 +600,8 @@
   align-self: center;
 }
 
-
 /* Workspace cards — compact and balanced */
+
 .workspace-dashboard .workspace-picker-list a {
   min-height: 112px;
   padding: 18px 20px;
@@ -573,8 +639,8 @@
   align-self: center;
 }
 
-
 /* Structured workspace cards */
+
 .workspace-dashboard .workspace-picker-list .workspace-picker-card {
   display: flex;
   flex-direction: column;
@@ -646,6 +712,7 @@
 }
 
 /* Neutralize styles from the earlier simple card layout */
+
 .workspace-dashboard .workspace-picker-list .workspace-picker-card > svg {
   display: none;
 }
@@ -659,6 +726,7 @@
 }
 
 /* Personal profile card */
+
 .workspace-dashboard .workspace-dashboard-profile {
   margin-top: 22px;
   padding: 24px;
@@ -752,6 +820,7 @@
 }
 
 /* Dashboard bottom panels */
+
 .workspace-dashboard .workspace-dashboard-bottom-grid {
   display: grid;
   grid-template-columns: 1.15fr 1fr;
@@ -868,6 +937,7 @@
 }
 
 /* FIX: Workspace card action menu */
+
 .workspace-dashboard .workspace-picker-card-wrapper {
   position: relative;
   min-width: 0;
@@ -959,12 +1029,13 @@
 }
 
 /* Leave room for the action button */
+
 .workspace-dashboard .workspace-picker-card-header {
   padding-right: 40px;
 }
 
-
 /* Compact workspace menu */
+
 .workspace-dashboard .workspace-picker-card-menu-popover {
   width: 220px;
   padding: 6px;
@@ -983,6 +1054,7 @@
 }
 
 /* Transfer ownership */
+
 .workspace-dashboard .workspace-transfer-label {
   display: grid;
   gap: 8px;
@@ -1013,6 +1085,7 @@
 }
 
 /* Destructive workspace actions */
+
 .workspace-danger-button {
   border: 1px solid #dc3545;
   background: #dc3545;
@@ -1031,6 +1104,7 @@
 }
 
 /* Delete workspace confirmation */
+
 .workspace-delete-label {
   display: grid;
   gap: 10px;

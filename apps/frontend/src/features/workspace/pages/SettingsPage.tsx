@@ -33,6 +33,7 @@ export type WorkspaceProfile = {
   archivedAt: string | null;
   reportingTimeZone?: string;
 };
+
 type KanbanSettings = {
   activeWipLimit: number;
   definitionOfReady: unknown;
@@ -87,35 +88,47 @@ export function SettingsPage({
   initialTab?: string;
 }) {
   useLanguage();
+
   const [tab, setTab] = useState<string>(
     [...workspaceTabs, ...personalTabs].includes(initialTab) ? initialTab : 'General',
   );
+
   useEffect(() => {
     if ([...workspaceTabs, ...personalTabs].includes(initialTab)) setTab(initialTab);
   }, [initialTab]);
+
   const [navigationOpen, setNavigationOpen] = useState(false);
   const navigationTrigger = useRef<HTMLButtonElement>(null);
   const contentPanel = useRef<HTMLElement>(null);
+
   useLayoutEffect(() => {
     if (contentPanel.current) contentPanel.current.scrollTop = 0;
   }, [tab]);
+
   useEffect(() => {
     const desktop = matchMedia('(min-width: 901px)');
+
     const closeOnDesktop = () => {
       if (desktop.matches) setNavigationOpen(false);
     };
+
     desktop.addEventListener('change', closeOnDesktop);
+
     return () => desktop.removeEventListener('change', closeOnDesktop);
   }, []);
+
   function closeNavigation() {
     setNavigationOpen(false);
     requestAnimationFrame(() => navigationTrigger.current?.focus({ preventScroll: true }));
   }
+
   const [settings, setSettings] = useState<KanbanSettings>();
   const [attempt, setAttempt] = useState(0);
   const [settingsError, setSettingsError] = useState('');
   const [error, setError] = useState('');
+
   useFeedbackToast(error);
+
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -127,7 +140,9 @@ export function SettingsPage({
 
   useEffect(() => {
     if (!token || tab !== 'Board settings') return;
+
     const controller = new AbortController();
+
     void workspaceRequest(path + '/kanban-settings', token, { signal: controller.signal })
       .then((response) => response.json())
       .then((result) => {
@@ -136,16 +151,19 @@ export function SettingsPage({
       .catch((error) => {
         if (!controller.signal.aborted) setSettingsError(error.message);
       });
+
     return () => controller.abort();
   }, [token, path, tab, attempt]);
 
   function save(key: string, value: string | number) {
     if (!token || !editable) return;
+
     pending.current += 1;
     setBusy(true);
     queue.current = queue.current.then(async () => {
       setError('');
       setNotice('');
+
       try {
         const target = tab === 'Board settings' ? path + '/kanban-settings' : path;
         const response = await workspaceRequest(
@@ -154,13 +172,16 @@ export function SettingsPage({
           jsonRequest('PATCH', { [key]: value }),
         );
         const result = await response.json();
+
         if (tab === 'Board settings') {
           setSettings(result);
           onBoard();
         } else {
           onWorkspace(result);
+
           if (key === 'reportingTimeZone') onBoard();
         }
+
         setNotice('Changes saved.');
       } catch (error) {
         setError(
@@ -170,6 +191,7 @@ export function SettingsPage({
         );
       } finally {
         pending.current -= 1;
+
         if (!pending.current) setBusy(false);
       }
     });
@@ -177,14 +199,17 @@ export function SettingsPage({
 
   async function changeArchive() {
     if (!token || busy || !isOwner) return;
+
     setBusy(true);
     setError('');
+
     try {
       const response = await workspaceRequest(
         path + (workspace.archivedAt ? '/unarchive' : '/archive'),
         token,
         { method: 'PATCH' },
       );
+
       onWorkspace(await response.json());
       setConfirm(false);
     } catch (error) {
@@ -196,12 +221,16 @@ export function SettingsPage({
 
   function selectTab(value: string) {
     if (navigationOpen) closeNavigation();
+
     if (contentPanel.current) contentPanel.current.scrollTop = 0;
+
     onSectionChange(value === 'Board settings' ? 'board' : value.toLowerCase());
     setTab(value);
     setError('');
     setNotice('');
+
     const url = new URL(location.href);
+
     url.hash = value === 'Board settings' ? 'board' : value.toLowerCase();
     history.replaceState({ ...history.state }, '', url);
   }
@@ -216,6 +245,7 @@ export function SettingsPage({
           <h2>{i18nLabel(group as string)}</h2>
           {(items as string[]).map((name) => {
             const Icon = sectionIcons[name as keyof typeof sectionIcons];
+
             return (
               <button
                 key={name}

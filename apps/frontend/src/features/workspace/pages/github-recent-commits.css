@@ -173,7 +173,6 @@
   .wu-github-insights {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
   .wu-github-insights > .wu-github-top-contributors {
     grid-column: 1 / -1;
   }

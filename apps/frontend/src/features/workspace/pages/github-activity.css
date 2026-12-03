@@ -84,8 +84,7 @@
   stroke: var(--wu-blue);
   stroke-width: 3;
   cursor: help;
-  transition:
-    r 150ms ease,
+  transition: r 150ms ease,
     stroke-width 150ms ease;
 }
 
@@ -127,7 +126,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
-
   .wu-github-overview > .wu-github-repository {
     padding-right: 0;
     padding-bottom: 20px;

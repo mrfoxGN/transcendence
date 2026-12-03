@@ -22,11 +22,14 @@ export function MessageToast({
   const { language } = useLanguage();
   const { notify, dismiss } = useToasts();
   const callbacks = useRef({ onOpen, onDismiss });
+
   callbacks.current = { onOpen, onDismiss };
+
   const member = members.find((item) => item.userId === notice.message.senderId);
   const sender = member?.username ?? i18nText('Workspace member');
   const avatar = member?.avatarUrl;
   const id = 'message-' + notice.threadId;
+
   useEffect(() => {
     notify({
       id,
@@ -52,6 +55,8 @@ export function MessageToast({
     language,
     notify,
   ]);
+
   useEffect(() => () => dismiss(id, false), [id, dismiss]);
+
   return null;
 }

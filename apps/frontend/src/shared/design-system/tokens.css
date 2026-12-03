@@ -1,4 +1,5 @@
 /* DevUP foundations. Palette values live here; page layout stays with its feature. */
+
 :root {
   --font-family-ui: 'Inter Variable', Inter, system-ui, sans-serif;
   --font-size-caption: 11px;
@@ -24,6 +25,7 @@
   --wu-motion-menu: 150ms;
   --wu-motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
+
 .devup-design :is(.workspace-app, .landing) {
   --wu-canvas: #f2f3f7;
   --wu-surface: #ffffff;
@@ -69,7 +71,6 @@
   --chart-review: #e5aa51;
   --chart-done: #39ad85;
   --chart-cancelled: #d77499;
-
   --wu-mint: #2e715e;
   --wu-mint-soft: #eaf6ef;
   --wu-orange: #9c6a34;
@@ -95,6 +96,7 @@
       transparent 70%
     );
 }
+
 .devup-design .workspace-app[data-theme='dark'] {
   --wu-canvas: #111216;
   --wu-surface: #1d1f25;
@@ -144,7 +146,6 @@
   --chart-review: #efbb70;
   --chart-done: #67cfaa;
   --chart-cancelled: #e896b7;
-
   --wu-mint: #98cdb8;
   --wu-mint-soft: #26362f;
   --wu-orange: #e4bd83;

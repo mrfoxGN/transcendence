@@ -9,6 +9,7 @@
   font-size: 13px;
   line-height: 1.5;
 }
+
 .devup-design .resend-container > .auth-alert {
   flex-basis: 100%;
   display: flex;
@@ -19,14 +20,17 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+
 .devup-design .resend-container > .auth-alert svg {
   flex-shrink: 0;
   margin-top: 2px;
 }
+
 .devup-design .resend-container .resend-button {
   flex-shrink: 0;
   white-space: nowrap;
 }
+
 .devup-design .resend-container .resend-countdown {
   font-size: 12px;
   line-height: 1.5;

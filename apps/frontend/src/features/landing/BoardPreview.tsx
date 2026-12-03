@@ -33,6 +33,7 @@ import { useEffect, useRef, useState } from 'react';
 import { sampleProject } from './sampleData';
 
 type Task = { id: string; title: string; tag: string; tone: string; initials: string };
+
 type Column = { label: string; tone: string; tasks: Task[] };
 
 const loginTask: Task = {
@@ -187,6 +188,7 @@ const features = [
 
 function Portrait({ person }: { person: string }) {
   useLanguage();
+
   return (
     <span
       className="board-portrait-fallback board-demo-avatar"
@@ -203,6 +205,7 @@ function DemoFileIcon({ name }: { name: string }) {
     displayName: name,
     mimeType: name.endsWith('.pdf') ? 'application/pdf' : 'image/png',
   });
+
   return (
     <span className="preview-file-icon" data-kind={kind} role="img" aria-label={label}>
       <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
@@ -212,6 +215,7 @@ function DemoFileIcon({ name }: { name: string }) {
 
 function TourCursor() {
   useLanguage();
+
   return (
     <span className="board-tour-cursor" aria-hidden="true">
       <MousePointer2 size={23} fill="#111827" stroke="white" strokeWidth={1.5} />
@@ -221,12 +225,15 @@ function TourCursor() {
 
 function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
   const paused = useMotionPaused();
+
   useLanguage();
+
   const [phase, setPhase] = useState(0);
   const reply = 'Thanks, I’ll review DEV-12 on mobile.';
 
   useEffect(() => {
     if (paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
     const delays =
       page === 'Activity'
         ? [600, 1550, 2900]
@@ -236,8 +243,10 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
     const timers = delays.map((delay, index) =>
       window.setTimeout(() => setPhase(index + 1), delay),
     );
+
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [page, paused]);
+
   if (page === 'Backlog')
     return (
       <div className="board-tour-page">
@@ -624,6 +633,7 @@ function BoardFeature({ page }: { page: (typeof features)[number]['nav'] }) {
 
 function TaskCard({ task }: { task: Task }) {
   useLanguage();
+
   return (
     <li className="task-card" data-task={task.id}>
       <span className="board-task-reference">
@@ -645,7 +655,9 @@ function TaskCard({ task }: { task: Task }) {
 
 export function BoardPreview({ ready }: { ready: boolean }) {
   const paused = useMotionPaused();
+
   useLanguage();
+
   const [step, setStep] = useState(0);
   const [inView, setInView] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -656,39 +668,49 @@ export function BoardPreview({ ready }: { ready: boolean }) {
 
   function tasksFor(column: Column) {
     let tasks = column.tasks;
+
     for (const move of moves.slice(0, step)) {
       if (column.label === move.from) tasks = tasks.filter((task) => task.id !== move.task.id);
+
       if (column.label === move.to) tasks = [move.task, ...tasks];
     }
+
     return tasks;
   }
 
   useEffect(() => {
     const grid = gridRef.current;
+
     if (!grid || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
       threshold: 0.5,
     });
+
     // Watch the toolbar so the demo can start on phones with a tall board.
     observer.observe(grid.closest('.board')?.querySelector('.board-toolbar') ?? grid);
+
     return () => observer.disconnect();
   }, [paused]);
 
   useEffect(() => {
     if (!inView || !ready || paused) return;
+
     if (step >= moves.length) {
       const restart = window.setTimeout(
         () => setStep(featureIndex + 1 === features.length ? 0 : step + 1),
         5200,
       );
+
       return () => window.clearTimeout(restart);
     }
+
     const grid = gridRef.current;
     const cursor = cursorRef.current;
     const move = moves[step];
     const card = grid?.querySelector<HTMLElement>(`[data-task="${move.task.id}"]`);
     const target = grid?.querySelector<HTMLElement>(`[data-column="${move.to}"] ul`);
+
     if (!grid || !cursor || !card || !target) return;
 
     const origin = grid.getBoundingClientRect();
@@ -698,7 +720,9 @@ export function BoardPreview({ ready }: { ready: boolean }) {
     const y = start.top - origin.top + 20;
     const dx = end.left - start.left;
     const dy = end.top - start.top;
+
     const point = (left: number, top: number) => `translate(${left}px, ${top}px)`;
+
     const timing = { duration: 2000, fill: 'both' as const };
     const dragEase = 'cubic-bezier(.42, 0, .58, 1)';
     const pointerMotion = cursor.animate(
@@ -730,6 +754,7 @@ export function BoardPreview({ ready }: { ready: boolean }) {
       ],
       timing,
     );
+
     pointerMotion.onfinish = () => {
       setStep(step + 1);
     };
@@ -830,6 +855,7 @@ export function BoardPreview({ ready }: { ready: boolean }) {
               <div className="board-columns" ref={gridRef} hidden={!!feature}>
                 {columns.map((column) => {
                   const tasks = tasksFor(column);
+
                   return (
                     <section
                       data-column={column.label}

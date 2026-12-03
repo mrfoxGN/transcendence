@@ -9,6 +9,7 @@ type Conversation = {
   otherUsername?: string;
   unreadCount?: number;
 };
+
 export type ServerMessage = {
   id: string;
   senderId: string | null;
@@ -18,12 +19,14 @@ export type ServerMessage = {
   conversationId?: string;
   reply?: { id: string; senderId: string | null; preview: string; unavailable: boolean };
 };
+
 export type MessageNotice = {
   threadId: string;
   message: ServerMessage;
   count: number;
   workspaceId: string;
 };
+
 const pageSize = 30;
 
 export function useWorkspaceChat(
@@ -51,7 +54,9 @@ export function useWorkspaceChat(
   const activeThread = useRef(selected);
   const socketRef = useRef<ReturnType<typeof io> | null>(null);
   const socketReady = useRef(false);
+
   activeThread.current = selected;
+
   const path = (id: string) =>
     id === 'team'
       ? 'workspaces/' + workspaceId + '/messages'
@@ -59,8 +64,11 @@ export function useWorkspaceChat(
 
   function merge(id: string, incoming: ServerMessage[]) {
     setMessages((current) => {
+      // REST catch-up and live socket events can contain the same message.
       const byId = new Map((current[id] ?? []).map((message) => [message.id, message]));
+
       for (const message of incoming) byId.set(message.id, message);
+
       return {
         ...current,
         [id]: [...byId.values()].sort(
@@ -74,6 +82,7 @@ export function useWorkspaceChat(
     const result: Conversation[] = await (
       await workspaceRequest('direct-conversations?limit=100', token, { signal })
     ).json();
+
     if (!signal?.aborted) setConversations(result);
   }
 
@@ -83,15 +92,19 @@ export function useWorkspaceChat(
 
   function markRead(id: string, messageId?: string) {
     if (activeThread.current !== id || document.visibilityState !== 'visible') return;
+
     const isDirect = id !== 'team';
+
     if (isDirect) {
       setConversations((current) =>
         current.map((item) => (item.id === id ? { ...item, unreadCount: 0 } : item)),
       );
     }
+
     const readPath = isDirect
       ? 'direct-conversations/' + id + '/read'
       : path('team') + '/' + encodeURIComponent(messageId ?? '') + '/read';
+
     void workspaceRequest(readPath, token, { method: 'PATCH' })
       .finally(refreshUnread)
       .catch(() => {});
@@ -99,8 +112,10 @@ export function useWorkspaceChat(
 
   useEffect(() => {
     if (!token || !profileId) return;
+
     const controller = new AbortController();
     const options = { signal: controller.signal };
+
     void workspaceRequest(path('team') + '/unread-count', token, options)
       .then((response) => response.json() as Promise<{ count: number }>)
       .then(({ count }) => {
@@ -113,40 +128,52 @@ export function useWorkspaceChat(
         if (!controller.signal.aborted) setDirectUnread(count);
       })
       .catch(() => {});
+
     return () => controller.abort();
   }, [workspaceId, token, profileId, unreadAttempt]);
 
   useEffect(() => {
     if (!token || !selected) return;
+
     const controller = new AbortController();
+
     void refreshConversations(controller.signal).catch(() => {
       if (!controller.signal.aborted) setError('Could not load direct conversations.');
     });
+
     return () => controller.abort();
   }, [token, selected, attempt, unreadAttempt]);
 
   useEffect(() => {
     if (!token || !selected) return;
+
     const controller = new AbortController();
+
     setLoading(true);
     setError('');
+
     async function catchUp(id: string) {
       const items: ServerMessage[] = await (
         await workspaceRequest(path(id) + '?page=1&limit=' + pageSize, token, {
           signal: controller.signal,
         })
       ).json();
+
       if (controller.signal.aborted) return;
+
       merge(id, items);
       setPages((current) => ({ ...current, [id]: 1 }));
       setHasOlder((current) => ({ ...current, [id]: items.length === pageSize }));
+
       const latest = items.at(-1);
+
       if (id === 'team') {
         if (latest) markRead(id, latest.id);
       } else {
         markRead(id);
       }
     }
+
     void catchUp(selected)
       .catch(() => {
         if (!controller.signal.aborted) setError('Could not load messages.');
@@ -154,26 +181,36 @@ export function useWorkspaceChat(
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
+
     return () => controller.abort();
   }, [workspaceId, token, selected, attempt]);
 
   useEffect(() => {
     if (!token || !profileId) return;
+
     setConnection('connecting');
     setNotices([]);
+
     const seen = new Set<string>();
     const socket = io({ auth: { token }, autoConnect: false, upgrade: false });
     const connectTimer = window.setTimeout(() => socket.connect(), 0);
+
     const poll = () => {
       if (activeThread.current && document.visibilityState === 'visible')
         setAttempt((value) => value + 1);
     };
+
     socketRef.current = socket;
+
     function incoming(id: string, message: ServerMessage) {
       if (seen.has(message.id)) return;
+
       seen.add(message.id);
+
       if (seen.size > 500) seen.delete(seen.values().next().value!);
+
       merge(id, [message]);
+
       if (
         message.senderId !== profileId &&
         activeThread.current !== id &&
@@ -182,22 +219,28 @@ export function useWorkspaceChat(
         setNotices((current) => {
           const existing = current.find((item) => item.threadId === id);
           const notice = { threadId: id, message, count: (existing?.count ?? 0) + 1, workspaceId };
+
           return [notice];
         });
       }
+
       if (id !== 'team') {
         setConversations((current) => {
           const target = current.find((item) => item.id === id);
+
           if (!target) return current;
+
           const isViewing = activeThread.current === id && document.visibilityState === 'visible';
           const updated = {
             ...target,
             lastMessageAt: message.createdAt,
             unreadCount: isViewing ? 0 : (target.unreadCount ?? 0) + 1,
           };
+
           return [updated, ...current.filter((item) => item.id !== id)];
         });
       }
+
       if (
         message.senderId !== profileId &&
         activeThread.current === id &&
@@ -206,16 +249,19 @@ export function useWorkspaceChat(
         markRead(id, message.id);
       } else refreshUnread();
     }
+
     socket.on('workspace-chat.ready', () => {
       socketReady.current = true;
       socket.emit('workspace-chat.watch', workspaceId);
       refreshUnread();
       joinAndSync(socket);
     });
+
     function reconnecting() {
       socketReady.current = false;
       setConnection('reconnecting');
     }
+
     socket.on('disconnect', reconnecting);
     socket.on('connect_error', reconnecting);
     socket.on('workspace-message.created', (message: ServerMessage) => {
@@ -223,6 +269,7 @@ export function useWorkspaceChat(
     });
     socket.on('direct-message.created', (message: ServerMessage) => {
       if (!message.conversationId) return;
+
       incoming(message.conversationId, message);
     });
     socket.on('workspace-chat.read', (updatedWorkspaceId: string) => {
@@ -232,16 +279,22 @@ export function useWorkspaceChat(
       if (updatedWorkspaceId === workspaceId) refreshUnread();
     });
     socket.on('direct-chat.read', refreshUnread);
+
     function refreshOnReturn() {
       if (document.visibilityState !== 'visible') return;
+
       refreshUnread();
       setAttempt((value) => value + 1);
     }
+
     document.addEventListener('visibilitychange', refreshOnReturn);
+
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') refreshUnread();
+
       poll();
     }, 30_000);
+
     return () => {
       document.removeEventListener('visibilitychange', refreshOnReturn);
       window.clearInterval(timer);
@@ -258,15 +311,20 @@ export function useWorkspaceChat(
       .timeout(5_000)
       .emit('workspace-chat.join', workspaceId, (error: Error | null, joined: boolean) => {
         if (socketRef.current !== socket || !socket.connected) return;
+
         setConnection(!error && joined ? 'connected' : 'reconnecting');
+
         if (activeThread.current) setAttempt((value) => value + 1);
       });
   }
 
   const chatOpen = selected !== null;
+
   useEffect(() => {
     const socket = socketRef.current;
+
     if (!socket || !socketReady.current) return;
+
     if (chatOpen) joinAndSync(socket);
     // Keep the authorized workspace subscription for message toasts outside Chat.
   }, [chatOpen, workspaceId]);
@@ -279,6 +337,7 @@ export function useWorkspaceChat(
     const result: Conversation = await (
       await workspaceRequest('direct-conversations/' + userId, token, { method: 'POST' })
     ).json();
+
     setConversations((current) => {
       const existing = current.find((item) => item.id === result.id);
       const enriched: Conversation = {
@@ -286,8 +345,10 @@ export function useWorkspaceChat(
         ...result,
         otherUsername: existing?.otherUsername ?? username ?? result.otherUsername,
       };
+
       return [enriched, ...current.filter((item) => item.id !== result.id)];
     });
+
     return result.id;
   }
 
@@ -295,16 +356,24 @@ export function useWorkspaceChat(
     const payload: { content: string; requestId?: string; replyToId?: string } = {
       content: content.trim(),
     };
+
     if (requestId) payload.requestId = requestId;
+
     if (replyToId) payload.replyToId = replyToId;
+
     const options = jsonRequest('POST', payload);
     const message: ServerMessage = await (await workspaceRequest(path(id), token, options)).json();
+
     merge(id, [message]);
+
     if (id !== 'team') {
       setConversations((current) => {
         const target = current.find((item) => item.id === id);
+
         if (!target) return current;
+
         const updated = { ...target, lastMessageAt: message.createdAt };
+
         return [updated, ...current.filter((item) => item.id !== id)];
       });
     }
@@ -312,6 +381,7 @@ export function useWorkspaceChat(
 
   useEffect(() => {
     setLoadingOlder(false);
+
     return () => {
       olderRequest.current?.abort();
       olderRequest.current = null;
@@ -320,18 +390,23 @@ export function useWorkspaceChat(
 
   async function loadOlder() {
     if (!selected || !hasOlder[selected] || loading || olderRequest.current) return;
+
     const nextPage = (pages[selected] ?? 1) + 1;
     const controller = new AbortController();
+
     olderRequest.current = controller;
     setLoadingOlder(true);
     setError('');
+
     try {
       const items: ServerMessage[] = await (
         await workspaceRequest(path(selected) + '?page=' + nextPage + '&limit=' + pageSize, token, {
           signal: controller.signal,
         })
       ).json();
+
       if (controller.signal.aborted) return;
+
       merge(selected, items);
       setPages((current) => ({ ...current, [selected]: nextPage }));
       setHasOlder((current) => ({ ...current, [selected]: items.length === pageSize }));
@@ -364,6 +439,7 @@ export function useWorkspaceChat(
       );
       const limit = 25;
       const start = (page - 1) * limit;
+
       return filtered.slice(start, start + limit);
     },
     downloadAttachment: async () => {
@@ -385,6 +461,7 @@ export function useWorkspaceChat(
     },
     reconnect: () => {
       const socket = socketRef.current;
+
       if (socket && socketReady.current) joinAndSync(socket);
       else socket?.connect();
     },

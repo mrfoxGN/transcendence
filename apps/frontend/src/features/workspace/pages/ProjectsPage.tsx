@@ -25,6 +25,7 @@ import { ActionMenu, Drawer, LoadingPanel } from '../WorkspaceControls';
 import './projects.css';
 
 type Editor = { kind: 'project'; item?: Project } | { kind: 'milestone'; item?: Milestone };
+
 type Removal = { name: string; path: string; project: boolean };
 
 function targetLabel(date: string | null) {
@@ -35,6 +36,7 @@ function targetLabel(date: string | null) {
 
 function Progress({ progress, label }: { progress: ProjectProgress; label: string }) {
   useLanguage();
+
   return (
     <span className="wu-project-progress">
       <progress aria-label={label} max={progress.total || 1} value={progress.done} />
@@ -55,7 +57,9 @@ function TaskList({
   onOpenTask: (id: string) => void;
 }) {
   useLanguage();
+
   if (!tasks.length) return <p className="wu-muted">{i18nText('No linked tasks.')}</p>;
+
   return (
     <ul className="wu-project-task-list">
       {tasks.map((task) => (
@@ -112,10 +116,13 @@ export function ProjectsPage({
   readOnly: boolean;
 }) {
   useLanguage();
+
   const { pinnedIds, togglePin } = useProjectPins(workspaceId, profileId);
   const [pinNotice, setPinNotice] = useState('');
+
   function pinButton(item: Project) {
     const pinned = pinnedIds.includes(item.id);
+
     return (
       <IconButton
         type="button"
@@ -137,26 +144,32 @@ export function ProjectsPage({
       </IconButton>
     );
   }
+
   const [editor, setEditor] = useState<Editor>();
   const [removal, setRemoval] = useState<Removal>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
   useFeedbackToast(error === 'Enter a name.' ? '' : error);
+
   const [taskSelection, setTaskSelection] = useState('');
   const [milestoneSelection, setMilestoneSelection] = useState('');
   const saving = useRef(false);
   const project = projects?.find((item) => item.id === projectId);
   const linked = new Set(projects?.flatMap((item) => item.tasks.map((task) => task.id)));
   const available = tasks.filter((task) => !linked.has(task.id));
+
   const owner = (id: string | null) =>
     members.find((member) => member.userId === id)?.username ??
     (id ? i18nText('Workspace member') : i18nText('Unassigned'));
 
   async function perform(action: () => Promise<void>) {
     if (readOnly || saving.current || !token) return;
+
     saving.current = true;
     setBusy(true);
     setError('');
+
     try {
       await action();
       retry();
@@ -172,6 +185,7 @@ export function ProjectsPage({
     setError('');
     setEditor(next);
   }
+
   function remove(next: Removal) {
     setError('');
     setRemoval(next);
@@ -179,27 +193,38 @@ export function ProjectsPage({
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (!editor) return;
+
     const fields = new FormData(event.currentTarget);
     const name = String(fields.get('name') ?? '').trim();
+
     if (!name) {
       setError('Enter a name.');
+
       return;
     }
+
     const targetDateValue = fields.get('targetDate');
     const targetDate =
       typeof targetDateValue === 'string' && targetDateValue ? targetDateValue : null;
+
     if (targetDate && targetDate < today && targetDate !== editor.item?.targetDate) {
       setError('Target date cannot be in the past.');
+
       return;
     }
+
     const common = { name, targetDate };
     const isProject = editor.kind === 'project';
+
     if (!isProject && !project) return;
+
     const route = isProject ? path : path + '/' + project?.id + '/milestones';
     const body = isProject
       ? { ...common, status: fields.get('status'), ownerId: fields.get('ownerId') || null }
       : common;
+
     void perform(async () => {
       await workspaceRequest(
         route + (editor.item ? '/' + editor.item.id : ''),
@@ -303,11 +328,14 @@ export function ProjectsPage({
                     className="wu-project-link-form"
                     onSubmit={(event) => {
                       event.preventDefault();
+
                       if (!taskSelection) return;
+
                       void perform(async () => {
                         const milestoneId =
                           project.milestones.find((item) => item.id === milestoneSelection)?.id ??
                           null;
+
                         await linkProjectTask(
                           path,
                           token,
@@ -600,6 +628,7 @@ export function ProjectsPage({
                 void perform(async () => {
                   await workspaceRequest(removal.path, token, { method: 'DELETE' });
                   setRemoval(undefined);
+
                   if (removal.project) onProject();
                 })
               }

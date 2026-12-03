@@ -3,7 +3,6 @@
 .wu-gcollab {
   --collab-blue: #72a6ff;
   --collab-purple: #b69aff;
-
   width: 100%;
   min-width: 0;
   color: var(--wu-ink);
@@ -132,8 +131,7 @@
     var(--wu-line)
   );
   border-radius: 14px;
-  background:
-    linear-gradient(
+  background: linear-gradient(
       110deg,
       rgb(72 125 224 / 7%),
       transparent 68%
@@ -323,26 +321,21 @@
     gap: 14px;
     padding: 14px;
   }
-
   .wu-gcollab__identity {
     gap: 12px;
   }
-
   .wu-gcollab__access {
     margin-left: 71px;
   }
-
   .wu-gcollab__stats {
     width: 100%;
     gap: 8px;
   }
-
   .wu-gcollab__stat {
     flex: 1;
     min-width: 110px;
     padding: 10px;
   }
-
   .wu-gcollab__stat strong {
     font-size: 20px;
   }

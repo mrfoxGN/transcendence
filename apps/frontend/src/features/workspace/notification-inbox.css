@@ -1,4 +1,5 @@
 /* Compact inbox: the header stays fixed while only the content area scrolls. */
+
 .devup-design :is(.workspace-app, .entry-experience) .wu-inbox.wu-inbox--compact {
   width: min(420px, calc(100vw - 24px));
   margin: 0;
@@ -9,16 +10,17 @@
   border-radius: 16px;
   background: var(--wu-raised, var(--entry-surface, var(--wu-surface)));
   color: var(--wu-ink, var(--entry-ink));
-  box-shadow:
-    0 16px 48px #15102526,
+  box-shadow: 0 16px 48px #15102526,
     inset 0 1px 0 #ffffff0a;
   font-size: 13px;
   line-height: 1.5;
 }
+
 .devup-design .wu-inbox--compact:popover-open {
   display: flex;
   flex-direction: column;
 }
+
 .devup-design .entry-experience .wu-inbox--compact {
   --wu-raised: var(--entry-surface);
   --wu-surface: var(--entry-surface);
@@ -35,11 +37,13 @@
   --wu-primary-start: #6748c8;
   --wu-primary-end: #7550bd;
 }
+
 .devup-design .entry-experience[data-theme='dark'] .wu-inbox--compact {
   --wu-raised: #282a30;
   --wu-primary-start: #7253c7;
   --wu-primary-end: #7950b9;
 }
+
 .devup-design .wu-inbox--compact::before {
   content: '';
   position: absolute;
@@ -48,11 +52,11 @@
   z-index: -1;
   pointer-events: none;
   opacity: 0.35;
-  background:
-    radial-gradient(ellipse at 10% 0%, #6b9bed55, transparent 70%),
+  background: radial-gradient(ellipse at 10% 0%, #6b9bed55, transparent 70%),
     radial-gradient(ellipse at 55% 0%, #a58ae455, transparent 70%),
     radial-gradient(ellipse at 100% 0%, #dc96cf44, transparent 70%);
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-header {
   display: flex;
   align-items: center;
@@ -61,6 +65,7 @@
   flex: none;
   padding: 16px 18px 7px;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-header h2 {
   margin: 0;
   color: var(--wu-ink);
@@ -68,6 +73,7 @@
   font-weight: 600;
   letter-spacing: -0.3px;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-header .wu-text-button {
   padding: 3px 0;
   color: var(--wu-muted);
@@ -75,10 +81,12 @@
   font-weight: 450;
   white-space: nowrap;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-header .wu-text-button:disabled {
   opacity: 0.5;
   cursor: default;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-navigation {
   display: flex;
   align-items: center;
@@ -88,11 +96,13 @@
   padding: 0 14px 0 18px;
   border-bottom: 1px solid var(--wu-line);
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-tabs {
   display: flex;
   align-items: stretch;
   gap: 20px;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-tabs button {
   display: inline-flex;
   align-items: center;
@@ -107,11 +117,13 @@
   font-size: 12px;
   cursor: pointer;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-tabs button[aria-pressed='true'] {
   border-bottom-color: var(--wu-violet);
   color: var(--wu-ink);
   font-weight: 600;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-tab-count {
   display: grid;
   place-items: center;
@@ -123,16 +135,19 @@
   font-size: 10px;
   line-height: 1.5;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-navigation > .wu-icon-button {
   width: 30px;
   height: 30px;
   padding: 6px;
   color: var(--wu-muted);
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-navigation > .wu-icon-button[aria-expanded='true'] {
   background: var(--wu-blue-soft);
   color: var(--wu-blue);
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-scroll {
   flex: 1 1 auto;
   min-height: 0;
@@ -141,11 +156,13 @@
   scrollbar-width: thin;
   scrollbar-color: var(--wu-line) transparent;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-row {
   display: block;
   padding: 13px 18px;
@@ -154,20 +171,25 @@
   border-radius: 0;
   overflow-wrap: anywhere;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-row:last-child {
   border-bottom: 0;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-row[data-unread='true'] {
   background: color-mix(in srgb, var(--wu-violet) 5%, transparent);
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-row:focus-within {
   background: var(--wu-hover-row);
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-row-content {
   display: flex;
   align-items: flex-start;
   gap: 10px;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-category-icon {
   display: grid;
   place-items: center;
@@ -178,14 +200,17 @@
   color: var(--wu-violet);
   background: var(--wu-violet-soft);
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-category-icon[data-tone='blue'] {
   color: #5077c9;
   background: #5077c916;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-category-icon[data-tone='pink'] {
   color: #ae528d;
   background: #ae528d16;
 }
+
 .devup-design
   :is(.workspace-app, .entry-experience)[data-theme='dark']
   .wu-inbox--compact
@@ -193,6 +218,7 @@
   color: #a0beff;
   background: #80a6ff18;
 }
+
 .devup-design
   :is(.workspace-app, .entry-experience)[data-theme='dark']
   .wu-inbox--compact
@@ -200,10 +226,12 @@
   color: #e5add3;
   background: #e5add318;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-row-copy {
   min-width: 0;
   flex: 1;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-row-copy p {
   margin: 0;
   color: var(--wu-ink);
@@ -211,10 +239,12 @@
   font-weight: 450;
   line-height: 1.55;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-row-link {
   display: block;
   border-radius: 4px;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-row-meta {
   display: flex;
   flex-wrap: wrap;
@@ -225,10 +255,12 @@
   font-size: 10px;
   line-height: 1.5;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-row-meta time {
   color: inherit;
   font-size: inherit;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-row-trailing {
   display: flex;
   align-items: center;
@@ -236,6 +268,7 @@
   flex: none;
   min-height: 28px;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-unread-dot {
   flex: none;
   width: 6px;
@@ -243,12 +276,14 @@
   border-radius: 50%;
   background: var(--wu-violet);
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-mark-read {
   width: 28px;
   height: 28px;
   padding: 5px;
   color: var(--wu-muted);
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-row-actions {
   display: flex;
   flex-wrap: wrap;
@@ -256,28 +291,33 @@
   margin-top: 9px;
   margin-inline-start: 42px;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-row-actions .wu-button {
   min-height: 29px;
   padding: 4px 10px;
   font-size: 11px;
   line-height: 1.5;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-row-actions .wu-button--primary {
   background: linear-gradient(135deg, var(--wu-primary-start), var(--wu-primary-end));
   color: #fff;
   border-color: transparent;
   box-shadow: inset 0 1px 0 #ffffff25;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-row-copy .wu-inbox-invitation-status {
   margin-top: 5px;
   color: var(--wu-muted);
   font-size: 10px;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-options {
   padding: 14px 18px;
   border-bottom: 1px solid var(--wu-line);
   background: var(--wu-surface-soft);
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-preferences {
   display: grid;
   gap: 10px;
@@ -286,12 +326,14 @@
   border: 0;
   min-width: 0;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-preferences legend {
   margin-bottom: 8px;
   color: var(--wu-ink);
   font-size: 12px;
   font-weight: 550;
 }
+
 .devup-design .wu-inbox--compact .wu-check-row {
   display: flex;
   align-items: center;
@@ -299,21 +341,25 @@
   color: var(--wu-ink);
   font-size: 12px;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-category {
   display: grid;
   gap: 7px;
   color: var(--wu-muted);
   font-size: 11px;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-category .wu-select-trigger {
   min-height: 34px;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-feedback {
   margin: 0;
   padding: 16px 18px;
   color: var(--wu-muted);
   font-size: 12px;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-filter-summary {
   display: flex;
   align-items: center;
@@ -323,6 +369,7 @@
   background: var(--wu-surface-soft);
   font-size: 11px;
 }
+
 .devup-design .wu-inbox--compact .wu-inbox-footer {
   flex: none;
   margin: 0;
@@ -330,9 +377,11 @@
   border-top: 1px solid var(--wu-line);
   text-align: center;
 }
+
 .devup-design .wu-inbox--compact .devup-empty-state {
   padding: 24px 18px;
 }
+
 @media (hover: hover) and (pointer: fine) {
   .devup-design .wu-inbox--compact .wu-inbox-row:hover {
     background: var(--wu-hover-row);
@@ -346,6 +395,7 @@
     pointer-events: auto;
   }
 }
+
 @media (max-width: 480px) {
   .devup-design .wu-inbox--compact .wu-inbox-row {
     padding: 14px 14px;
@@ -365,6 +415,7 @@
 .devup-design .wu-inbox-trigger {
   position: relative;
 }
+
 .devup-design .wu-inbox-trigger > span {
   position: absolute;
   inset: -3px -2px auto auto;

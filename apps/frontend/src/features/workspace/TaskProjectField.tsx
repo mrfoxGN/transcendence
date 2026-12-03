@@ -24,6 +24,7 @@ export function TaskProjectField({
   openProject: (id: string) => void;
 }) {
   useLanguage();
+
   const project = projects?.find((item) => item.tasks.some((task) => task.id === taskId));
   const milestoneId = project?.tasks.find((task) => task.id === taskId)?.milestoneId ?? null;
   const [busy, setBusy] = useState(false);
@@ -32,9 +33,11 @@ export function TaskProjectField({
 
   async function save(projectId: string | null, milestoneId: string | null = null) {
     if (saving.current || readOnly) return;
+
     saving.current = true;
     setBusy(true);
     setSaveError('');
+
     try {
       await linkProjectTask(path, token, taskId, projectId, milestoneId);
       retry();

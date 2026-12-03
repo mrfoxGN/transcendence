@@ -3,10 +3,13 @@ import type { CSSProperties } from 'react';
 /** Stable blue/pink/violet palettes; never introduce green or yellow accents. */
 export function projectAppearance(id: string): CSSProperties {
   let hash = 2166136261;
+
   for (const char of id) {
     hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
   }
+
   hash = Math.imul(hash ^ (hash >>> 16), 2246822507) >>> 0;
+
   const hues = [215 + (hash % 31), 260 + ((hash >>> 8) % 31), 305 + ((hash >>> 16) % 31)];
   const start = hash % 3;
   const step = 1 + ((hash >>> 20) % 2);
@@ -14,8 +17,10 @@ export function projectAppearance(id: string): CSSProperties {
     const hue = hues[(start + index * step) % 3];
     const saturation = 84 + ((hash >>> (index * 6)) % 9);
     const lightness = 70 + ((hash >>> (index * 5 + 3)) % 5);
+
     return `hsl(${hue} ${saturation}% ${lightness}%)`;
   });
+
   return {
     '--folder-dark-blue': `hsl(${hues[start]} 72% 39%)`,
     '--folder-dark-pink': `hsl(${hues[(start + step) % 3]} 66% 37%)`,

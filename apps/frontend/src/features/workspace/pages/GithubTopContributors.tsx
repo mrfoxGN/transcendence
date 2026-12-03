@@ -24,6 +24,7 @@ export function GithubTopContributors({
   onViewAll,
 }: GithubTopContributorsProps) {
   useLanguage();
+
   const rankedContributors = [...(contributors ?? [])]
     .sort((a, b) => b.contributions - a.contributions)
     .slice(0, 4);

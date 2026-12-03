@@ -249,38 +249,51 @@ export default function HeroFlow({
 }) {
   const { language } = useLanguage();
   const canvas = useRef<HTMLDivElement>(null);
+
   useLayoutEffect(() => {
     const root = canvas.current;
+
     if (!root) return;
+
     // Center the visible composition, including translated card widths, rather than its empty grid.
     const center = () => {
       if (!matchMedia('(max-width: 700px)').matches) {
         root.style.removeProperty('--hf-mobile-shift');
+
         return;
       }
+
       const visible = [...root.querySelectorAll<HTMLElement>('.hf-node')].filter(
         (node) => getComputedStyle(node).display !== 'none',
       );
+
       if (!visible.length) return;
+
       const left = Math.min(...visible.map((node) => node.offsetLeft));
       const right = Math.max(
         ...visible.map((node) => {
           const card = node.querySelector<HTMLElement>('.hf-card')!;
+
           return node.offsetLeft + Math.max(node.offsetWidth, card.offsetLeft + card.offsetWidth);
         }),
       );
+
       root.style.setProperty('--hf-mobile-shift', `${(root.clientWidth - left - right) / 2}px`);
     };
+
     const observer = new ResizeObserver(center);
+
     observer.observe(root);
     root.querySelectorAll('.hf-card').forEach((card) => observer.observe(card));
     window.addEventListener('resize', center);
     center();
+
     return () => {
       observer.disconnect();
       window.removeEventListener('resize', center);
     };
   }, [language, nodes]);
+
   return (
     <div
       ref={canvas}

@@ -7,11 +7,15 @@ export function saveTextOnBlur(
 ) {
   const field = event.currentTarget;
   const value = field.value.trim();
+
   if (field.readOnly) return;
+
   if (!field.checkValidity() || (field.required && !value)) {
     field.reportValidity();
+
     return;
   }
+
   if (value !== previous.trim()) save(value);
 }
 

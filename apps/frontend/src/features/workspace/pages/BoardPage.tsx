@@ -33,7 +33,9 @@ const findDropTarget: CollisionDetection = (args) => {
     (target) => target.data.current?.anchorTaskId !== args.active.id,
   );
   const columns = available.filter((target) => !target.data.current?.anchorTaskId);
+
   if (!args.pointerCoordinates) return closestCenter({ ...args, droppableContainers: columns });
+
   const cardTargets = available.filter((target) => target.data.current?.anchorTaskId);
   const cardHits = pointerWithin({ ...args, droppableContainers: cardTargets });
   const columnHits = pointerWithin({ ...args, droppableContainers: columns });
@@ -43,10 +45,13 @@ const findDropTarget: CollisionDetection = (args) => {
     (hit) =>
       cardTargets.find((target) => target.id === hit.id)?.data.current?.columnId === columnId,
   );
+
   if (insertion) return [insertion];
+
   const draggedCard = args.droppableContainers.filter(
     (target) => target.data.current?.anchorTaskId === args.active.id,
   );
+
   return pointerWithin({ ...args, droppableContainers: draggedCard }).length ? [] : columnHits;
 };
 
@@ -54,15 +59,23 @@ const keyboardColumnCoordinates =
   (columns: BoardColumnConfig[]): KeyboardCoordinateGetter =>
   (event, { context, currentCoordinates }) => {
     const step = event.code === 'ArrowRight' ? 1 : event.code === 'ArrowLeft' ? -1 : 0;
+
     if (!step || !context.collisionRect) return;
+
     event.preventDefault();
+
     const currentColumn = context.over?.id ?? context.active?.data.current?.columnId;
     const targets = columns.map((column) => column.id);
     const index = targets.findIndex((status) => status === currentColumn);
+
     if (index < 0) return;
+
     const target = context.droppableRects.get(targets[index + step]);
+
     if (!target) return;
+
     const { collisionRect } = context;
+
     return {
       x:
         currentCoordinates.x +
@@ -105,6 +118,7 @@ type BoardPageProps = {
 
 function TaskCardContent({ task }: { task: Task }) {
   useLanguage();
+
   return (
     <>
       <strong>{task.title}</strong>
@@ -143,10 +157,12 @@ function CardDropTarget({
   placement: 'before' | 'after';
 }) {
   useLanguage();
+
   const { setNodeRef, isOver } = useDroppable({
     id: placement + ':' + taskId,
     data: { columnId, placement, anchorTaskId: taskId },
   });
+
   return (
     <span
       ref={setNodeRef}
@@ -171,11 +187,13 @@ function DraggableTask({
   readOnly: boolean;
 }) {
   useLanguage();
+
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, isDragging } = useDraggable({
     id: task.id,
     data: { status: task.status, columnId },
     disabled: readOnly,
   });
+
   return (
     <div ref={setNodeRef} className="wu-board-card-slot" data-dragging={isDragging}>
       <button
@@ -233,9 +251,11 @@ function BoardColumn({
   readOnly: boolean;
 }) {
   useLanguage();
+
   const { setNodeRef, isOver } = useDroppable({ id: column.id, data: { columnId: column.id } });
   const id = useId();
   const headingId = column.status === 'REVIEW' && column.id === 'REVIEW' ? 'board-review' : id;
+
   return (
     <section
       ref={setNodeRef}
@@ -299,6 +319,7 @@ export function BoardPage({
   readOnly = false,
 }: BoardPageProps) {
   useLanguage();
+
   const [draggedTask, setDraggedTask] = useState<Task>();
   const [moveTask, setMoveTask] = useState<Task>();
   const [moveDestination, setMoveDestination] = useState('');
@@ -331,17 +352,22 @@ export function BoardPage({
   useEffect(() => {
     const element = viewport.current;
     const content = grid.current;
+
     if (!element || !content) return;
+
     const sync = () =>
       setScroll({
         position: Math.round(element.scrollLeft),
         max: element.scrollWidth - element.clientWidth,
       });
+
     const observer = new ResizeObserver(sync);
+
     observer.observe(element);
     observer.observe(content);
     element.addEventListener('scroll', sync, { passive: true });
     sync();
+
     return () => {
       observer.disconnect();
       element.removeEventListener('scroll', sync);
@@ -356,6 +382,7 @@ export function BoardPage({
   useEffect(() => {
     if (window.location.hash === '#board-review') {
       const review = document.getElementById('board-review');
+
       review?.focus({ preventScroll: true });
       review?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
@@ -422,14 +449,18 @@ export function BoardPage({
         onDragCancel={() => setDraggedTask(undefined)}
         onDragEnd={({ active, over, activatorEvent }) => {
           setDraggedTask(undefined);
+
           if (readOnly) return;
+
           const target = over?.data.current;
           const column = columns.find((item) => item.id === target?.columnId);
+
           if (
             activatorEvent instanceof KeyboardEvent &&
             column?.id === active.data.current?.columnId
           )
             return;
+
           if (column && target)
             void onMoveTask(
               String(active.id),
@@ -448,6 +479,7 @@ export function BoardPage({
           <div ref={grid} className="wu-board-grid">
             {columns.map((column) => {
               const columnTasks = tasksInColumn(column);
+
               return (
                 <BoardColumn
                   key={column.id}
@@ -503,8 +535,11 @@ export function BoardPage({
             className="wu-column-form"
             onSubmit={async (event) => {
               event.preventDefault();
+
               if (!moveColumn) return;
+
               const [placement, anchor] = movePosition.split(':');
+
               if (await onMoveTask(moveTask.id, moveColumn, placement as Placement, anchor))
                 setMoveTask(undefined);
             }}
@@ -592,9 +627,13 @@ export function BoardPage({
               className="wu-column-form wu-backlog-picker"
               onSubmit={async (event) => {
                 event.preventDefault();
+
                 if (movingTask || !selectedBacklogTask || selectedBacklogTask.isBlocked) return;
+
                 const todoColumn = columns.find((column) => column.status === 'TODO');
+
                 if (!todoColumn) return;
+
                 if (await onMoveTask(selectedBacklogTaskId, todoColumn, 'end')) {
                   setPickingFromBacklog(false);
                   setSelectedBacklogTaskId('');
@@ -618,6 +657,7 @@ export function BoardPage({
               >
                 {matchingBacklogTasks.map((task) => {
                   const isSelected = selectedBacklogTaskId === task.id;
+
                   return (
                     <label
                       key={task.id}

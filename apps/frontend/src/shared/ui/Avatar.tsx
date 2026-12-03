@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+
 const portraitPositions: Record<string, string> = {
   AM: '1.6% 22.2%',
   LN: '34% 22.2%',
@@ -20,6 +21,7 @@ export function Avatar({
   preview?: boolean;
 }) {
   const position = preview ? portraitPositions[initials] : undefined;
+
   return (
     <span
       className={`wu-avatar wu-avatar--${tone}${small ? ' wu-avatar--small' : ''}`}

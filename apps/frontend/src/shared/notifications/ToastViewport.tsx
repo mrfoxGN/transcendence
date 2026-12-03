@@ -14,6 +14,7 @@ import { useToasts, type ToastNotice } from './ToastProvider';
 
 function ToastCard({ notice }: { notice: ToastNotice }) {
   useLanguage();
+
   const { dismiss, notify } = useToasts();
   const [hovered, setHovered] = useState(false),
     [focused, setFocused] = useState(false),
@@ -27,7 +28,9 @@ function ToastCard({ notice }: { notice: ToastNotice }) {
       : notice.duration;
   const remaining = useRef(duration ?? 0);
   const dismissLatest = useRef(dismiss);
+
   dismissLatest.current = dismiss;
+
   const paused = hovered || focused || hidden || busy;
   const headingId = useId();
   const title = notice.avatar
@@ -62,26 +65,36 @@ function ToastCard({ notice }: { notice: ToastNotice }) {
     .map((part) => part[0])
     .join('')
     .toUpperCase();
+
   useEffect(() => {
     const update = () => setHidden(document.visibilityState !== 'visible');
+
     document.addEventListener('visibilitychange', update);
+
     return () => document.removeEventListener('visibilitychange', update);
   }, []);
+
   useEffect(() => {
     remaining.current = duration ?? 0;
   }, [notice.id, notice.version, duration]);
+
   useEffect(() => {
     if (paused || duration === null) return;
+
     const started = performance.now();
     const timer = setTimeout(() => dismissLatest.current(notice.id), remaining.current);
+
     return () => {
       clearTimeout(timer);
       remaining.current = Math.max(0, remaining.current - (performance.now() - started));
     };
   }, [notice.id, notice.version, duration, paused]);
+
   async function run(index: number) {
     if (busy) return;
+
     setBusy(true);
+
     try {
       if ((await notice.actions![index].run()) !== false) dismiss(notice.id);
     } catch {
@@ -95,6 +108,7 @@ function ToastCard({ notice }: { notice: ToastNotice }) {
       setBusy(false);
     }
   }
+
   const content = (
     <>
       <span className="wu-message-toast-avatar" aria-hidden="true">
@@ -128,6 +142,7 @@ function ToastCard({ notice }: { notice: ToastNotice }) {
       </span>
     </>
   );
+
   return (
     <section
       className={
@@ -203,9 +218,11 @@ function ToastCard({ notice }: { notice: ToastNotice }) {
 /** Move the same toast into an open native dialog so feedback remains in its accessible top layer. */
 export function ToastViewport() {
   useLanguage();
+
   const { items } = useToasts();
   const anchor = useRef<HTMLSpanElement>(null);
   const [container, setContainer] = useState<HTMLElement | null>(null);
+
   useEffect(() => {
     const update = () => {
       const dialogs = [...document.querySelectorAll<HTMLElement>('dialog[open]')];
@@ -214,10 +231,14 @@ export function ToastViewport() {
           '#wu-profile-menu:popover-open,.wu-inbox:popover-open',
         ),
       ];
+
       setContainer(dialogs.at(-1) ?? popovers.at(-1) ?? anchor.current?.parentElement ?? null);
     };
+
     update();
+
     const observer = new MutationObserver(update);
+
     observer.observe(document.body, {
       subtree: true,
       childList: true,
@@ -225,11 +246,13 @@ export function ToastViewport() {
       attributeFilter: ['open'],
     });
     document.addEventListener('toggle', update, true);
+
     return () => {
       observer.disconnect();
       document.removeEventListener('toggle', update, true);
     };
   }, []);
+
   const notice = items[0];
   const message = notice
     ? notice.kind === 'message'
@@ -241,6 +264,7 @@ export function ToastViewport() {
         ? i18nError(notice.message)
         : (notice.avatar ? notice.avatar.name + '. ' : '') + i18nLabel(notice.message)
     : '';
+
   return (
     <>
       <span ref={anchor} hidden />

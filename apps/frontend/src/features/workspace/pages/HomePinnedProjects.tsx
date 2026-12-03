@@ -32,8 +32,10 @@ export function HomePinnedProjects({
   onBrowse: () => void;
 }) {
   useLanguage();
+
   const { pinnedIds } = useProjectPins(workspaceId, profileId);
   const pinned = pinnedIds.flatMap((id) => projects?.filter((project) => project.id === id) ?? []);
+
   return (
     <section className="wu-home-pinned" aria-labelledby="home-pinned-title">
       <div className="wu-panel-heading">
@@ -82,7 +84,9 @@ export function HomePinnedProjects({
                 .filter((task) => linked.has(task.id) && task.assigneeId)
                 .map((task) => task.assigneeId),
             );
+
             if (project.ownerId) assignees.add(project.ownerId);
+
             const people = members
               .filter((member) => assignees.has(member.userId))
               .map((member) => ({
@@ -97,6 +101,7 @@ export function HomePinnedProjects({
               }));
             const { done, total } = project.progress;
             const percent = total ? Math.round((done / total) * 100) : 0;
+
             return (
               <article
                 className="wu-home-project-card"

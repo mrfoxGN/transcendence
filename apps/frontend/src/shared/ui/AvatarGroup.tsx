@@ -1,4 +1,5 @@
 import { Avatar } from './Avatar';
+
 export function AvatarGroup({
   people,
   label = 'Contributors',
@@ -7,6 +8,7 @@ export function AvatarGroup({
   label?: string;
 }) {
   if (!people.length) return null;
+
   return (
     <div
       className="wu-avatar-group"

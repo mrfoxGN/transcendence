@@ -39,16 +39,19 @@ function branchUrl(repositoryUrl: string, name: string) {
 
 export function GithubBranches({ branches, defaultBranch, repositoryUrl }: GithubBranchesProps) {
   useLanguage();
+
   const [filter, setFilter] = useState<BranchFilter>('all');
   const [page, setPage] = useState(1);
   const [copiedSha, setCopiedSha] = useState<string | null>(null);
   const [copyError, setCopyError] = useState('');
+
   useFeedbackToast(copyError, 'warning');
 
   const protectedCount = branches.filter((branch) => branch.protected).length;
 
   const sorted = [...branches].sort((a, b) => {
     if (a.name === defaultBranch) return -1;
+
     if (b.name === defaultBranch) return 1;
 
     return a.name.localeCompare(b.name);
@@ -56,6 +59,7 @@ export function GithubBranches({ branches, defaultBranch, repositoryUrl }: Githu
 
   const filtered = sorted.filter((branch) => {
     if (filter === 'protected') return branch.protected;
+
     if (filter === 'default') return branch.name === defaultBranch;
 
     return true;

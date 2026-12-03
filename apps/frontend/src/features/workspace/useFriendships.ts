@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { workspaceRequest, WorkspaceRequestError } from './workspace-api';
 
 export type FriendUser = { id: string; username: string; avatarUrl: string | null };
+
 export type Friendship = {
   id: string;
   otherUser: FriendUser;
@@ -11,7 +12,9 @@ export type Friendship = {
   requestedAt: string;
   respondedAt: string | null;
 };
+
 export type FriendshipAction = 'request' | 'accept' | 'reject' | 'cancel' | 'remove';
+
 type Snapshot = { friends: Friendship[]; requests: Friendship[] };
 
 /** The same supported mutation contract is used by People and request notifications. */
@@ -29,6 +32,7 @@ export function performFriendshipAction(
         : 'friendships/requests/' +
           encodeURIComponent(id) +
           (action === 'cancel' ? '' : '/' + action);
+
   return workspaceRequest(path, token, {
     method: action === 'cancel' || action === 'remove' ? 'DELETE' : 'POST',
     signal,
@@ -40,9 +44,13 @@ export function useFriendships(token: string) {
   const [data, setData] = useState<Snapshot>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
   useFeedbackToast(error, error.startsWith('This relationship changed.') ? 'warning' : 'error');
+
   const [notice, setNotice] = useState('');
+
   useFeedbackToast(notice, 'success');
+
   const [pendingId, setPendingId] = useState('');
   const pending = useRef(false);
   const alive = useRef(false);
@@ -51,26 +59,35 @@ export function useFriendships(token: string) {
 
   const refresh = useCallback(async () => {
     read.current?.abort();
+
     const controller = new AbortController();
+
     read.current = controller;
     setLoading(true);
+
     try {
       const [friends, requests] = await Promise.all(
         ['friendships', 'friendships/requests'].map(async (path) => {
           const response = await workspaceRequest(path, token, { signal: controller.signal });
           const result: unknown = await response.json();
+
           if (!Array.isArray(result)) throw new Error('Could not load friendships.');
+
           return result as Friendship[];
         }),
       );
+
       if (!controller.signal.aborted && alive.current) {
         setData({ friends, requests });
         setError('');
+
         return true;
       }
+
       return false;
     } catch {
       if (!controller.signal.aborted && alive.current) setError('Could not load friendships.');
+
       return false;
     } finally {
       if (!controller.signal.aborted && alive.current) setLoading(false);
@@ -80,18 +97,23 @@ export function useFriendships(token: string) {
   useEffect(() => {
     alive.current = true;
     void refresh();
+
     const catchUp = () => {
       if (document.visibilityState === 'visible' && navigator.onLine !== false && !pending.current)
         void refresh();
     };
+
     const interval = window.setInterval(catchUp, 30_000);
+
     const changed = (event: Event) => {
       if ((event as CustomEvent<string>).detail?.startsWith('friendships')) catchUp();
     };
+
     window.addEventListener('devup:data-changed', changed);
     window.addEventListener('focus', catchUp);
     window.addEventListener('online', catchUp);
     document.addEventListener('visibilitychange', catchUp);
+
     return () => {
       alive.current = false;
       read.current?.abort();
@@ -106,16 +128,22 @@ export function useFriendships(token: string) {
 
   async function act(action: FriendshipAction, id: string) {
     if (pending.current) return false;
+
     pending.current = true;
     read.current?.abort();
+
     const controller = new AbortController();
+
     write.current = controller;
     setPendingId(id);
     setError('');
     setNotice('');
+
     try {
       await performFriendshipAction(token, action, id, controller.signal);
+
       if (!alive.current) return false;
+
       setNotice(
         {
           request: 'Friend request sent.',
@@ -126,23 +154,28 @@ export function useFriendships(token: string) {
         }[action],
       );
       await refresh();
+
       return true;
     } catch (error) {
       if (!controller.signal.aborted && alive.current) {
         if (error instanceof WorkspaceRequestError && [403, 404, 409].includes(error.status)) {
           const refreshed = await refresh();
+
           if (alive.current && refreshed)
             setError('This relationship changed. Review the refreshed list and try again.');
         } else setError('Could not update the friendship. Please try again.');
       }
+
       return false;
     } finally {
       pending.current = false;
+
       if (alive.current) {
         setPendingId('');
         setLoading(false);
       }
     }
   }
+
   return { data, loading, error, notice, pendingId, refresh, act };
 }

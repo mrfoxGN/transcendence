@@ -1,6 +1,7 @@
 import { i18nText } from '../../../shared/i18n/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import './github-network.css';
+
 interface Collaborator {
   login: string;
   avatarUrl: string;
@@ -8,12 +9,14 @@ interface Collaborator {
   role: string;
   isOwner: boolean;
 }
+
 interface GithubDevelopmentNetworkProps {
   collaborators?: Collaborator[];
   error?: string;
   onRetry: () => void;
   onViewAll: () => void;
 }
+
 export function GithubDevelopmentNetwork({
   collaborators,
   error,
@@ -21,9 +24,11 @@ export function GithubDevelopmentNetwork({
   onViewAll,
 }: GithubDevelopmentNetworkProps) {
   useLanguage();
+
   const visible = [...(collaborators ?? [])]
     .sort((a, b) => Number(b.isOwner) - Number(a.isOwner))
     .slice(0, 4);
+
   return (
     <section className="wu-github-network">
       <header className="wu-github-network__heading">

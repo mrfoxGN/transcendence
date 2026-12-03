@@ -3,7 +3,6 @@
 .wu-gbranches {
   --gb-blue: #72a6ff;
   --gb-green: #55d6a0;
-
   width: 100%;
   min-width: 0;
   color: var(--wu-ink);
@@ -383,11 +382,9 @@ tr.wu-gbranches__row--default td {
     align-items: flex-start;
     flex-direction: column;
   }
-
   .wu-gbranches__table {
     min-width: 760px;
   }
-
   .wu-gbranches__footer {
     align-items: flex-start;
   }

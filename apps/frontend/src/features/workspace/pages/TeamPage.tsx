@@ -50,6 +50,7 @@ export function TeamPage({
   archived?: boolean;
 }) {
   useLanguage();
+
   const owner = members?.some((member) => member.userId === profileId && member.isOwner);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -73,8 +74,10 @@ export function TeamPage({
 
   async function runAction(action: () => Promise<void>) {
     if (!token || busy) return;
+
     setBusy(true);
     setError('');
+
     try {
       await action();
       setConfirmation(undefined);
@@ -377,7 +380,9 @@ export function TeamPage({
                                       token,
                                       { method: 'PATCH' },
                                     );
+
                                     if (delivery?.id === invitation.id) onDelivery();
+
                                     invitations.retry();
                                   },
                                 ),

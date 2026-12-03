@@ -17,11 +17,13 @@ import { sampleProject } from './sampleData';
 
 function TaskBadge() {
   useLanguage();
+
   return <span className="scene-task-badge">{sampleProject.taskId}</span>;
 }
 
 function SceneAvatar({ person }: { person: 'AM' | 'LN' | 'SK' }) {
   useLanguage();
+
   return (
     <span
       className="board-portrait-fallback board-demo-avatar"
@@ -35,6 +37,7 @@ function SceneAvatar({ person }: { person: 'AM' | 'LN' | 'SK' }) {
 
 function TaskScene() {
   useLanguage();
+
   return (
     <div className="scene-stack">
       <div className="scene-window">
@@ -102,6 +105,7 @@ function TaskScene() {
 
 function ChatScene() {
   useLanguage();
+
   return (
     <div className="scene-stack">
       <div className="scene-window">
@@ -147,6 +151,7 @@ function ChatScene() {
 
 function FilesScene() {
   useLanguage();
+
   return (
     <div className="scene-stack">
       <div className="scene-window">
@@ -243,15 +248,18 @@ const scenes = [
 
 export function ProductScenes() {
   useLanguage();
+
   const timeline = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!timeline.current || !('IntersectionObserver' in window)) return;
+
     const previews = timeline.current.querySelectorAll<HTMLElement>('.story-artwork');
     const observer = new IntersectionObserver(
       (entries) => {
         for (const { target, isIntersecting } of entries) {
           if (!isIntersecting) continue;
+
           target.setAttribute('data-scene-motion', 'playing');
           observer.unobserve(target);
         }
@@ -261,10 +269,13 @@ export function ProductScenes() {
 
     for (const preview of previews) {
       if (!preview.hasAttribute('data-scene-motion')) preview.dataset.sceneMotion = 'waiting';
+
       observer.observe(preview);
     }
+
     return () => observer.disconnect();
   }, []);
+
   return (
     <section className="product-stories" id="features" aria-labelledby="stories-heading">
       <div className="section-wrap">

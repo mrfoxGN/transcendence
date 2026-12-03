@@ -17,6 +17,7 @@ export function WorkspaceList({
   onDelete: (workspace: Workspace) => void;
 }) {
   useLanguage();
+
   return (
     <ul className="workspace-picker-list">
       {items.map((item) => {

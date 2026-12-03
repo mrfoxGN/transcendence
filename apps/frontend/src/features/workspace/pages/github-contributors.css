@@ -115,8 +115,7 @@
     var(--wu-line)
   );
   border-radius: 13px;
-  background:
-    linear-gradient(
+  background: linear-gradient(
       120deg,
       rgb(72 125 224 / 6%),
       transparent 65%
@@ -267,11 +266,9 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
   }
-
   .wu-gcontributors__percentage {
     justify-content: flex-start;
   }
-
   .wu-gcontributors__header {
     align-items: flex-start;
     flex-direction: column;

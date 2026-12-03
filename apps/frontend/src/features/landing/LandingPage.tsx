@@ -18,6 +18,7 @@ import './hero.css';
 
 function Brand() {
   useLanguage();
+
   return (
     <a className="brand" href="/" aria-label={i18nText('DevUP home')}>
       <img src="/devup.svg" alt="" width="34" height="34" />
@@ -32,8 +33,10 @@ function moveHeroGlow(event: PointerEvent<HTMLElement>) {
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   )
     return;
+
   const hero = event.currentTarget;
   const bounds = hero.getBoundingClientRect();
+
   hero.style.setProperty(
     '--hero-glow-x',
     `${((event.clientX - bounds.left) / bounds.width - 0.5) * 44}px`,
@@ -49,24 +52,33 @@ export function LandingPage() {
     document.documentElement.dataset.theme = 'light';
     document.documentElement.style.colorScheme = 'light';
   }, []);
+
   useLanguage();
+
   const [systemReduced, setSystemReduced] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
   const paused = systemReduced;
+
   useEffect(() => {
     const media = matchMedia('(prefers-reduced-motion: reduce)');
+
     const update = () => setSystemReduced(media.matches);
+
     media.addEventListener('change', update);
+
     return () => media.removeEventListener('change', update);
   }, []);
 
   useEffect(() => {
     const mobile = matchMedia('(max-width: 700px)');
+
     const closeOnDesktop = () => {
       if (!mobile.matches) document.getElementById('landing-mobile-menu')?.hidePopover();
     };
+
     mobile.addEventListener('change', closeOnDesktop);
+
     return () => mobile.removeEventListener('change', closeOnDesktop);
   }, []);
 
@@ -74,10 +86,14 @@ export function LandingPage() {
 
   useEffect(() => {
     const controller = new AbortController();
+
     function syncSession() {
       const token = sessionStorage.getItem(sessionKey);
+
       setSignedIn(Boolean(token));
+
       if (!token) return;
+
       void fetch('/api/auth/profile', {
         cache: 'no-store',
         headers: { Authorization: 'Bearer ' + token },
@@ -85,6 +101,7 @@ export function LandingPage() {
       })
         .then((response) => {
           if (controller.signal.aborted || sessionStorage.getItem(sessionKey) !== token) return;
+
           if (response.status === 401) {
             sessionStorage.removeItem(sessionKey);
             setSignedIn(false);
@@ -95,16 +112,20 @@ export function LandingPage() {
 
     syncSession();
     window.addEventListener('pageshow', syncSession);
+
     return () => {
       controller.abort();
       window.removeEventListener('pageshow', syncSession);
     };
   }, []);
+
   useEffect(() => {
     // The initial fragment may resolve before React renders the landing page.
     const fragment = window.location.hash.slice(1);
+
     if (fragment) document.getElementById(fragment)?.scrollIntoView({ behavior: 'instant' });
   }, []);
+
   return (
     <MotionPreference.Provider value={paused}>
       <div

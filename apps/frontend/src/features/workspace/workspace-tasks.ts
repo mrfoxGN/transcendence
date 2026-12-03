@@ -13,12 +13,14 @@ export const statusLabels = {
 } as const;
 
 export type Status = keyof typeof statusLabels;
+
 export type BoardColumnConfig = {
   id: string;
   label: string;
   status: Status;
   limit?: number | null;
 };
+
 export const statusCodes = Object.fromEntries(
   Object.entries(statusLabels).map(([code, label]) => [label, code]),
 ) as Record<string, Status>;
@@ -85,6 +87,7 @@ export type BoardData = {
 
 export function taskBoardColumn(task: Task, columns: BoardColumnConfig[] = fixedBoardColumns) {
   const status = statusCodes[task.status];
+
   return columns.find((column) => column.status === status);
 }
 
@@ -107,9 +110,11 @@ export async function loadBoard(
 ): Promise<BoardData> {
   const board: ApiBoard = await (await workspaceRequest(path + '/board', token, { signal })).json();
   const reportingTimeZone = board.reportingTimeZone ?? 'Africa/Casablanca';
+
   const mapItemToTask = (item: ApiTask): Task => {
     const assigneeId = board.assigneesByTaskId?.[item.id];
     const dueDate = item.dueAt ? calendarDate(new Date(item.dueAt), reportingTimeZone) : null;
+
     return {
       id: item.id,
       taskKey: item.taskKey,
@@ -130,6 +135,7 @@ export async function loadBoard(
       initials: '',
     };
   };
+
   const tasks: Task[] = board.columns
     .flatMap((column) => column.tasks)
     .filter((item) => item.status !== 'BACKLOG')
@@ -138,6 +144,7 @@ export async function loadBoard(
     .flatMap((column) => column.tasks)
     .filter((item) => item.status === 'BACKLOG')
     .map(mapItemToTask);
+
   return {
     tasks,
     backlogTasks,

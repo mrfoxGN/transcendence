@@ -25,6 +25,7 @@ export function ProfileIdentityFields({
   onVerifyEmail?: () => void;
 }) {
   const isDirty = usernameInput.trim() !== profile.username && usernameInput.trim().length >= 3;
+
   return (
     <>
       <div className="wu-settings-header">

@@ -1,6 +1,7 @@
 import { i18nText } from '../../../shared/i18n/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { Tabs } from '../../../shared/ui/Tabs';
+
 const tabs = [
   {
     get label() {
@@ -39,6 +40,7 @@ interface GithubTabsProps {
 
 export function GithubTabs({ active, owner, onChange }: GithubTabsProps) {
   useLanguage();
+
   return (
     <Tabs
       items={tabs

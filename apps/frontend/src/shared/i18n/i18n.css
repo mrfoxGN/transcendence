@@ -1,8 +1,10 @@
 /* First rollout: translated shell, with feature content explicitly retaining English/LTR. */
+
 .wu-language-selector {
   padding: 10px 12px;
   color: var(--wu-ink);
 }
+
 .wu-language-selector label {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr);
@@ -10,16 +12,19 @@
   gap: 8px;
   font-size: 12px;
 }
+
 .wu-language-selector label > .wu-select-control {
   grid-column: 1 / -1;
   width: 100%;
 }
+
 .wu-language-selector p {
   font-size: 12px;
   line-height: 1.6;
   color: var(--wu-muted);
   margin: 10px 0 0;
 }
+
 .entry-appearance-controls {
   display: flex;
   gap: 8px;
@@ -27,6 +32,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+
 .entry-appearance-controls .wu-language-selector {
   --wu-ink: var(--entry-ink);
   --wu-muted: var(--entry-muted);
@@ -37,16 +43,20 @@
   --wu-blue-soft: var(--entry-tint);
   --wu-raised: var(--entry-surface);
 }
+
 .wu-language-selector--compact {
   padding: 0;
   max-width: 116px;
 }
+
 .wu-language-selector--compact label {
   display: block;
 }
+
 .wu-language-selector--compact label > svg {
   display: none;
 }
+
 .wu-language-selector--compact label > .wu-language-caption {
   position: absolute;
   width: 1px;
@@ -54,10 +64,12 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+
 .wu-language-selector--compact .wu-select-trigger {
   font-size: 12px;
   min-height: 38px;
 }
+
 .wu-command-results [cmdk-item] > bdi {
   flex: 1;
   min-width: 0;
@@ -70,9 +82,11 @@
   width: 112px;
   flex: none;
 }
+
 .entry-experience .workspace-picker-actions {
   flex-wrap: wrap;
 }
+
 @media (max-width: 480px) {
   .entry-experience .auth-page:not(.workspace-picker) > .auth-header {
     display: grid;

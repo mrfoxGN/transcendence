@@ -50,8 +50,10 @@ export function WorkspaceSwitcher({
 
   async function loadWorkspaces() {
     if (!token || loading) return;
+
     setLoading(true);
     setFailed(false);
+
     try {
       setWorkspaces(await listActiveWorkspaces(token));
     } catch (error) {

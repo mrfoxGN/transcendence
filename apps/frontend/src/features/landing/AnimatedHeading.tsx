@@ -13,8 +13,10 @@ export function AnimatedHeading({
   lines: string[];
 }) {
   useLanguage();
+
   const translatedLines = lines.map((line) => i18nLabel(line));
   let index = 0;
+
   return (
     <Heading id={id} className="animated-heading">
       <span className="sr-only">{translatedLines.join(' ')}</span>

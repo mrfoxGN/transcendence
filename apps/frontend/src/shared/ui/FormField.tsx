@@ -27,6 +27,7 @@ export function FormField({
   ...props
 }: FormFieldProps) {
   useLanguage();
+
   const hintId = hint ? `${htmlFor}-hint` : undefined;
   const errorId = error ? `${htmlFor}-error` : undefined;
   const controls = Children.map(children, (child) => {
@@ -38,15 +39,18 @@ export function FormField({
       }>(child)
     )
       return child;
+
     const describedBy =
       [...new Set([child.props['aria-describedby'], hintId, errorId].filter(Boolean))].join(' ') ||
       undefined;
+
     return cloneElement(child, {
       id: htmlFor,
       'aria-describedby': describedBy,
       'aria-invalid': error ? true : child.props['aria-invalid'],
     });
   });
+
   return (
     <div {...props} className={classNames('wu-field-label', className)}>
       <label htmlFor={htmlFor}>{label}</label>

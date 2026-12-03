@@ -18,12 +18,18 @@ export function ReviewCarousel({ reviews }: { reviews: Review[] }) {
 
   useLayoutEffect(() => {
     const element = rail.current;
+
     if (!element) return;
+
     let timer: number | undefined;
+
     const measure = () => {
       if (!element.clientWidth) return;
+
       const cards = [...element.querySelectorAll<HTMLElement>('.landing-review')];
+
       if (!cards.length) return;
+
       const style = getComputedStyle(element);
       const gap = parseFloat(style.columnGap) || 0;
       const step = cards[0].offsetWidth + gap;
@@ -36,6 +42,7 @@ export function ReviewCarousel({ reviews }: { reviews: Review[] }) {
         ? maxStart
         : Math.max(0, Math.min(maxStart, Math.round(element.scrollLeft / step)));
       const next = { index, visible, atStart: element.scrollLeft < 2, atEnd };
+
       setPosition((previous) =>
         previous.index === next.index &&
         previous.visible === next.visible &&
@@ -45,16 +52,22 @@ export function ReviewCarousel({ reviews }: { reviews: Review[] }) {
           : next,
       );
     };
+
     // Announce the settled position rather than every intermediate smooth-scroll frame.
     const onScroll = () => {
       clearTimeout(timer);
       timer = window.setTimeout(measure, 140);
     };
+
     const observer = new ResizeObserver(measure);
+
     observer.observe(element);
+
     if (element.firstElementChild) observer.observe(element.firstElementChild);
+
     element.addEventListener('scroll', onScroll, { passive: true });
     measure();
+
     return () => {
       clearTimeout(timer);
       observer.disconnect();
@@ -64,9 +77,12 @@ export function ReviewCarousel({ reviews }: { reviews: Review[] }) {
 
   function goTo(index: number) {
     const element = rail.current;
+
     if (!element) return;
+
     const cards = [...element.querySelectorAll<HTMLElement>('.landing-review')];
     const target = Math.max(0, Math.min(reviews.length - position.visible, index));
+
     element.scrollTo({
       left: cards[target].offsetLeft - cards[0].offsetLeft,
       behavior: paused ? 'auto' : 'smooth',
@@ -85,6 +101,7 @@ export function ReviewCarousel({ reviews }: { reviews: Review[] }) {
           tabIndex={0}
           onKeyDown={(event) => {
             if (event.target !== event.currentTarget) return;
+
             const target =
               event.key === 'ArrowRight'
                 ? position.index + position.visible
@@ -95,6 +112,7 @@ export function ReviewCarousel({ reviews }: { reviews: Review[] }) {
                     : event.key === 'End'
                       ? reviews.length - position.visible
                       : undefined;
+
             if (target !== undefined) {
               event.preventDefault();
               goTo(target);

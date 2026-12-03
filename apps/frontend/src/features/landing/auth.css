@@ -29,8 +29,7 @@ html:has(.auth-page)::-webkit-scrollbar {
 }
 
 .auth-page::before {
-  background:
-    radial-gradient(ellipse 43% 88% at 22% 88%, #245bc933 18%, transparent 100%),
+  background: radial-gradient(ellipse 43% 88% at 22% 88%, #245bc933 18%, transparent 100%),
     radial-gradient(ellipse 42% 88% at 78% 88%, #a855f733 18%, transparent 100%);
 }
 
@@ -39,13 +38,21 @@ html:has(.auth-page)::-webkit-scrollbar {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .auth-page::before { animation: auth-gradient-drift 10s ease-in-out infinite alternate; }
-  .auth-page::after { animation: auth-gradient-drift 13s ease-in-out -6s infinite alternate-reverse; }
+  .auth-page::before {
+    animation: auth-gradient-drift 10s ease-in-out infinite alternate;
+  }
+  .auth-page::after {
+    animation: auth-gradient-drift 13s ease-in-out -6s infinite alternate-reverse;
+  }
 }
 
 @keyframes auth-gradient-drift {
-  from { transform: translate(-5%, 5%) scale(1.04, .9); }
-  to { transform: translate(6%, -12%) scale(1.1, 1.14); }
+  from {
+    transform: translate(-5%, 5%) scale(1.04, .9);
+  }
+  to {
+    transform: translate(6%, -12%) scale(1.1, 1.14);
+  }
 }
 
 .auth-header {
@@ -105,6 +112,7 @@ html:has(.auth-page)::-webkit-scrollbar {
 }
 
 /* Switcher Tabs */
+
 .auth-tabs {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -179,6 +187,7 @@ html:has(.auth-page)::-webkit-scrollbar {
 }
 
 /* Alert notices */
+
 .auth-alert {
   display: flex;
   align-items: flex-start;
@@ -193,8 +202,14 @@ html:has(.auth-page)::-webkit-scrollbar {
 }
 
 @keyframes auth-fade-in {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .auth-alert svg {
@@ -407,7 +422,9 @@ html:has(.auth-page)::-webkit-scrollbar {
 }
 
 @keyframes auth-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .auth-switch {
@@ -449,6 +466,7 @@ html:has(.auth-page)::-webkit-scrollbar {
 }
 
 /* OTP Segmented Input */
+
 .otp-container {
   display: flex;
   align-items: center;
@@ -508,6 +526,7 @@ html:has(.auth-page)::-webkit-scrollbar {
 }
 
 /* Resend Code Area */
+
 .resend-container {
   display: flex;
   align-items: center;
@@ -553,6 +572,7 @@ html:has(.auth-page)::-webkit-scrollbar {
 }
 
 /* Target email info */
+
 .auth-target-info {
   display: flex;
   align-items: center;
@@ -583,6 +603,7 @@ html:has(.auth-page)::-webkit-scrollbar {
 }
 
 /* Verified User Badges */
+
 .verified-badge {
   display: inline-flex;
   align-items: center;
@@ -632,6 +653,7 @@ html:has(.auth-page)::-webkit-scrollbar {
 }
 
 /* Success Card */
+
 .auth-success-card {
   display: flex;
   flex-direction: column;
@@ -699,6 +721,7 @@ html:has(.auth-page)::-webkit-scrollbar {
 }
 
 /* Legacy classes compatibility */
+
 .auth-error {
   margin: 0;
   color: #9e1c38;

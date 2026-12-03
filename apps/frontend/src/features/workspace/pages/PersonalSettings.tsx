@@ -34,7 +34,9 @@ import { jsonRequest, workspaceRequest } from '../workspace-api';
 import { NotificationPreview, ThemePreview } from './SettingsVisuals';
 
 import type { ThemePreference as Theme } from '../../../shared/design-system/theme';
+
 export type { ThemePreference as Theme } from '../../../shared/design-system/theme';
+
 export type PersonalProfile = {
   id: string;
   username: string;
@@ -45,6 +47,7 @@ export type PersonalProfile = {
   theme?: Theme;
   notificationBadge?: boolean;
 };
+
 type PersonalChange =
   AvatarSelection | { avatarUrl: null } | { username: string } | { notificationBadge: boolean };
 
@@ -62,15 +65,19 @@ export function PersonalSettings({
   onTheme: (theme: Theme) => Promise<boolean>;
 }) {
   useLanguage();
+
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+
   useFeedbackToast(error === 'The passwords must match.' ? '' : error);
+
   const working = useRef(false);
 
   // Username local edit state
   const [usernameInput, setUsernameInput] = useState(profile.username);
+
   useEffect(() => {
     setUsernameInput(profile.username);
   }, [profile.username]);
@@ -88,16 +95,20 @@ export function PersonalSettings({
 
   async function run(action: () => Promise<void>, message: string) {
     if (working.current) return false;
+
     working.current = true;
     setBusy(true);
     setNotice('');
     setError('');
+
     try {
       await action();
       setNotice(message);
+
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save the change.');
+
       return false;
     } finally {
       working.current = false;
@@ -107,32 +118,42 @@ export function PersonalSettings({
 
   function save(change: PersonalChange) {
     if (!token || !profile.id) return Promise.resolve(false);
+
     return run(async () => {
       const result = await workspaceRequest(
         'users/' + profile.id,
         token,
         jsonRequest('PATCH', change),
       );
+
       onProfile(await result.json());
     }, 'Changes saved.');
   }
 
   async function handleUsernameSubmit(e: FormEvent) {
     e.preventDefault();
+
     const trimmed = usernameInput.trim();
+
     if (!trimmed || trimmed === profile.username || trimmed.length < 3) return;
+
     await save({ username: trimmed });
   }
 
   async function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (!token || working.current) return;
+
     const fields = new FormData(event.currentTarget);
     const newPassword = String(fields.get('newPassword') ?? '');
+
     if (newPassword !== fields.get('confirmPassword')) {
       setError('The passwords must match.');
+
       return;
     }
+
     await run(async () => {
       await accountRequest(
         'password',
@@ -153,6 +174,7 @@ export function PersonalSettings({
 
   async function requestEnableTwoFactor() {
     if (!token || busy) return;
+
     setTwoFactorError('');
     await run(async () => {
       await accountRequest('2fa/request-enable', undefined, token);
@@ -163,11 +185,15 @@ export function PersonalSettings({
 
   async function confirmEnableTwoFactor(codeToVerify?: string) {
     const code = (codeToVerify || twoFactorCode).trim();
+
     if (code.length !== 6 || !token || twoFactorBusy) return;
+
     setTwoFactorBusy(true);
     setTwoFactorError('');
+
     try {
       const updated = await accountRequest<PersonalProfile>('2fa/confirm-enable', { code }, token);
+
       onProfile({
         ...profile,
         isTwoFactorEnabled: true,
@@ -185,8 +211,10 @@ export function PersonalSettings({
 
   async function disableTwoFactor() {
     if (!token || busy) return;
+
     await run(async () => {
       const updated = await accountRequest<PersonalProfile>('2fa/disable', undefined, token);
+
       onProfile({
         ...profile,
         isTwoFactorEnabled: false,

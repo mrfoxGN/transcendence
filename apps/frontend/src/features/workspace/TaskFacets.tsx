@@ -8,6 +8,7 @@ import type { Task } from './types';
 import { isDueInNextSevenDays, isOverdue, nextSevenDaysLabel } from './workspace-calendar';
 
 export type Facets = { assignee: string; priority: string; due: string };
+
 export const emptyFacets: Facets = { assignee: '', priority: '', due: '' };
 
 export function matchesTaskFacets(task: Task, value: Facets, today: string, end: string) {
@@ -34,6 +35,7 @@ export function TaskFacets({
   onChange: (value: Facets) => void;
 }) {
   useLanguage();
+
   const id = useId();
   const popover = useRef<HTMLDivElement>(null);
   const people = [
@@ -41,7 +43,9 @@ export function TaskFacets({
       tasks.flatMap((task) => (task.assigneeId ? [[task.assigneeId, task.person] as const] : [])),
     ).entries(),
   ];
+
   const asOptions = (labels: string[]) => labels.map((label) => ({ value: label, label }));
+
   const facets = [
     {
       key: 'assignee',
@@ -79,6 +83,7 @@ export function TaskFacets({
     },
   ] as const;
   const applied = facets.filter(({ key }) => value[key]);
+
   return (
     <>
       <Button
@@ -88,7 +93,9 @@ export function TaskFacets({
         popoverTarget={id}
         onClick={(event) => {
           const anchor = event.currentTarget.getBoundingClientRect();
+
           if (!popover.current) return;
+
           popover.current.style.left =
             Math.max(8, Math.min(anchor.left, window.innerWidth - 288)) + 'px';
           popover.current.style.top =
@@ -101,6 +108,7 @@ export function TaskFacets({
       </Button>
       {applied.map(({ key, label, options }) => {
         const selected = options.find((option) => option.value === value[key])?.label ?? label;
+
         return (
           <button
             key={key}

@@ -29,16 +29,21 @@ export function ResendCodeButton({
   const [error, setError] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(() => {
     if (!storageKey) return 0;
+
     try {
       const stored = sessionStorage.getItem(storageKey);
+
       if (stored) {
+        // Store an expiry time so reloading cannot restart the full cooldown.
         const expiresAt = Number.parseInt(stored, 10);
         const diff = Math.ceil((expiresAt - Date.now()) / 1000);
+
         return diff > 0 ? diff : 0;
       }
     } catch {
       // ignore storage access error
     }
+
     return 0;
   });
 
@@ -48,16 +53,21 @@ export function ResendCodeButton({
 
   useEffect(() => {
     if (!autoSend || autoAttempted.current) return;
+
     if (secondsLeft > 0) {
       autoAttempted.current = true;
+
       return;
     }
+
     if (disabled) return;
+
     // Defer so StrictMode's first setup is cancelled instead of sending twice.
     const timer = window.setTimeout(() => {
       autoAttempted.current = true;
       void handleClick();
     }, 0);
+
     return () => window.clearTimeout(timer);
   }, [autoSend, disabled, secondsLeft]);
 
@@ -74,8 +84,10 @@ export function ResendCodeButton({
               // ignore
             }
           }
+
           return 0;
         }
+
         return prev - 1;
       });
     }, 1000);
@@ -85,7 +97,9 @@ export function ResendCodeButton({
 
   function startCooldown(seconds: number) {
     const delay = Number.isFinite(seconds) ? Math.max(0, Math.ceil(seconds)) : cooldownSeconds;
+
     setSecondsLeft(delay);
+
     if (storageKey) {
       try {
         if (delay > 0) sessionStorage.setItem(storageKey, String(Date.now() + delay * 1000));
@@ -103,8 +117,10 @@ export function ResendCodeButton({
 
     setLoading(true);
     setError('');
+
     try {
       const result = await onResend();
+
       startCooldown(result?.retryAfterSeconds ?? cooldownSeconds);
     } catch (error) {
       if (
@@ -113,6 +129,7 @@ export function ResendCodeButton({
         error.retryAfterSeconds !== undefined
       )
         startCooldown(error.retryAfterSeconds);
+
       if (onError) onError(error);
       else setError('authResendFailed');
     } finally {

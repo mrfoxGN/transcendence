@@ -17,6 +17,7 @@ export function GithubRepositoryIdentity({
   lastSyncedAt,
 }: GithubRepositoryIdentityProps) {
   useLanguage();
+
   return (
     <section className="wu-github-repository" aria-label={i18nText('Connected GitHub repository')}>
       <div className="wu-github-repository__content">

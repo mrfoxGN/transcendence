@@ -2,6 +2,7 @@ import { formatTaskDue } from './workspace-calendar';
 import { i18nLabel, i18nText } from '../../shared/i18n/ui';
 import { Avatar, Badge as Pill } from '../../shared/ui';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
+
 // Compatibility exports keep existing page imports stable during migration.
 export {
   Avatar,
@@ -15,6 +16,7 @@ import type { Task } from './types';
 
 export function TaskTable({ items, onSelect }: { items: Task[]; onSelect: (task: Task) => void }) {
   useLanguage();
+
   return (
     <table className="wu-table wu-list-table" role="table" aria-label={i18nText('Backlog tasks')}>
       <thead role="rowgroup">
@@ -94,6 +96,7 @@ export function ActivityList({
   compact?: boolean;
 }) {
   useLanguage();
+
   return (
     <div className={`wu-activity-list${compact ? ' wu-activity-list--compact' : ''}`}>
       {items.map((item, index) => (

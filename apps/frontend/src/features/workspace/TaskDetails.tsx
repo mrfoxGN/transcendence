@@ -28,7 +28,9 @@ import {
 } from './workspace-tasks';
 
 type Comment = { id: string; authorId: string | null; content: string; createdAt: string };
+
 type Dependency = { id: string; dependsOnTaskId: string };
+
 type TaskEdit = { suffix: string; method: string; body?: Record<string, unknown> };
 
 export function TaskDetails({
@@ -63,14 +65,18 @@ export function TaskDetails({
   readOnly?: boolean;
 }) {
   useLanguage();
+
   const path = 'tasks/' + task.id;
   const [watching, setWatching] = useState<boolean>();
   const [watchBusy, setWatchBusy] = useState(false);
   const [watchError, setWatchError] = useState('');
   const [watchRetry, setWatchRetry] = useState(0);
+
   useEffect(() => {
     if (!token) return;
+
     const controller = new AbortController();
+
     setWatchError('');
     void workspaceRequest(path + '/watch', token, { signal: controller.signal })
       .then((response) => response.json())
@@ -80,18 +86,22 @@ export function TaskDetails({
       .catch(() => {
         if (!controller.signal.aborted) setWatchError('Could not load watch status.');
       });
+
     return () => controller.abort();
   }, [path, token, watchRetry]);
 
   async function toggleWatch() {
     if (watching === undefined || watchBusy) return;
+
     setWatchBusy(true);
     setWatchError('');
+
     try {
       const response = await workspaceRequest(path + '/watch', token, {
         method: watching ? 'DELETE' : 'PUT',
       });
       const result: { watching: boolean } = await response.json();
+
       setWatching(result.watching);
     } catch {
       setWatchError('Could not update watch status. Try again.');
@@ -99,18 +109,23 @@ export function TaskDetails({
       setWatchBusy(false);
     }
   }
+
   const comments = useWorkspaceCollection<Comment>(path + '/comments', token);
   const dependencies = useWorkspaceCollection<Dependency>(path + '/dependencies', token);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
   useFeedbackToast(error);
+
   const [notice, setNotice] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editingComment, setEditingComment] = useState<string>();
   const [commentDraft, setCommentDraft] = useState('');
   const [newComment, setNewComment] = useState('');
   const [columnDraft, setColumnDraft] = useState<string>();
+
   useEffect(() => setColumnDraft(undefined), [task.id, task.status]);
+
   const [editingTask, setEditingTask] = useState(false);
   const [assigneeDraft, setAssigneeDraft] = useState<string>();
   const [failedEdits, setFailedEdits] = useState<
@@ -133,53 +148,74 @@ export function TaskDetails({
     if (!token || readOnly || (isCancelled && !(method === 'DELETE' && suffix === ''))) {
       return Promise.resolve(false);
     }
+
     const edit = { suffix, method, body };
+
     if (editKey) latestEdits.current[editKey] = edit;
+
     pending.current += 1;
     setBusy(true);
+
     const request = queue.current.then(async () => {
       setError('');
       setNotice('');
+
       try {
         await workspaceRequest(path + suffix, token, body ? jsonRequest(method, body) : { method });
+
         if (suffix.startsWith('/comments')) comments.retry();
         else if (suffix.startsWith('/dependencies')) dependencies.retry();
         else onChange();
+
         if (editKey && latestEdits.current[editKey] === edit) {
           setFailedEdits((current) => {
             if (!current[editKey]) return current;
+
             const next = { ...current };
+
             delete next[editKey];
+
             return next;
           });
         }
+
         setNotice('Saved.');
+
         return true;
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Try again.';
+
         if (!editKey) setError(message);
         else if (latestEdits.current[editKey] === edit) {
           setFailedEdits((current) => ({ ...current, [editKey]: { edit, message } }));
         }
+
         return false;
       } finally {
         pending.current -= 1;
+
         if (!pending.current) setBusy(false);
       }
     });
+
     queue.current = request.then(() => undefined);
+
     return request;
   }
 
   function updateAssignee(userId: string) {
     if (!token || locked) return Promise.resolve(false);
+
     setAssigneeDraft(userId);
+
     const targetUserId = userId || null;
     const currentAssigneeId = task.assigneeId ?? null;
+
     if (targetUserId === currentAssigneeId) return Promise.resolve(true);
 
     const editKey = 'assignee';
     const edit = { suffix: '/assignment', method: 'ASSIGN', body: { userId: targetUserId } };
+
     latestEdits.current[editKey] = edit;
     pending.current += 1;
     setBusy(true);
@@ -187,6 +223,7 @@ export function TaskDetails({
     const request = queue.current.then(async () => {
       setError('');
       setNotice('');
+
       try {
         if (currentAssigneeId) {
           try {
@@ -197,6 +234,7 @@ export function TaskDetails({
             }
           }
         }
+
         if (targetUserId) {
           await workspaceRequest(
             path + '/assignment',
@@ -204,30 +242,41 @@ export function TaskDetails({
             jsonRequest('POST', { userId: targetUserId }),
           );
         }
+
         onChange();
+
         if (latestEdits.current[editKey] === edit) {
           setFailedEdits((current) => {
             if (!current[editKey]) return current;
+
             const next = { ...current };
+
             delete next[editKey];
+
             return next;
           });
         }
+
         setNotice('Saved.');
+
         return true;
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Try again.';
+
         if (latestEdits.current[editKey] === edit) {
           setFailedEdits((current) => ({ ...current, [editKey]: { edit, message } }));
         }
+
         return false;
       } finally {
         pending.current -= 1;
+
         if (!pending.current) setBusy(false);
       }
     });
 
     queue.current = request.then(() => undefined);
+
     return request;
   }
 
@@ -242,6 +291,7 @@ export function TaskDetails({
   ) {
     const lastValue = latestEdits.current[key]?.body?.[key];
     const previous = lastValue === null ? '' : typeof lastValue === 'string' ? lastValue : saved;
+
     saveTextOnBlur(event, previous, (value) => save(key, nullable && !value ? null : value));
   }
 
@@ -259,9 +309,11 @@ export function TaskDetails({
 
   async function copyTaskLink() {
     const url = new URL(location.href);
+
     url.searchParams.set('page', statusCodes[task.status] === 'BACKLOG' ? 'backlog' : 'board');
     url.searchParams.set('task', task.taskKey ?? task.id);
     url.hash = '';
+
     try {
       await navigator.clipboard.writeText(url.href);
       setLinkCopied(true);
@@ -385,6 +437,7 @@ export function TaskDetails({
                 disabled={busy || hasFailedEdits}
                 onClick={() => {
                   if (pending.current) return;
+
                   latestEdits.current = {};
                   setEditingTask(false);
                 }}
@@ -451,6 +504,7 @@ export function TaskDetails({
                 defaultValue={task.dueDate ?? ''}
                 onChange={(event) => {
                   const field = event.currentTarget;
+
                   if (field.validity.valid) save('dueDate', field.value || null);
                   else field.reportValidity();
                 }}
@@ -489,6 +543,7 @@ export function TaskDetails({
                 disabled={busy}
                 onChange={(event) => {
                   const column = destinations.find((item) => item.id === event.currentTarget.value);
+
                   if (column) {
                     setColumnDraft(column.id);
                     void mutate('/transition', 'POST', { toStatus: column.status }).then(
@@ -565,9 +620,12 @@ export function TaskDetails({
               className="wu-comment-form"
               onSubmit={async (event) => {
                 event.preventDefault();
+
                 const form = event.currentTarget;
                 const reason = String(new FormData(form).get('reason')).trim();
+
                 if (!reason || pending.current) return;
+
                 if (await mutate('/block', 'POST', { reason })) {
                   form.reset();
                 }
@@ -601,6 +659,7 @@ export function TaskDetails({
           ) : (
             dependencies.items.map((item) => {
               const related = tasks.find((candidate) => candidate.id === item.dependsOnTaskId);
+
               return (
                 <div key={item.id}>
                   {related ? (
@@ -700,6 +759,7 @@ export function TaskDetails({
                 const author =
                   members.find((member) => member.userId === comment.authorId)?.username ??
                   i18nText('Former member');
+
                 return (
                   <li key={comment.id} className="wu-task-comment">
                     <Avatar
@@ -721,8 +781,11 @@ export function TaskDetails({
                         <form
                           onSubmit={async (event) => {
                             event.preventDefault();
+
                             const content = commentDraft.trim();
+
                             if (!content || busy) return;
+
                             if (
                               content === comment.content.trim() ||
                               (await mutate('/comments/' + comment.id, 'PATCH', { content }))
@@ -792,8 +855,11 @@ export function TaskDetails({
               className="wu-comment-form"
               onSubmit={async (event) => {
                 event.preventDefault();
+
                 const content = newComment.trim();
+
                 if (!content || pending.current) return;
+
                 if (await mutate('/comments', 'POST', { content })) setNewComment('');
               }}
             >

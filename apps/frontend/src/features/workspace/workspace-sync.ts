@@ -19,24 +19,32 @@ export function canRefreshWorkspace() {
 /** One subscription per mounted reader. Keeps component state and drafts intact. */
 export function useWorkspaceSync(path: string, enabled: boolean, refresh: () => void) {
   const latest = useRef(refresh);
+
   latest.current = refresh;
+
   useEffect(() => {
     if (!enabled) return;
+
     let lastRefresh = 0;
     let pending: number | undefined;
+
     const run = () => {
       if (!canRefreshWorkspace() || Date.now() - lastRefresh < 1_000) return;
+
       lastRefresh = Date.now();
       latest.current();
     };
+
     const schedule = () => {
       window.clearTimeout(pending);
       pending = window.setTimeout(run, 500);
     };
+
     const changed = (event: Event) => {
       const changedPath = (event as CustomEvent<string>).detail;
       // A task write also affects reports, project counts, activity, and files.
       const workspace = path.match(/^workspaces\/[^/?]+/)?.[0];
+
       if (
         !workspace ||
         !changedPath.startsWith('workspaces/') ||
@@ -45,11 +53,14 @@ export function useWorkspaceSync(path: string, enabled: boolean, refresh: () => 
       )
         schedule();
     };
+
     const timer = window.setInterval(run, 30_000);
+
     window.addEventListener('focus', schedule);
     window.addEventListener('online', schedule);
     document.addEventListener('visibilitychange', schedule);
     window.addEventListener(changedEvent, changed);
+
     return () => {
       clearInterval(timer);
       clearTimeout(pending);

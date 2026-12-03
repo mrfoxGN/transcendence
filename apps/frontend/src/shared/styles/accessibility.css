@@ -1,61 +1,222 @@
-.devup-design .wu-skip-link { position:fixed; top:8px; left:8px; z-index:100000; padding:12px 18px; border:2px solid #111; border-radius:8px; background:#fff; color:#111; font-weight:600; transform:translateY(-200%); }
-.devup-design .wu-skip-link:focus { transform:none; outline:3px solid #5750c6; outline-offset:3px; }
-@media(forced-colors:active) { .devup-design .wu-skip-link { background:Canvas; color:LinkText; border-color:ButtonText; } }
+.devup-design .wu-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100000;
+  padding: 12px 18px;
+  border: 2px solid #111;
+  border-radius: 8px;
+  background: #fff;
+  color: #111;
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.devup-design .wu-skip-link:focus {
+  transform: none;
+  outline: 3px solid #5750c6;
+  outline-offset: 3px;
+}
+
+@media(forced-colors:active) {
+  .devup-design .wu-skip-link {
+    background: Canvas;
+    color: LinkText;
+    border-color: ButtonText;
+  }
+}
 
 /* Controls remain identifiable independently of a faint surface tint. */
-body.devup-design :is(.workspace-app,.entry-experience)[data-theme=light], body.devup-design .landing { --a11y-control-border:#7d8291; --a11y-focus:#4433a6; --field-state-line:var(--a11y-control-border); }
-body.devup-design :is(.workspace-app,.entry-experience)[data-theme=dark] { --a11y-control-border:#858a99; --a11y-focus:#c4b5fd; --field-state-line:var(--a11y-control-border); }
-body.devup-design [data-theme] :is(.wu-select-trigger,.wu-button--secondary,.wu-button--danger):not(:disabled) { border-color:var(--a11y-control-border); }
-body.devup-design :is(a,button,summary,[tabindex],[contenteditable]):focus-visible { outline:2px solid var(--a11y-focus,#4433a6); outline-offset:3px; }
-body.devup-design [data-theme] [role=tab][aria-selected=true] { box-shadow:inset 0 -2px 0 currentColor; }
-body.devup-design [data-theme] .wu-chip[aria-pressed=true] { text-decoration:underline; text-underline-offset:4px; }
-body.devup-design :is(.wu-button,.wu-select-trigger) { min-height:2.5em; height:auto; }
-body.devup-design .wu-select-trigger > span { white-space:normal; overflow-wrap:anywhere; }
-body.devup-design :is(.wu-people-tabs,.wu-file-type-tabs,.wu-chips) { flex-wrap:wrap; overflow:visible; height:auto; }
+
+body.devup-design :is(.workspace-app,.entry-experience)[data-theme=light], body.devup-design .landing {
+  --a11y-control-border: #7d8291;
+  --a11y-focus: #4433a6;
+  --field-state-line: var(--a11y-control-border);
+}
+
+body.devup-design :is(.workspace-app,.entry-experience)[data-theme=dark] {
+  --a11y-control-border: #858a99;
+  --a11y-focus: #c4b5fd;
+  --field-state-line: var(--a11y-control-border);
+}
+
+body.devup-design [data-theme] :is(.wu-select-trigger,.wu-button--secondary,.wu-button--danger):not(:disabled) {
+  border-color: var(--a11y-control-border);
+}
+
+body.devup-design :is(a,button,summary,[tabindex],[contenteditable]):focus-visible {
+  outline: 2px solid var(--a11y-focus,#4433a6);
+  outline-offset: 3px;
+}
+
+body.devup-design [data-theme] [role=tab][aria-selected=true] {
+  box-shadow: inset 0 -2px 0 currentColor;
+}
+
+body.devup-design [data-theme] .wu-chip[aria-pressed=true] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+body.devup-design :is(.wu-button,.wu-select-trigger) {
+  min-height: 2.5em;
+  height: auto;
+}
+
+body.devup-design .wu-select-trigger > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+body.devup-design :is(.wu-people-tabs,.wu-file-type-tabs,.wu-chips) {
+  flex-wrap: wrap;
+  overflow: visible;
+  height: auto;
+}
+
 @media(forced-colors:active) {
-  body.devup-design :is(a,button,summary,[tabindex],[contenteditable]):focus-visible { outline:2px solid Highlight; }
-  body.devup-design :is(.wu-button,.wu-select-trigger,input,textarea,.wu-chat-search,.wu-list-search) { border:1px solid ButtonText; }
-  body.devup-design :is([aria-current=page],[role=tab][aria-selected=true],[aria-pressed=true]) { outline:1px solid Highlight; }
-  body.devup-design :is(.wu-pill,.wu-priority) { border:1px solid CanvasText; }
-  body.devup-design svg :is(line,path,circle,rect) { forced-color-adjust:auto; }
+  body.devup-design :is(a,button,summary,[tabindex],[contenteditable]):focus-visible {
+    outline: 2px solid Highlight;
+  }
+  body.devup-design :is(.wu-button,.wu-select-trigger,input,textarea,.wu-chat-search,.wu-list-search) {
+    border: 1px solid ButtonText;
+  }
+  body.devup-design :is([aria-current=page],[role=tab][aria-selected=true],[aria-pressed=true]) {
+    outline: 1px solid Highlight;
+  }
+  body.devup-design :is(.wu-pill,.wu-priority) {
+    border: 1px solid CanvasText;
+  }
+  body.devup-design svg :is(line,path,circle,rect) {
+    forced-color-adjust: auto;
+  }
 }
+
 @media(prefers-reduced-motion:reduce) {
-  body.devup-design *, body.devup-design *::before, body.devup-design *::after { animation-duration:0.01ms!important; animation-iteration-count:1!important; transition-duration:0.01ms!important; scroll-behavior:auto!important; }
+  body.devup-design *, body.devup-design *::before, body.devup-design *::after {
+    animation-duration: 0.01ms!important;
+    animation-iteration-count: 1!important;
+    transition-duration: 0.01ms!important;
+    scroll-behavior: auto!important;
+  }
 }
 
-.landing[data-motion=paused] *, .landing[data-motion=paused] *::before, .landing[data-motion=paused] *::after { animation-play-state:paused!important; scroll-behavior:auto!important; }
-.landing[data-motion=paused] [data-demo-motion] { animation:none!important; clip-path:none!important; opacity:1!important; translate:none!important; }
+.landing[data-motion=paused] *, .landing[data-motion=paused] *::before, .landing[data-motion=paused] *::after {
+  animation-play-state: paused!important;
+  scroll-behavior: auto!important;
+}
 
-.devup-design .workspace-app .wu-files-workbench .wu-recent-file > span:last-child { min-width:0; overflow-wrap:anywhere; }
-.devup-design .workspace-app .wu-files-workbench .wu-recent-file strong { white-space:normal; overflow:visible; overflow-wrap:anywhere; }
+.landing[data-motion=paused] [data-demo-motion] {
+  animation: none!important;
+  clip-path: none!important;
+  opacity: 1!important;
+  translate: none!important;
+}
 
-body.devup-design :is(a,button,summary,[tabindex],[contenteditable]):focus-visible { box-shadow:none; }
-body.devup-design .workspace-app[data-theme=dark] .wu-workspace-monogram { color:#e8dcff; background:#383144; }
-body.devup-design .wu-chat-layout .wu-chat-heading h2 { white-space:normal; overflow:visible; overflow-wrap:anywhere; }
-body.devup-design .wu-analytics-total :is(span,strong) { min-width:0; overflow-wrap:anywhere; }
-@media(max-width:600px) { body.devup-design .workspace-app .wu-analytics-workbench .wu-analytics-totals { grid-template-columns:minmax(0,1fr); } }
+.devup-design .workspace-app .wu-files-workbench .wu-recent-file > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 
-body.devup-design [data-theme] :is(.wu-select-trigger,input:not([type=checkbox]):not([type=radio]),textarea):hover:not(:disabled):not([readonly]) { border-color:var(--a11y-focus); }
-body.devup-design [data-theme] :is(input,textarea)::placeholder { color:var(--wu-muted,var(--entry-muted,#606674)); opacity:1; }
+.devup-design .workspace-app .wu-files-workbench .wu-recent-file strong {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+body.devup-design :is(a,button,summary,[tabindex],[contenteditable]):focus-visible {
+  box-shadow: none;
+}
+
+body.devup-design .workspace-app[data-theme=dark] .wu-workspace-monogram {
+  color: #e8dcff;
+  background: #383144;
+}
+
+body.devup-design .wu-chat-layout .wu-chat-heading h2 {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+body.devup-design .wu-analytics-total :is(span,strong) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media(max-width:600px) {
+  body.devup-design .workspace-app .wu-analytics-workbench .wu-analytics-totals {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+
+body.devup-design [data-theme] :is(.wu-select-trigger,input:not([type=checkbox]):not([type=radio]),textarea):hover:not(:disabled):not([readonly]) {
+  border-color: var(--a11y-focus);
+}
+
+body.devup-design [data-theme] :is(input,textarea)::placeholder {
+  color: var(--wu-muted,var(--entry-muted,#606674));
+  opacity: 1;
+}
+
 @media(max-width:700px) {
-  .landing .landing-header { flex-wrap:wrap; }
-  .landing .navbar-actions { flex-wrap:wrap; max-width:100%; }
-  .landing .landing-header .navbar-actions .button { white-space:normal; max-width:100%; overflow-wrap:anywhere; }
+  .landing .landing-header {
+    flex-wrap: wrap;
+  }
+  .landing .navbar-actions {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .landing .landing-header .navbar-actions .button {
+    white-space: normal;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* Long translated headings must reflow when text is enlarged. */
-.landing :is(h1,h2,h3) { overflow-wrap:anywhere; height:auto; min-width:0; }
 
-.landing .animated-heading-word { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
-
-@media(max-width:700px) {
-  .landing .landing-header nav { flex-wrap:wrap; gap:12px 20px; min-width:0; max-width:100%; }
-  .landing .landing-navbar { position:relative; }
+.landing :is(h1,h2,h3) {
+  overflow-wrap: anywhere;
+  height: auto;
+  min-width: 0;
 }
 
-.landing .footer-links :is(li,a) { min-width:0; overflow-wrap:anywhere; }
+.landing .animated-heading-word {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
-.landing .footer-bottom { flex-wrap:wrap; }
-.landing .footer-bottom > * { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+@media(max-width:700px) {
+  .landing .landing-header nav {
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .landing .landing-navbar {
+    position: relative;
+  }
+}
 
-.landing .landing-scroll-text, .landing .landing-scroll-text span { overflow-wrap:anywhere; max-width:100%; white-space:normal; }
+.landing .footer-links :is(li,a) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.landing .footer-bottom {
+  flex-wrap: wrap;
+}
+
+.landing .footer-bottom > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.landing .landing-scroll-text, .landing .landing-scroll-text span {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  white-space: normal;
+}

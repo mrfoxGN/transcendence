@@ -36,6 +36,7 @@ type Repository = {
 };
 
 type Branch = { name: string; sha: string; protected: boolean; lastCommittedAt?: string | null };
+
 type Collaborator = {
   login: string;
   avatarUrl: string;
@@ -43,6 +44,7 @@ type Collaborator = {
   role: string;
   isOwner: boolean;
 };
+
 type Contributor = {
   login: string;
   avatarUrl: string;
@@ -50,6 +52,7 @@ type Contributor = {
   contributions: number;
   isOwner: boolean;
 };
+
 type Commit = {
   id: string;
   sha: string;
@@ -59,6 +62,7 @@ type Commit = {
   committedAt: string;
   githubUrl: string | null;
 };
+
 type CommitPage = { items: Commit[]; total: number; page: number; limit: number };
 
 export function GithubPage({
@@ -75,6 +79,7 @@ export function GithubPage({
   owner: boolean;
 }) {
   useLanguage();
+
   const [tab, setTab] = useState<GithubTabName>('Repository');
   const [repository, setRepository] = useState<Repository | null>();
   const [setupId, setSetupId] = useState(
@@ -85,7 +90,9 @@ export function GithubPage({
   const [page, setPage] = useState(1);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState('');
+
   useFeedbackToast(error);
+
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const dailyStats = useWorkspaceData<GithubCommitStats>(
@@ -110,7 +117,9 @@ export function GithubPage({
 
   useEffect(() => {
     if (!setupId) return;
+
     const url = new URL(location.href);
+
     if (url.hash.startsWith('#github-setup=')) {
       url.hash = '';
       history.replaceState(history.state, '', url);
@@ -119,7 +128,9 @@ export function GithubPage({
 
   useEffect(() => {
     if (!token) return;
+
     const controller = new AbortController();
+
     void workspaceRequest(path + '/repository', token, { signal: controller.signal })
       .then((response) => (response.status === 204 ? null : response.json()))
       .then((result) => {
@@ -127,14 +138,18 @@ export function GithubPage({
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
+
         setError(error.message);
       });
+
     return () => controller.abort();
   }, [path, token, attempt]);
 
   useEffect(() => {
     if (!token || !setupId) return;
+
     const controller = new AbortController();
+
     void workspaceRequest('github/available-repositories', token, {
       ...jsonRequest('POST', { workspaceId, setupSessionId: setupId }),
       signal: controller.signal,
@@ -149,12 +164,15 @@ export function GithubPage({
           setSetupId('');
         }
       });
+
     return () => controller.abort();
   }, [token, setupId, workspaceId]);
 
   useEffect(() => {
     if (!token || !repository || (tab !== 'Commits' && tab !== 'Repository')) return;
+
     const controller = new AbortController();
+
     void workspaceRequest(path + '/commits?page=' + (tab === 'Repository' ? 1 : page), token, {
       signal: controller.signal,
     })
@@ -165,6 +183,7 @@ export function GithubPage({
       .catch((error) => {
         if (!controller.signal.aborted) setError(error.message);
       });
+
     return () => controller.abort();
   }, [token, path, page, repository, tab, attempt]);
 
@@ -173,6 +192,7 @@ export function GithubPage({
     repositoryId?: string,
   ) {
     if (!token || busy || !owner) return;
+
     if (
       kind === 'disconnect' &&
       !window.confirm(
@@ -182,15 +202,18 @@ export function GithubPage({
       )
     )
       return;
+
     setBusy(true);
     setError('');
     setNotice('');
+
     try {
       if (kind === 'authorize') {
         const response = await workspaceRequest(
           'github/connect?workspaceId=' + encodeURIComponent(workspaceId),
           token,
         );
+
         location.assign((await response.json()).authorizationUrl);
       } else if (kind === 'connect') {
         await workspaceRequest(
@@ -212,8 +235,10 @@ export function GithubPage({
         await workspaceRequest(path + '/sync', token, { method: 'POST' });
         setNotice('Repository synced.');
         dailyStats.retry();
+
         if (tab === 'Branches') branches.retry();
       }
+
       setAttempt((value) => value + 1);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'GitHub request failed.');

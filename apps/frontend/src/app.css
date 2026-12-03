@@ -1,5 +1,6 @@
 /* Order is intentional: foundations, approved presentation, then final state refinements.
    Keep these imports here so TypeScript import organization cannot alphabetize the cascade. */
+
 @import './styles.css';
 @import './tokens.css';
 @import './input-fields.css';
@@ -17,15 +18,10 @@
 @import './shared/styles/interaction-motion.css';
 @import './features/workspace/notification-inbox.css';
 @import './shared/styles/row-separators.css';
-
 @import './shared/i18n/i18n.css';
-
 @import './shared/styles/accessibility.css';
-
 @import './shared/notifications/toast-base.css';
 @import './shared/notifications/toasts.css';
-
 @import './features/landing/hero-mobile.css';
 @import './features/landing/foundations.css';
-
 @import './features/landing/preview-design.css';

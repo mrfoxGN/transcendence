@@ -19,9 +19,13 @@ import type { Project } from '../workspace-projects';
 import type { Member } from '../workspace-tasks';
 
 type Status = keyof typeof statusLabels;
+
 type ReportTask = { id: string; taskKey?: string; title: string; deleted?: boolean };
+
 type Completion = ReportTask & { day: string; at: string };
+
 type Duration = ReportTask & { progressMs: number; reviewMs: number };
+
 type Report = {
   timeZone: string;
   asOf: string;
@@ -30,20 +34,28 @@ type Report = {
   durations: Duration[];
   flowTasks: (ReportTask & { status: Status })[];
 };
+
 type Drill =
   | { kind: 'current'; title: string; tasks: Task[] }
   | { kind: 'completion'; day?: string }
   | { kind: 'duration'; stage: 'progressMs' | 'reviewMs' }
   | { kind: 'flow'; day: string; status?: Status };
+
 const statuses = Object.keys(statusLabels) as Status[];
+
 const dayLabel = (day: string) => formatCalendarDate(day, { month: 'short', day: 'numeric' });
+
 const stageLabels = { progressMs: 'Time in progress', reviewMs: 'Time in review' };
 
 function elapsed(ms: number) {
   if (!ms) return '0 min';
+
   const minutes = Math.floor(ms / 60_000);
+
   if (!minutes) return '<1 min';
+
   const hours = Math.floor(minutes / 60);
+
   return [
     hours >= 24 && Math.floor(hours / 24) + 'd',
     hours % 24 > 0 && (hours % 24) + 'h',
@@ -61,6 +73,7 @@ function TaskRows({
   onOpen: (id: string) => void;
 }) {
   useLanguage();
+
   if (!rows.length)
     return (
       <IllustratedEmptyState
@@ -70,6 +83,7 @@ function TaskRows({
         detail={i18nText('Try another period or check back after your team makes progress.')}
       />
     );
+
   return (
     <ul className="wu-analytics-task-list">
       {rows.map((row) => (
@@ -108,7 +122,9 @@ function FlowTasks({
   onOpen: (id: string) => void;
 }) {
   useLanguage();
+
   const result = useWorkspaceData<Report>(path, token);
+
   if (result.error)
     return (
       <p role="alert">
@@ -118,7 +134,9 @@ function FlowTasks({
         </button>
       </p>
     );
+
   if (!result.data) return <LoadingPanel label={i18nText('Loading status breakdown')} />;
+
   return (
     <TaskRows
       onOpen={onOpen}
@@ -163,11 +181,13 @@ export function AnalyticsPage({
   refreshKey: number;
 }) {
   useLanguage();
+
   const [view, setView] = useState('Charts');
   const [drill, setDrill] = useState<Drill>();
   const days = analyticsPeriod === 'Last 7 days' ? 7 : 30;
   const reportPath = path + '?days=' + days;
   const report = useWorkspaceData<Report>(reportPath, token);
+
   useEffect(() => {
     if (refreshKey > 0) report.retry();
   }, [refreshKey]);
@@ -190,10 +210,12 @@ export function AnalyticsPage({
     }),
     { progressMs: 0, reviewMs: 0 },
   );
+
   const openTask = (id: string) => {
     setDrill(undefined);
     onOpenTask(id);
   };
+
   const drillTitle =
     drill?.kind === 'current'
       ? drill.title

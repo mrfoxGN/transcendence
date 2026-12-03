@@ -76,6 +76,7 @@ function getPermission(role: string) {
 
 export function GithubCollaborators({ collaborators }: GithubCollaboratorsProps) {
   useLanguage();
+
   const sorted = [...collaborators].sort((a, b) => {
     if (a.isOwner !== b.isOwner) {
       return Number(b.isOwner) - Number(a.isOwner);

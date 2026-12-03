@@ -32,7 +32,9 @@ const invitationLabels: Record<string, string> = {
   EXPIRED: 'Invitation expired',
   UNAVAILABLE: 'Invitation unavailable',
 };
+
 type Preferences = Record<keyof typeof preferenceLabels, boolean>;
+
 type Update = {
   id: string;
   message: string;
@@ -44,6 +46,7 @@ type Update = {
   relatedResourceId: string | null;
   invitationStatus?: string;
 };
+
 const limit = 20;
 const categoryLabels: Record<string, string> = {
   assignments: 'Assignments',
@@ -113,9 +116,13 @@ const notificationVisuals: Record<string, { icon: typeof Bell; tone: string; lab
 
 function relativeTime(value: string) {
   const seconds = Math.max(0, Math.floor((Date.now() - Date.parse(value)) / 1000));
+
   if (!Number.isFinite(seconds)) return i18nText('Unknown time');
+
   if (seconds < 60) return i18nText('Just now');
+
   const formatter = new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto', style: 'short' });
+
   for (const [unit, duration] of [
     ['year', 31536000],
     ['month', 2592000],
@@ -125,6 +132,7 @@ function relativeTime(value: string) {
   ] as const) {
     if (seconds >= duration) return formatter.format(-Math.floor(seconds / duration), unit);
   }
+
   return i18nText('Just now');
 }
 
@@ -155,13 +163,16 @@ export function NotificationInbox({
     const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
 
     const top = Math.max(12, Math.min(rect.bottom + 10, window.innerHeight - 180));
+
     setPanelPosition({ left, top, maxHeight: Math.min(600, window.innerHeight - top - 12) });
   }
 
   const [updates, setUpdates] = useState<Update[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
   useFeedbackToast(error);
+
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [count, setCount] = useState(0);
   const [page, setPage] = useState(0);
@@ -171,11 +182,13 @@ export function NotificationInbox({
   const [preferences, setPreferences] = useState<Preferences>();
   const [preferenceBusy, setPreferenceBusy] = useState(false);
   const [preferenceError, setPreferenceError] = useState('');
+
   useFeedbackToast(preferenceError);
 
   async function loadPreferences() {
     setPreferenceBusy(true);
     setPreferenceError('');
+
     try {
       setPreferences(await request<Preferences>('/preferences'));
     } catch {
@@ -187,9 +200,11 @@ export function NotificationInbox({
 
   async function savePreference(key: keyof Preferences, enabled: boolean) {
     const previous = preferences?.[key];
+
     setPreferenceBusy(true);
     setPreferenceError('');
     setPreferences((current) => current && { ...current, [key]: enabled });
+
     try {
       await workspaceRequest(
         'notifications/preferences',
@@ -199,6 +214,7 @@ export function NotificationInbox({
     } catch {
       if (previous !== undefined)
         setPreferences((current) => current && { ...current, [key]: previous });
+
       setPreferenceError('Could not save this preference. Try again.');
     } finally {
       setPreferenceBusy(false);
@@ -207,18 +223,23 @@ export function NotificationInbox({
 
   async function request<T>(path = '', method = 'GET'): Promise<T> {
     const response = await workspaceRequest('notifications' + path, token, { method });
+
     return response.json() as Promise<T>;
   }
 
   async function requestList(path: string): Promise<Update[]> {
     const result = await request<unknown>(path);
+
     if (!Array.isArray(result)) throw new Error('Invalid notification list response');
+
     return result as Update[];
   }
 
   useEffect(() => {
     if (!token) return;
+
     let active = true;
+
     const check = () => {
       void request<{ count: number }>('/unread-count')
         .then((result) => {
@@ -226,9 +247,12 @@ export function NotificationInbox({
         })
         .catch(() => {});
     };
+
     check();
     window.addEventListener('focus', check);
+
     const timer = window.setInterval(check, 30_000);
+
     return () => {
       active = false;
       clearInterval(timer);
@@ -238,8 +262,10 @@ export function NotificationInbox({
 
   async function refresh(mark?: string, nextPage = 1, onlyUnread = unreadOnly, filter = category) {
     if (busy || !token) return;
+
     setBusy(true);
     setError('');
+
     try {
       if (mark) {
         if (mark === 'all') {
@@ -252,6 +278,7 @@ export function NotificationInbox({
           );
         } else {
           const updated = await request<Update>('/' + encodeURIComponent(mark) + '/read', 'PATCH');
+
           setUpdates((current) =>
             current.map((update) =>
               update.id === mark ? { ...update, readAt: updated.readAt } : update,
@@ -259,11 +286,14 @@ export function NotificationInbox({
           );
         }
       }
+
       if (!mark || onlyUnread) {
         if (mark) nextPage = 1;
+
         const results = await requestList(
           `?limit=${limit}&page=${nextPage}&unreadOnly=${onlyUnread}${filter ? '&category=' + encodeURIComponent(filter) : ''}`,
         );
+
         setUpdates((current) =>
           nextPage === 1
             ? results
@@ -272,7 +302,9 @@ export function NotificationInbox({
         setPage(nextPage);
         setMore(results.length === limit);
       }
+
       if (mark) focusActiveView();
+
       void request<{ count: number }>('/unread-count')
         .then((result) => setCount(result.count))
         .catch(() => {});
@@ -285,41 +317,51 @@ export function NotificationInbox({
 
   async function respond(update: Update, action: 'accept' | 'reject') {
     if (busy || !token || !update.workspaceId || !update.relatedResourceId) return;
+
     setBusy(true);
     setError('');
+
     try {
       await workspaceRequest(
         `workspaces/${update.workspaceId}/invitations/${update.relatedResourceId}/${action}`,
         token,
         { method: 'PATCH' },
       );
+
       const invitationStatus = action === 'accept' ? 'ACCEPTED' : 'REJECTED';
+
       setUpdates((current) =>
         current.map((item) => (item.id === update.id ? { ...item, invitationStatus } : item)),
       );
+
       if (!update.readAt) {
         const marked = await request<Update>('/' + update.id + '/read', 'PATCH').catch(
           () => undefined,
         );
+
         if (marked)
           setUpdates((current) =>
             current.map((item) =>
               item.id === marked.id ? { ...item, readAt: marked.readAt } : item,
             ),
           );
+
         void request<{ count: number }>('/unread-count')
           .then((result) => setCount(result.count))
           .catch(() => {});
       }
+
       if (action === 'accept') location.assign('/workspaces/' + update.workspaceId);
       else if (unreadOnly) {
         const results = await requestList(
           `?limit=${limit}&unreadOnly=true${category ? '&category=' + encodeURIComponent(category) : ''}`,
         );
+
         setUpdates(results);
         setPage(1);
         setMore(results.length === limit);
       }
+
       if (action === 'reject') focusActiveView();
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not update this invitation.');
@@ -330,14 +372,21 @@ export function NotificationInbox({
 
   function relatedLink(update: Update) {
     if (!update.relatedResourceId) return;
+
     const workspace = update.workspaceId ?? workspaceId;
+
     if (!workspace) return;
+
     const base = '/workspaces/' + encodeURIComponent(workspace);
+
     if (update.type === 'WORKSPACE_INVITATION' && update.invitationStatus === 'ACCEPTED')
       return base;
+
     if (update.relatedResourceType === 'workspace_chat') return base + '?page=chat';
+
     if (update.relatedResourceType === 'task')
       return base + '?page=board&task=' + encodeURIComponent(update.relatedResourceId);
+
     if (update.relatedResourceType === 'direct_conversation')
       return base + '?page=chat#dm-' + encodeURIComponent(update.relatedResourceId);
   }
@@ -345,11 +394,14 @@ export function NotificationInbox({
   const visible = updates.filter((update) => !unreadOnly || !update.readAt);
   const menu = useHoverPopover<HTMLElement>((trigger) => {
     if (trigger) positionPanel(trigger);
+
     void refresh();
   });
   const menuOpen = menu.triggerProps['aria-expanded'];
+
   useEffect(() => {
     if (!menuOpen) return;
+
     const reposition = (event: Event) => {
       if (
         event.type === 'scroll' &&
@@ -357,8 +409,10 @@ export function NotificationInbox({
         menu.panelProps.ref.current?.contains(event.target)
       )
         return;
+
       if (menu.triggerProps.ref.current) positionPanel(menu.triggerProps.ref.current);
     };
+
     const dismissWithEscape = (event: KeyboardEvent) => {
       // A disabled/removed action can temporarily leave focus on the document.
       if (
@@ -367,13 +421,16 @@ export function NotificationInbox({
         !menu.panelProps.ref.current?.matches(':popover-open')
       )
         return;
+
       event.preventDefault();
       menu.panelProps.ref.current.hidePopover();
       menu.triggerProps.ref.current?.focus({ preventScroll: true });
     };
+
     window.addEventListener('keydown', dismissWithEscape);
     window.addEventListener('resize', reposition);
     window.addEventListener('scroll', reposition, true);
+
     return () => {
       window.removeEventListener('keydown', dismissWithEscape);
       window.removeEventListener('resize', reposition);
@@ -392,14 +449,18 @@ export function NotificationInbox({
 
   function chooseView(onlyUnread: boolean) {
     if (busy || unreadOnly === onlyUnread) return;
+
     setUnreadOnly(onlyUnread);
     void refresh(undefined, 1, onlyUnread);
   }
 
   function openRelated(event: MouseEvent<HTMLAnchorElement>, update: Update) {
     if (update.readAt || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
     event.preventDefault();
+
     const href = event.currentTarget.href;
+
     void request('/' + update.id + '/read', 'PATCH')
       .finally(() => location.assign(href))
       .catch(() => {});
@@ -411,6 +472,7 @@ export function NotificationInbox({
         {...menu.triggerProps}
         ref={(node) => {
           menu.triggerProps.ref.current = node;
+
           if (typeof triggerRef === 'function') triggerRef(node);
           else if (triggerRef) triggerRef.current = node;
         }}
@@ -477,6 +539,7 @@ export function NotificationInbox({
             aria-controls={id + '-preferences'}
             onClick={() => {
               setShowPreferences(!showPreferences);
+
               if (!showPreferences && !preferences) void loadPreferences();
             }}
           >
@@ -528,6 +591,7 @@ export function NotificationInbox({
                   disabled={busy}
                   onChange={(event) => {
                     const value = event.currentTarget.value;
+
                     setCategory(value);
                     void refresh(undefined, 1, unreadOnly, value);
                   }}
@@ -623,6 +687,7 @@ export function NotificationInbox({
                     </span>
                   </>
                 );
+
                 return (
                   <li key={update.id} className="wu-inbox-row" data-unread={!update.readAt}>
                     <div className="wu-inbox-row-content">

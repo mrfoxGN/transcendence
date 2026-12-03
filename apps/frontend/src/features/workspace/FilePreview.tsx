@@ -22,6 +22,7 @@ const textTypes = ['text/plain', 'text/csv'];
 export function fileTypeAppearance(file: Pick<WorkspaceFile, 'displayName' | 'mimeType'>) {
   const extension = file.displayName.toLowerCase().split('.').pop() ?? '';
   const mime = (file.mimeType ?? '').toLowerCase().split(';')[0];
+
   if (extension === 'pdf' || mime === 'application/pdf')
     return {
       kind: 'pdf',
@@ -30,6 +31,7 @@ export function fileTypeAppearance(file: Pick<WorkspaceFile, 'displayName' | 'mi
       },
       Icon: FileText,
     };
+
   if (['fig', 'figma'].includes(extension) || mime.includes('figma'))
     return {
       kind: 'design',
@@ -38,6 +40,7 @@ export function fileTypeAppearance(file: Pick<WorkspaceFile, 'displayName' | 'mi
       },
       Icon: Figma,
     };
+
   if (
     ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz'].includes(extension) ||
     /zip|compressed|x-tar|gzip/.test(mime)
@@ -49,6 +52,7 @@ export function fileTypeAppearance(file: Pick<WorkspaceFile, 'displayName' | 'mi
       },
       Icon: FileArchive,
     };
+
   if (
     ['xls', 'xlsx', 'ods', 'csv', 'tsv'].includes(extension) ||
     /spreadsheet|excel|csv/.test(mime)
@@ -60,6 +64,7 @@ export function fileTypeAppearance(file: Pick<WorkspaceFile, 'displayName' | 'mi
       },
       Icon: FileSpreadsheet,
     };
+
   if (['ppt', 'pptx', 'odp', 'key'].includes(extension) || /presentation|powerpoint/.test(mime))
     return {
       kind: 'presentation',
@@ -68,6 +73,7 @@ export function fileTypeAppearance(file: Pick<WorkspaceFile, 'displayName' | 'mi
       },
       Icon: FileChartColumn,
     };
+
   if (
     [
       'png',
@@ -92,6 +98,7 @@ export function fileTypeAppearance(file: Pick<WorkspaceFile, 'displayName' | 'mi
       },
       Icon: FileImage,
     };
+
   if (['mp4', 'mov', 'webm', 'avi', 'mkv', 'm4v'].includes(extension) || mime.startsWith('video/'))
     return {
       kind: 'video',
@@ -100,6 +107,7 @@ export function fileTypeAppearance(file: Pick<WorkspaceFile, 'displayName' | 'mi
       },
       Icon: FileVideo,
     };
+
   if (['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac'].includes(extension) || mime.startsWith('audio/'))
     return {
       kind: 'audio',
@@ -108,6 +116,7 @@ export function fileTypeAppearance(file: Pick<WorkspaceFile, 'displayName' | 'mi
       },
       Icon: FileAudio,
     };
+
   if (
     [
       'js',
@@ -140,6 +149,7 @@ export function fileTypeAppearance(file: Pick<WorkspaceFile, 'displayName' | 'mi
       },
       Icon: FileCode,
     };
+
   if (
     ['txt', 'md', 'rtf', 'doc', 'docx', 'odt', 'pages'].includes(extension) ||
     mime.startsWith('text/') ||
@@ -152,6 +162,7 @@ export function fileTypeAppearance(file: Pick<WorkspaceFile, 'displayName' | 'mi
       },
       Icon: FileText,
     };
+
   return {
     kind: 'other',
     get label() {
@@ -163,7 +174,9 @@ export function fileTypeAppearance(file: Pick<WorkspaceFile, 'displayName' | 'mi
 
 export function FileTypeIcon({ file }: { file: WorkspaceFile }) {
   useLanguage();
+
   const { kind, label, Icon } = fileTypeAppearance(file);
+
   return (
     <span className="wu-file-type" data-kind={kind} role="img" aria-label={label} title={label}>
       <Icon size={17} strokeWidth={1.7} aria-hidden="true" />
@@ -181,6 +194,7 @@ export function FilePreview({
   token: string | null;
 }) {
   useLanguage();
+
   const mime = file.mimeType ?? '';
   const raster = rasterTypes.includes(mime);
   const supported = raster || (textTypes.includes(mime) && Number(file.sizeBytes) <= 256 * 1024);
@@ -190,15 +204,20 @@ export function FilePreview({
   useEffect(() => {
     setPreview(undefined);
     setFailed(false);
+
     if (!supported || !token) return;
+
     const controller = new AbortController();
     let objectUrl: string | undefined;
+
     void workspaceRequest(path + '/' + encodeURIComponent(file.id) + '/download', token, {
       signal: controller.signal,
     })
       .then(async (response) => {
         const data = raster ? await response.arrayBuffer() : await response.text();
+
         if (controller.signal.aborted) return;
+
         if (typeof data === 'string') setPreview({ text: data });
         else {
           objectUrl = URL.createObjectURL(new Blob([data], { type: mime }));
@@ -208,8 +227,10 @@ export function FilePreview({
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
       });
+
     return () => {
       controller.abort();
+
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [file.id, mime, path, raster, supported, token]);
@@ -227,6 +248,7 @@ export function FilePreview({
         </span>
       </div>
     );
+
   return (
     <div className="wu-file-preview">
       {!preview ? (

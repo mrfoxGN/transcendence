@@ -5,6 +5,7 @@ import type { Theme } from './PersonalSettings';
 
 function MiniScreen({ dark = false }: { dark?: boolean }) {
   useLanguage();
+
   return (
     <span className="wu-settings-mini-screen" data-theme={dark ? 'dark' : 'light'}>
       <span className="wu-preview-sidebar">
@@ -35,8 +36,10 @@ function MiniScreen({ dark = false }: { dark?: boolean }) {
     </span>
   );
 }
+
 export function ThemePreview({ mode }: { mode: Theme }) {
   useLanguage();
+
   return (
     <span
       className={'wu-settings-theme-preview wu-settings-theme-preview--' + mode}
@@ -57,8 +60,10 @@ export function ThemePreview({ mode }: { mode: Theme }) {
     </span>
   );
 }
+
 export function NotificationPreview({ badge }: { badge: boolean }) {
   useLanguage();
+
   return (
     <figure className="wu-settings-notification-preview">
       <figcaption>{i18nText('Notification preview')}</figcaption>
@@ -87,8 +92,10 @@ export function NotificationPreview({ badge }: { badge: boolean }) {
     </figure>
   );
 }
+
 export function BoardSettingsPreview({ limit }: { limit: number }) {
   useLanguage();
+
   return (
     <figure className="wu-settings-board-preview">
       <figcaption>
@@ -110,8 +117,10 @@ export function BoardSettingsPreview({ limit }: { limit: number }) {
     </figure>
   );
 }
+
 export function AccessPreview({ ownerName }: { ownerName?: string }) {
   useLanguage();
+
   return (
     <div
       className="wu-settings-access-diagram"

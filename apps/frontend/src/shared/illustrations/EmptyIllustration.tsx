@@ -1,5 +1,6 @@
 import { Button } from '../ui/Button';
 import './empty-states.css';
+
 export const emptyKinds = [
   'tasks',
   'projects',
@@ -18,7 +19,9 @@ export const emptyKinds = [
   'offline',
   'error',
 ] as const;
+
 export type EmptyKind = (typeof emptyKinds)[number];
+
 export function EmptyIllustration({ kind, size = 152 }: { kind: EmptyKind; size?: number }) {
   return (
     <span className="devup-empty-art" style={{ width: size, height: size }} aria-hidden="true">
@@ -43,6 +46,7 @@ export function EmptyIllustration({ kind, size = 152 }: { kind: EmptyKind; size?
     </span>
   );
 }
+
 export function IllustratedEmptyState({
   kind,
   title,

@@ -29,6 +29,7 @@ export function ContainerScroll({ children }: { children: (ready: boolean) => Re
     damping: 24,
     mass: 1.1,
   });
+
   useMotionValueEvent(rotateX, 'change', (angle) => setSettled(Math.abs(angle) < 0.5));
 
   return (
@@ -60,6 +61,7 @@ function RevealWord({
   end: number;
 }) {
   const opacity = useTransform(progress, [start, end], [0.7, 1]);
+
   return <motion.span style={{ opacity }}>{word}</motion.span>;
 }
 

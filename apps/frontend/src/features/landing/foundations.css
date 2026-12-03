@@ -1,5 +1,6 @@
 /* Landing aliases consume the same light palette as the workspace.
    Display typography, illustration colors and section layouts remain feature-owned. */
+
 .landing {
   --ink: var(--wu-ink);
   --muted: var(--wu-muted);
@@ -14,30 +15,67 @@
   font-family: var(--font-family-ui);
   color: var(--ink);
 }
-.landing .landing-navbar { background: color-mix(in srgb,var(--wu-surface) 94%,transparent); }
-.landing :is(.landing-menu-trigger,.landing-mobile-menu-heading button,.landing-mobile-menu:popover-open) {
-  color: var(--wu-ink); background: var(--wu-surface); border-color: var(--wu-line);
+
+.landing .landing-navbar {
+  background: color-mix(in srgb,var(--wu-surface) 94%,transparent);
 }
-.landing .landing-mobile-menu nav a:hover { background: var(--wu-hover-row); }
+
+.landing :is(.landing-menu-trigger,.landing-mobile-menu-heading button,.landing-mobile-menu:popover-open) {
+  color: var(--wu-ink);
+  background: var(--wu-surface);
+  border-color: var(--wu-line);
+}
+
+.landing .landing-mobile-menu nav a:hover {
+  background: var(--wu-hover-row);
+}
+
 .landing .wu-button {
   font-family: var(--font-family-ui);
   font-weight: var(--font-weight-medium);
   border-radius: var(--radius-control);
   transition: background-color var(--wu-motion-fast) ease,border-color var(--wu-motion-fast) ease,color var(--wu-motion-fast) ease,box-shadow var(--wu-motion-fast) ease;
 }
-.landing .wu-button--secondary { background: var(--wu-surface); border-color: var(--a11y-control-border); box-shadow: inset 0 1px 0 #ffffff30,var(--wu-card-shadow); }
-@media (hover: hover) and (pointer: fine) {
-  .landing .wu-button--secondary:hover { background: var(--wu-hover-control); border-color: var(--wu-hover-border); }
+
+.landing .wu-button--secondary {
+  background: var(--wu-surface);
+  border-color: var(--a11y-control-border);
+  box-shadow: inset 0 1px 0 #ffffff30,var(--wu-card-shadow);
 }
-.landing .wu-button:active { transform: none; }
-.landing .landing-header .wu-button { font-size: var(--font-size-body); }
+
+@media (hover: hover) and (pointer: fine) {
+  .landing .wu-button--secondary:hover {
+    background: var(--wu-hover-control);
+    border-color: var(--wu-hover-border);
+  }
+}
+
+.landing .wu-button:active {
+  transform: none;
+}
+
+.landing .landing-header .wu-button {
+  font-size: var(--font-size-body);
+}
+
 .landing :is(.github-demo-toggle,.github-stepper button,.faq summary) {
   transition: background-color var(--wu-motion-fast) ease,border-color var(--wu-motion-fast) ease,color var(--wu-motion-fast) ease;
 }
-.landing .faq summary { font-weight: var(--font-weight-semibold); border-radius: var(--radius-control); }
-.landing .faq details[open] { background: var(--wu-blue-soft); border-radius: var(--radius-panel); }
+
+.landing .faq summary {
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--radius-control);
+}
+
+.landing .faq details[open] {
+  background: var(--wu-blue-soft);
+  border-radius: var(--radius-panel);
+}
+
 @media (forced-colors: active) {
   body.devup-design .landing .wu-button:is(.wu-button--primary,.wu-button--secondary) {
-    background: ButtonFace; border-color: ButtonText; box-shadow: none;
+    background: ButtonFace;
+    border-color: ButtonText;
+    box-shadow: none;
   }
 }

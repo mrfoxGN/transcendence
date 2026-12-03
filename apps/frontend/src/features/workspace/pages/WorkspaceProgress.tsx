@@ -17,6 +17,7 @@ export function WorkspaceProgress({
   compact?: boolean;
 }) {
   useLanguage();
+
   const counts = columns.map((status) => ({
     status,
     count: tasks.filter((task) => task.status === status).length,

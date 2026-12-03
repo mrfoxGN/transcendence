@@ -7,8 +7,11 @@ export const projectStatusLabels = {
   'on-hold': 'On hold',
   completed: 'Completed',
 };
+
 export type ProjectStatus = keyof typeof projectStatusLabels;
+
 export type ProjectProgress = { done: number; total: number };
+
 export type ProjectTask = {
   id: string;
   taskNumber: number;
@@ -16,12 +19,14 @@ export type ProjectTask = {
   status: keyof typeof statusLabels;
   milestoneId: string | null;
 };
+
 export type Milestone = {
   id: string;
   name: string;
   targetDate: string | null;
   progress: ProjectProgress;
 };
+
 export type Project = {
   id: string;
   name: string;

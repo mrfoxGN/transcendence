@@ -1,43 +1,187 @@
 /* Shared message/status cards retain the established top notification silhouette. */
+
 body.devup-design :is(.workspace-app,.entry-experience) .wu-notification-toast {
- position:fixed; z-index:110; top:max(12px,env(safe-area-inset-top)); right:0; bottom:auto; left:0; margin-inline:auto;
- display:block; width:min(390px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; padding:0;
- border:1px solid var(--wu-line,var(--entry-line,#dce0e8)); border-radius:13px;
- background:var(--wu-surface,var(--entry-surface,#fff)); color:var(--wu-ink,var(--entry-ink,#172238));
- --notice-accent:#536fc1; --notice-soft:#edf0fc; --notice-glow:#9bb7ff36;
- box-shadow:0 8px 30px #1e16301c,0 2px 6px #1e163009;
+  position: fixed;
+  z-index: 110;
+  top: max(12px,env(safe-area-inset-top));
+  right: 0;
+  bottom: auto;
+  left: 0;
+  margin-inline: auto;
+  display: block;
+  width: min(390px,calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 0;
+  border: 1px solid var(--wu-line,var(--entry-line,#dce0e8));
+  border-radius: 13px;
+  background: var(--wu-surface,var(--entry-surface,#fff));
+  color: var(--wu-ink,var(--entry-ink,#172238));
+  --notice-accent: #536fc1;
+  --notice-soft: #edf0fc;
+  --notice-glow: #9bb7ff36;
+  box-shadow: 0 8px 30px #1e16301c,0 2px 6px #1e163009;
 }
+
 body.devup-design :is(.workspace-app,.entry-experience) .wu-notification-toast::before {
- background:radial-gradient(ellipse 120px 90px at 30px 0,var(--notice-glow),transparent);
+  background: radial-gradient(ellipse 120px 90px at 30px 0,var(--notice-glow),transparent);
 }
-body.devup-design .wu-notification-toast[data-kind=error] { --notice-accent:#b33755; --notice-soft:#faedf1; --notice-glow:#df8aa533; }
-body.devup-design .wu-notification-toast[data-kind=warning] { --notice-accent:#92600e; --notice-soft:#fbf1df; --notice-glow:#d9a44e33; }
-body.devup-design .wu-notification-toast[data-kind=success] { --notice-accent:#2e715e; --notice-soft:#eaf6ef; --notice-glow:#8fcdb133; }
-body.devup-design .wu-notification-toast .wu-message-toast-open { display:flex; gap:12px; align-items:flex-start; width:100%; padding:16px 48px 16px 16px; border:0; background:transparent; color:inherit; text-align:start; font:inherit; }
-body.devup-design .wu-notification-toast div.wu-message-toast-open { cursor:default; }
-body.devup-design .wu-notification-toast .wu-message-toast-avatar { background:var(--notice-soft); color:var(--notice-accent); }
-body.devup-design .wu-notification-toast .wu-message-toast-copy { display:grid; gap:4px; min-width:0; }
-body.devup-design .wu-notification-toast .wu-message-toast-heading { flex-wrap:wrap; gap:4px 8px; }
-body.devup-design .wu-notification-toast .wu-message-toast-heading strong { white-space:normal; overflow-wrap:anywhere; }
-body.devup-design .wu-notification-toast .wu-message-toast-preview { display:block; white-space:normal; overflow-wrap:anywhere; }
-body.devup-design .wu-notification-toast[data-kind=message] .wu-message-toast-preview { white-space:nowrap; }
-body.devup-design .wu-notification-toast .wu-message-toast-copy small { color:var(--wu-muted,var(--entry-muted,#596579)); }
-body.devup-design .wu-notification-toast .wu-message-toast-dismiss { position:absolute; top:8px; right:8px; display:grid; place-items:center; width:32px; height:32px; padding:0; border:0; background:transparent; border-radius:7px; color:var(--wu-muted,var(--entry-muted,#596579)); }
-body.devup-design .wu-notification-toast .wu-message-toast-dismiss:hover { background:var(--wu-surface-soft,var(--entry-soft,#f0f2f7)); }
-body.devup-design .wu-notification-toast .wu-notification-actions { display:flex; flex-wrap:wrap; gap:8px; padding:0 16px 16px 66px; }
-body.devup-design .wu-notification-toast .wu-notification-actions button { min-height:36px; border:1px solid var(--wu-line,var(--entry-line,#b8c1d1)); border-radius:8px; padding:7px 12px; font-size:12px; }
-body.devup-design .wu-notification-toast .wu-message-toast-progress { background:linear-gradient(90deg,#6696ec,#9770ce 55%,#d687b7); }
-body.devup-design .wu-notification-toast:is([data-kind=success],[data-kind=warning],[data-kind=error]) .wu-message-toast-progress { background:var(--notice-accent); }
-body.devup-design :is(.workspace-app,.entry-experience)[data-theme=dark] .wu-notification-toast { background:var(--wu-raised,var(--entry-surface,#202228)); box-shadow:0 10px 32px #0005; --notice-accent:#b3c3ff; --notice-soft:#30364d; }
-body.devup-design [data-theme=dark] .wu-notification-toast[data-kind=error] { --notice-accent:#f2a0b7; --notice-soft:#3b252d; }
-body.devup-design [data-theme=dark] .wu-notification-toast[data-kind=warning] { --notice-accent:#edc17b; --notice-soft:#3a3021; }
-body.devup-design [data-theme=dark] .wu-notification-toast[data-kind=success] { --notice-accent:#86cfb9; --notice-soft:#223930; }
+
+body.devup-design .wu-notification-toast[data-kind=error] {
+  --notice-accent: #b33755;
+  --notice-soft: #faedf1;
+  --notice-glow: #df8aa533;
+}
+
+body.devup-design .wu-notification-toast[data-kind=warning] {
+  --notice-accent: #92600e;
+  --notice-soft: #fbf1df;
+  --notice-glow: #d9a44e33;
+}
+
+body.devup-design .wu-notification-toast[data-kind=success] {
+  --notice-accent: #2e715e;
+  --notice-soft: #eaf6ef;
+  --notice-glow: #8fcdb133;
+}
+
+body.devup-design .wu-notification-toast .wu-message-toast-open {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 16px 48px 16px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  font: inherit;
+}
+
+body.devup-design .wu-notification-toast div.wu-message-toast-open {
+  cursor: default;
+}
+
+body.devup-design .wu-notification-toast .wu-message-toast-avatar {
+  background: var(--notice-soft);
+  color: var(--notice-accent);
+}
+
+body.devup-design .wu-notification-toast .wu-message-toast-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+body.devup-design .wu-notification-toast .wu-message-toast-heading {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+body.devup-design .wu-notification-toast .wu-message-toast-heading strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+body.devup-design .wu-notification-toast .wu-message-toast-preview {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+body.devup-design .wu-notification-toast[data-kind=message] .wu-message-toast-preview {
+  white-space: nowrap;
+}
+
+body.devup-design .wu-notification-toast .wu-message-toast-copy small {
+  color: var(--wu-muted,var(--entry-muted,#596579));
+}
+
+body.devup-design .wu-notification-toast .wu-message-toast-dismiss {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 7px;
+  color: var(--wu-muted,var(--entry-muted,#596579));
+}
+
+body.devup-design .wu-notification-toast .wu-message-toast-dismiss:hover {
+  background: var(--wu-surface-soft,var(--entry-soft,#f0f2f7));
+}
+
+body.devup-design .wu-notification-toast .wu-notification-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 16px 66px;
+}
+
+body.devup-design .wu-notification-toast .wu-notification-actions button {
+  min-height: 36px;
+  border: 1px solid var(--wu-line,var(--entry-line,#b8c1d1));
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 12px;
+}
+
+body.devup-design .wu-notification-toast .wu-message-toast-progress {
+  background: linear-gradient(90deg,#6696ec,#9770ce 55%,#d687b7);
+}
+
+body.devup-design .wu-notification-toast:is([data-kind=success],[data-kind=warning],[data-kind=error]) .wu-message-toast-progress {
+  background: var(--notice-accent);
+}
+
+body.devup-design :is(.workspace-app,.entry-experience)[data-theme=dark] .wu-notification-toast {
+  background: var(--wu-raised,var(--entry-surface,#202228));
+  box-shadow: 0 10px 32px #0005;
+  --notice-accent: #b3c3ff;
+  --notice-soft: #30364d;
+}
+
+body.devup-design [data-theme=dark] .wu-notification-toast[data-kind=error] {
+  --notice-accent: #f2a0b7;
+  --notice-soft: #3b252d;
+}
+
+body.devup-design [data-theme=dark] .wu-notification-toast[data-kind=warning] {
+  --notice-accent: #edc17b;
+  --notice-soft: #3a3021;
+}
+
+body.devup-design [data-theme=dark] .wu-notification-toast[data-kind=success] {
+  --notice-accent: #86cfb9;
+  --notice-soft: #223930;
+}
+
 @media(max-width:680px) {
- body.devup-design :is(.workspace-app,.entry-experience) .wu-notification-toast { top:max(12px,env(safe-area-inset-top)); right:0; left:0; max-height:calc(100dvh - 32px); }
- body.devup-design .wu-notification-toast .wu-message-toast-dismiss { width:36px; height:36px; }
- body.devup-design .wu-notification-toast .wu-notification-actions button { min-height:44px; }
+  body.devup-design :is(.workspace-app,.entry-experience) .wu-notification-toast {
+    top: max(12px,env(safe-area-inset-top));
+    right: 0;
+    left: 0;
+    max-height: calc(100dvh - 32px);
+  }
+  body.devup-design .wu-notification-toast .wu-message-toast-dismiss {
+    width: 36px;
+    height: 36px;
+  }
+  body.devup-design .wu-notification-toast .wu-notification-actions button {
+    min-height: 44px;
+  }
 }
+
 @media(forced-colors:active) {
- body.devup-design .wu-notification-toast { border:1px solid CanvasText; }
- body.devup-design .wu-notification-toast .wu-message-toast-avatar { outline:1px solid CanvasText; }
+  body.devup-design .wu-notification-toast {
+    border: 1px solid CanvasText;
+  }
+  body.devup-design .wu-notification-toast .wu-message-toast-avatar {
+    outline: 1px solid CanvasText;
+  }
 }

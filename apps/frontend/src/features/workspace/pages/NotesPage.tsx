@@ -33,11 +33,15 @@ type Note = {
   createdAt: string;
   updatedAt: string;
 };
+
 type Draft = { title: string; content: string };
+
 const NoteRichEditor = lazy(async () => ({
   default: (await import('./NoteRichEditor')).NoteRichEditor,
 }));
+
 const noteIdFromUrl = () => (location.hash.startsWith('#note-') ? location.hash.slice(6) : '');
+
 const formatTime = (date: string) =>
   new Date(date).toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -63,6 +67,7 @@ export function NotesPage({
   readOnly?: boolean;
 }) {
   useLanguage();
+
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('updated');
   const [page, setPage] = useState(1);
@@ -78,6 +83,7 @@ export function NotesPage({
     .sort((a, b) => {
       const pinDiff =
         (b.pinnedAt ? Date.parse(b.pinnedAt) : 0) - (a.pinnedAt ? Date.parse(a.pinnedAt) : 0);
+
       return (
         pinDiff ||
         (sort === 'name'
@@ -88,6 +94,7 @@ export function NotesPage({
   const startIdx = (page - 1) * documentPageSize;
   const visible = filtered.slice(startIdx, startIdx + documentPageSize);
   const hasNext = filtered.length > startIdx + documentPageSize;
+
   useEffect(() => {
     if (list.items)
       setPage((value) =>
@@ -112,13 +119,17 @@ export function NotesPage({
   const queuedSave = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
   useFeedbackToast(
     error === 'Enter a title.' ? '' : error,
     error.startsWith('Copy ') ? 'warning' : 'error',
   );
+
   const [notice, setNotice] = useState('');
   const [removing, setRemoving] = useState<Note>();
+
   const canEdit = (note: Note) => !readOnly && (owner || note.creatorId === profileId);
+
   const authorName = (note: Note) =>
     note.creatorId === profileId
       ? i18nText('You')
@@ -126,8 +137,10 @@ export function NotesPage({
 
   useEffect(() => {
     const sync = () => setSelectedId(noteIdFromUrl());
+
     window.addEventListener('popstate', sync);
     window.addEventListener('hashchange', sync);
+
     return () => {
       window.removeEventListener('popstate', sync);
       window.removeEventListener('hashchange', sync);
@@ -139,11 +152,14 @@ export function NotesPage({
     setDraft(next);
     setNotice('');
   }
+
   function showNote(id: string) {
     setSelectedId(id);
     setError('');
     setNotice('');
+
     const url = new URL(location.href);
+
     url.hash = id ? 'note-' + id : '';
     history.replaceState(history.state, '', url);
   }
@@ -166,28 +182,39 @@ export function NotesPage({
 
   async function saveDraft(close = false) {
     if (readOnly || !baseline.current) return;
+
     if (savingRef.current) {
       queuedSave.current = true;
+
       return;
     }
+
     savingRef.current = true;
     setBusy(true);
     setError('');
+
     try {
       do {
         queuedSave.current = false;
+
         const base = baseline.current;
+
         if (!base) return;
+
         const { title, content } = draftRef.current;
         const trimmedTitle = title.trim();
+
         if (!trimmedTitle) {
           setError('Enter a title.');
+
           return;
         }
+
         const changed: { title?: string; content?: string } = {
           ...(trimmedTitle !== base.title && { title: trimmedTitle }),
           ...(content !== (base.content ?? '') && { content }),
         };
+
         if (Object.keys(changed).length) {
           const response = await workspaceRequest(
             path + '/' + base.id,
@@ -195,11 +222,13 @@ export function NotesPage({
             jsonRequest('PATCH', changed),
           );
           const updated = (await response.json()) as Note;
+
           baseline.current = updated;
           storeNote(updated);
           setNotice('Saved');
         }
       } while (queuedSave.current);
+
       if (close) {
         setEditing(undefined);
         list.retry();
@@ -214,22 +243,27 @@ export function NotesPage({
 
   useEffect(() => {
     if (editing !== 'edit' || !baseline.current) return;
+
     if (
       draft.title.trim() === baseline.current.title &&
       draft.content === (baseline.current.content ?? '')
     )
       return;
+
     const timer = window.setTimeout(() => {
       void saveDraft();
     }, 900);
+
     return () => window.clearTimeout(timer);
   }, [draft, editing]);
 
   async function changeNote(action: () => Promise<void>) {
     if (readOnly || savingRef.current) return;
+
     savingRef.current = true;
     setBusy(true);
     setError('');
+
     try {
       await action();
     } catch (error) {
@@ -242,12 +276,17 @@ export function NotesPage({
 
   function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     const title = draft.title.trim();
+
     if (!title) {
       setError('Enter a title.');
+
       return;
     }
+
     const session = editorSession.current;
+
     void changeNote(async () => {
       const response = await workspaceRequest(
         path,
@@ -255,14 +294,17 @@ export function NotesPage({
         jsonRequest('POST', { title, content: draft.content }),
       );
       const note = (await response.json()) as Note;
+
       list.setItems((items) => [note, ...(items ?? [])]);
       detail.setData(note);
+
       if (session === editorSession.current) {
         setEditing(undefined);
         setSearch('');
         setPage(1);
         showNote(note.id);
       }
+
       list.retry();
     });
   }
@@ -274,6 +316,7 @@ export function NotesPage({
         token,
         jsonRequest('PATCH', { pinned: !note.pinnedAt }),
       );
+
       storeNote((await response.json()) as Note);
       list.retry();
     });
@@ -281,10 +324,13 @@ export function NotesPage({
 
   async function copyLink() {
     if (!selected) return;
+
     const url = new URL(location.href);
+
     url.searchParams.set('page', 'notes');
     url.searchParams.delete('task');
     url.hash = 'note-' + selected.id;
+
     try {
       await navigator.clipboard.writeText(url.href);
       setNotice('Link copied');
@@ -502,6 +548,7 @@ export function NotesPage({
                   onKeyDown={(event) => {
                     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
                       event.preventDefault();
+
                       if (!busy) {
                         if (editing === 'edit') void saveDraft();
                         else event.currentTarget.requestSubmit();
@@ -685,7 +732,9 @@ export function NotesPage({
                 void changeNote(async () => {
                   await workspaceRequest(path + '/' + removing.id, token, { method: 'DELETE' });
                   list.setItems((items) => items?.filter((item) => item.id !== removing.id));
+
                   if (activeId === removing.id) showNote('');
+
                   setRemoving(undefined);
                   list.retry();
                 })

@@ -1,5 +1,6 @@
 import { EmptyIllustration, type EmptyKind } from '../illustrations/EmptyIllustration';
 import { Button } from './Button';
+
 export function EmptyState({
   title,
   detail,

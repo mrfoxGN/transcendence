@@ -13,6 +13,7 @@ export type PageKey =
   | 'notes'
   | 'analytics'
   | 'settings';
+
 export type Task = {
   id: string;
   taskKey?: string;
@@ -34,7 +35,11 @@ export type Task = {
 };
 
 export type GithubState = 'connected' | 'failed' | 'disconnected';
+
 export type Message = { initials: string; name: string; text: string; time: string; tone: string };
+
 export type PageHeading = (action?: ReactNode) => ReactNode;
+
 export type AddTaskButton = (label?: string) => ReactNode;
+
 export type FormHandler = (event: FormEvent<HTMLFormElement>) => void;

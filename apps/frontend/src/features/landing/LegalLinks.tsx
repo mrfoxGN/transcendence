@@ -59,6 +59,7 @@ const policies = {
 
 export function LegalLinks() {
   useLanguage();
+
   const dialog = useRef<HTMLDialogElement>(null);
   const headingId = useId();
   const [policy, setPolicy] = useState<keyof typeof policies>('privacy');

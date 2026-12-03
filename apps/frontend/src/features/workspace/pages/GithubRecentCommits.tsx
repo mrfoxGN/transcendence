@@ -21,8 +21,11 @@ interface GithubRecentCommitsProps {
 
 function getCommitType(message: string) {
   if (/^merge\b/i.test(message)) return 'merge';
+
   if (/^feat(?:\([^)]+\))?!?:/i.test(message)) return 'feature';
+
   if (/^fix(?:\([^)]+\))?!?:/i.test(message)) return 'fix';
+
   if (/^refactor(?:\([^)]+\))?!?:/i.test(message)) return 'refactor';
 
   return 'commit';
@@ -46,6 +49,7 @@ const commitLabels = {
 
 export function GithubRecentCommits({ commits, onViewAll }: GithubRecentCommitsProps) {
   useLanguage();
+
   return (
     <section className="wu-github-recent">
       <header className="wu-github-recent__heading">

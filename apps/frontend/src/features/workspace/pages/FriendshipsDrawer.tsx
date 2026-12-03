@@ -18,6 +18,7 @@ import type { Member } from '../workspace-tasks';
 import './friendships.css';
 
 type View = 'friends' | 'received' | 'sent' | 'find';
+
 export function FriendshipsDrawer({
   token,
   profileId,
@@ -34,23 +35,31 @@ export function FriendshipsDrawer({
   onMessage: (person: FriendUser) => Promise<void>;
 }) {
   useLanguage();
+
   const state = useFriendships(token);
   const id = useId();
   const [view, setView] = useState<View>(initialView);
+
   useEffect(() => setView(initialView), [initialView]);
+
   const [query, setQuery] = useState('');
   const [removing, setRemoving] = useState<FriendUser>();
   const [messageBusy, setMessageBusy] = useState('');
   const [messageError, setMessageError] = useState('');
+
   useFeedbackToast(messageError);
+
   const friends = state.data?.friends ?? [];
   const received = state.data?.requests.filter((item) => item.requestedById !== profileId) ?? [];
   const sent = state.data?.requests.filter((item) => item.requestedById === profileId) ?? [];
   const busy = !!state.pendingId || !!messageBusy;
+
   const matches = (person: FriendUser) =>
     person.username.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
+
   const relationship = (userId: string) =>
     [...friends, ...received, ...sent].find((item) => item.otherUser.id === userId);
+
   const rows: { person: FriendUser; item?: Friendship }[] =
     view === 'find'
       ? roster
@@ -70,10 +79,13 @@ export function FriendshipsDrawer({
     { value: 'sent', label: i18nText('Sent') + ' (' + sent.length + ')' },
     { value: 'find', label: i18nText('Find teammates') },
   ];
+
   async function message(person: FriendUser) {
     if (busy) return;
+
     setMessageBusy(person.id);
     setMessageError('');
+
     try {
       await onMessage(person);
     } catch {
@@ -82,6 +94,7 @@ export function FriendshipsDrawer({
       setMessageBusy('');
     }
   }
+
   return (
     <Dialog
       title={i18nText('People')}

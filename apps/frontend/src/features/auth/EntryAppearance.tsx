@@ -8,24 +8,33 @@ import { useFeedbackToast } from '../../shared/notifications/ToastProvider';
 import { SessionExpired, signOut } from './session';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { LanguageSelector } from '../../shared/i18n/LanguageSelector';
+
 type Theme = 'light' | 'dark' | 'system';
+
 const Context = createContext<{ theme: Theme; setTheme: (theme: Theme) => void; saving: boolean }>({
   theme: 'system',
   setTheme: () => {},
   saving: false,
 });
+
 export function EntryAppearance({ children }: { children: ReactNode }) {
   const { language } = useLanguage();
   const { theme, resolvedTheme } = useDeviceTheme();
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);
   const [error, setError] = useState('');
+
   useFeedbackToast(error);
+
   const profileId = useRef<string | undefined>(undefined);
+
   useEffect(() => {
     const token = sessionStorage.getItem('devup.access-token');
+
     if (!token) return;
+
     const controller = new AbortController();
+
     void fetch('/api/auth/profile', {
       cache: 'no-store',
       headers: { Authorization: 'Bearer ' + token },
@@ -42,22 +51,30 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
         }
       })
       .catch(() => {});
+
     return () => controller.abort();
   }, []);
+
   async function setTheme(next: Theme) {
     if (pending.current) return;
+
     const token = sessionStorage.getItem('devup.access-token');
+
     if (!token) {
       cacheDeviceTheme(next);
+
       return;
     }
+
     pending.current = true;
     setSaving(true);
     setError('');
+
     try {
       const id =
         profileId.current ??
         (await workspacePickerRequest<{ id: string }>('auth/profile', token)).id;
+
       await workspacePickerRequest('users/' + encodeURIComponent(id), token, 'PATCH', {
         theme: next,
       });
@@ -70,6 +87,7 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
       setSaving(false);
     }
   }
+
   return (
     <Context.Provider value={{ theme, setTheme: (next) => void setTheme(next), saving }}>
       <div className="entry-experience" lang={language} dir="ltr" data-theme={resolvedTheme}>
@@ -79,9 +97,11 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
     </Context.Provider>
   );
 }
+
 export function EntryThemeControl() {
   const { theme, setTheme, saving } = useContext(Context);
   const { t } = useLanguage();
+
   return (
     <div className="entry-appearance-controls">
       <fieldset className="entry-theme-control">

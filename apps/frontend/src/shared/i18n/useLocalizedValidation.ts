@@ -4,18 +4,25 @@ import { useLanguage } from './LanguageProvider';
 /** Keep native validation feedback in the selected interface language. */
 export function useLocalizedValidation() {
   const { t, language } = useLanguage();
+
   useEffect(() => {
     document
       .querySelectorAll<HTMLInputElement>('.auth-page input')
       .forEach((input) => input.setCustomValidity(''));
   }, [language]);
+
   return {
     onInvalidCapture(event: FormEvent<HTMLElement>) {
       const input = event.target;
+
       if (!(input instanceof HTMLInputElement)) return;
+
       input.setCustomValidity('');
+
       const validity = input.validity;
+
       if (validity.valid) return;
+
       input.setCustomValidity(
         t(
           validity.valueMissing

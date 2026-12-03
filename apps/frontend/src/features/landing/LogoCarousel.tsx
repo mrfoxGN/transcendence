@@ -17,6 +17,7 @@ const logos = [
 
 export function LogoCarousel() {
   useLanguage();
+
   return (
     <section className="logo-carousel section-wrap" aria-label={i18nText('Tools developers use')}>
       <p className="logo-carousel-caption">{i18nText('Tools developers use')}</p>

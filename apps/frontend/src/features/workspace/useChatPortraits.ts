@@ -17,8 +17,10 @@ export function useChatPortraits(
 
   useEffect(() => {
     if (!missing) return;
+
     const controller = new AbortController();
     const options = { signal: controller.signal };
+
     async function load() {
       try {
         const response = await workspaceRequest('workspaces', token, options);
@@ -32,9 +34,11 @@ export function useChatPortraits(
                 token,
                 options,
               );
+
               return (await response.json()) as Member[];
             }),
         );
+
         if (!controller.signal.aborted)
           setSnapshot({
             token,
@@ -46,13 +50,17 @@ export function useChatPortraits(
         // Keep the initials fallback when a workspace is unavailable or access changes.
       }
     }
+
     void load();
+
     return () => controller.abort();
   }, [token, workspaceId, missing]);
 
   return (id: string | null | undefined) => {
     const current = roster.find((member) => member.userId === id);
+
     if (current) return current.avatarUrl;
+
     return snapshot?.token === token
       ? snapshot.members.find((member) => member.userId === id)?.avatarUrl
       : undefined;

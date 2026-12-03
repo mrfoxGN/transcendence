@@ -24,6 +24,7 @@ const initialTheme =
       ? 'dark'
       : 'light'
     : preference;
+
 document.documentElement.dataset.theme = initialTheme;
 document.documentElement.style.colorScheme = initialTheme;
 document.body.classList.add('devup-design');
@@ -42,6 +43,7 @@ const recoveryMode =
 const workspacePath = /^\/workspaces(?:\/([^/]+))?$/.exec(path);
 
 const root = document.getElementById('root')!;
+
 installSessionLifecycle(root);
 
 createRoot(root).render(

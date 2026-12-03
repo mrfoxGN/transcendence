@@ -7,21 +7,27 @@ export function useHoverDisclosure() {
   const openTimer = useRef<number | undefined>(undefined),
     closeTimer = useRef<number | undefined>(undefined);
   const pinned = useRef(false);
+
   const clear = () => {
     clearTimeout(openTimer.current);
     clearTimeout(closeTimer.current);
   };
+
   const close = () => {
     if (panel.current) panel.current.open = false;
+
     pinned.current = false;
   };
+
   useEffect(() => () => clear(), []);
+
   return {
     detailsProps: {
       ref: panel,
       onPointerEnter: () => clearTimeout(closeTimer.current),
       onPointerLeave: (event: PointerEvent<HTMLDetailsElement>) => {
         if (event.pointerType !== 'mouse') return;
+
         clear();
         closeTimer.current = window.setTimeout(() => {
           if (!pinned.current && !panel.current?.contains(document.activeElement)) close();
@@ -50,6 +56,7 @@ export function useHoverDisclosure() {
     summaryProps: {
       onPointerEnter: (event: PointerEvent<HTMLElement>) => {
         if (!supportsHover(event.pointerType)) return;
+
         clear();
         openTimer.current = window.setTimeout(() => {
           if (panel.current) panel.current.open = true;
@@ -59,9 +66,11 @@ export function useHoverDisclosure() {
       onClick: (event: MouseEvent<HTMLElement>) => {
         event.preventDefault();
         clear();
+
         if (panel.current?.open && pinned.current) close();
         else {
           pinned.current = true;
+
           if (panel.current) panel.current.open = true;
         }
       },
@@ -70,6 +79,7 @@ export function useHoverDisclosure() {
           event.preventDefault();
           clear();
           pinned.current = true;
+
           if (panel.current) {
             panel.current.open = true;
             panel.current.querySelector<HTMLInputElement>('input:checked')?.focus();

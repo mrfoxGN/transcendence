@@ -106,6 +106,7 @@ const steps = [
 
 export function LandingDetails() {
   useLanguage();
+
   const [step, setStep] = useState(0);
   const [run, setRun] = useState(0);
   const [pageVisible, setPageVisible] = useState(!document.hidden);
@@ -116,7 +117,9 @@ export function LandingDetails() {
 
   useEffect(() => {
     const update = () => setPageVisible(!document.hidden);
+
     document.addEventListener('visibilitychange', update);
+
     return () => document.removeEventListener('visibilitychange', update);
   }, []);
 
@@ -264,6 +267,7 @@ export function LandingDetails() {
       </div>
     </div>,
   ];
+
   return (
     <>
       <section className="github-showcase section-wrap" id="github" aria-labelledby="github-title">
@@ -333,6 +337,7 @@ export function LandingDetails() {
           <div className="github-feature-demo-stack">
             {steps.map(({ label }, index) => {
               const active = index === step;
+
               return (
                 <div
                   className="github-feature-demo"

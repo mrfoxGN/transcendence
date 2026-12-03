@@ -41,6 +41,7 @@ export type ActivityEvent = {
   actorName?: string;
   subjectName?: string;
 };
+
 const eventStyles: Record<string, { label: string; icon: LucideIcon; tone: string }> = {
   TASK_CREATED: {
     get label() {
@@ -286,6 +287,7 @@ function HomeActivityFeed({
   timeZone: string;
 }) {
   useLanguage();
+
   const id = useId();
   const day = new Intl.DateTimeFormat('en-CA', {
     timeZone,
@@ -306,13 +308,16 @@ function HomeActivityFeed({
     minute: '2-digit',
   });
   const sorted = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
   return (
     <div className="wu-home-activity-groups">
       {['Today', 'Earlier'].map((group, index) => {
         const events = sorted.filter(
           (event) => (day.format(new Date(event.createdAt)) === today) === (group === 'Today'),
         );
+
         if (!events.length) return null;
+
         return (
           <section key={group} aria-labelledby={id + '-' + index}>
             <h3 id={id + '-' + index}>{i18nLabel(group)}</h3>
@@ -341,6 +346,7 @@ function HomeActivityFeed({
                   event.resourceState === 'deleted' ||
                   ['TASK_DELETED', 'FILE_DELETED', 'NOTE_DELETED'].includes(event.actionType);
                 const resourceAction = resourceActions[event.resourceType ?? ''];
+
                 return (
                   <li key={event.id}>
                     <span className="wu-home-activity-avatar" aria-hidden="true">
@@ -406,14 +412,20 @@ export function WorkspaceActivityList({
   timeZone?: string;
 }) {
   useLanguage();
+
   const items = rawItems.filter((event) => {
     if (event.actionType !== 'TASK_UPDATED' || event.resourceType !== 'task') return true;
+
     const changes = event.metadata?.changes;
+
     if (!changes || typeof changes !== 'object' || Array.isArray(changes)) return true;
+
     const fields = Object.keys(changes);
+
     // Board moves already have a status event; the subsequent position PATCH is layout noise.
     return fields.length !== 1 || fields[0] !== 'position';
   });
+
   if (!items.length)
     return (
       <IllustratedEmptyState
@@ -423,6 +435,7 @@ export function WorkspaceActivityList({
         detail={i18nText('Updates will appear as your team works.')}
       />
     );
+
   if (home && today)
     return (
       <HomeActivityFeed
@@ -433,6 +446,7 @@ export function WorkspaceActivityList({
         timeZone={timeZone}
       />
     );
+
   const currentDay = today ?? calendarDate(new Date(), timeZone);
   const clock = new Intl.DateTimeFormat(getLocale(), {
     timeZone,
@@ -445,18 +459,22 @@ export function WorkspaceActivityList({
     timeStyle: 'short',
   });
   const groups = new Map<string, ActivityEvent[]>();
+
   for (const event of [...items].sort(
     (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
   )) {
     const day = calendarDate(new Date(event.createdAt), timeZone);
+
     groups.set(day, [...(groups.get(day) ?? []), event]);
   }
+
   const labelForDay = (day: string) =>
     day === currentDay
       ? 'Today'
       : day === addCalendarDays(currentDay, -1)
         ? 'Yesterday'
         : formatCalendarDate(day, { month: 'long', day: 'numeric', year: 'numeric' });
+
   return (
     <div className="wu-activity-timeline">
       {[...groups].map(([day, events]) => (
@@ -497,14 +515,17 @@ export function WorkspaceActivityList({
                 : '';
               const from = event.metadata?.fromStatus,
                 to = event.metadata?.toStatus;
+
               const validStatus = (value: unknown): value is keyof typeof statusLabels =>
                 typeof value === 'string' && Object.hasOwn(statusLabels, value);
+
               const action =
                 event.actionType === 'MEMBER_JOINED'
                   ? 'joined the workspace'
                   : event.actionType === 'MEMBER_LEFT'
                     ? 'left the workspace'
                     : label.toLowerCase();
+
               return (
                 <li key={event.id} className="wu-event-row">
                   <span className="wu-event-avatar" aria-hidden="true">
@@ -610,7 +631,9 @@ function ActivityResults({
   timeZone: string;
 }) {
   useLanguage();
+
   const events = useWorkspaceData<{ items: ActivityEvent[]; hasNext: boolean }>(path, token);
+
   return (
     <Panel className="wu-content-panel wu-activity-results">
       {events.error ? (
@@ -676,6 +699,7 @@ export function ActivityPage({
   timeZone: string;
 }) {
   useLanguage();
+
   const [scope, setScope] = useState('Activity');
   const audit = canAudit && scope === 'Audit trail';
   const [page, setPage] = useState(1);
@@ -685,16 +709,23 @@ export function ActivityPage({
   const [throughDate, setThroughDate] = useState('');
   const from = fromDate ? new Date(fromDate + 'T00:00:00') : undefined;
   const before = throughDate ? new Date(throughDate + 'T00:00:00') : undefined;
+
   if (before) before.setDate(before.getDate() + 1);
+
   const invalidRange =
     (from && !Number.isFinite(from.getTime())) ||
     (before && !Number.isFinite(before.getTime())) ||
     (from && before && from >= before);
   const query = new URLSearchParams({ page: String(page) });
+
   if (!audit && categories[filter]) query.set('category', categories[filter]);
+
   if (actor) query.set('actorUserId', actor);
+
   if (!invalidRange && from) query.set('from', from.toISOString());
+
   if (!invalidRange && before) query.set('before', before.toISOString());
+
   const resultsPath = path + '/activities/' + (audit ? 'audit?' : 'page?') + query;
 
   return (

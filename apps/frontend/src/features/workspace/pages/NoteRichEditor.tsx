@@ -33,8 +33,11 @@ export function NoteRichEditor({
   editable?: boolean;
 }) {
   useLanguage();
+
   const callback = useRef(onChange);
+
   callback.current = onChange;
+
   const [linkOpen, setLinkOpen] = useState(false);
   const [url, setUrl] = useState('');
   const [linkError, setLinkError] = useState('');
@@ -102,27 +105,36 @@ export function NoteRichEditor({
           }
         : null,
   });
+
   useEffect(() => {
     if (linkOpen) linkInput.current?.focus();
   }, [linkOpen]);
+
   if (!editor)
     return (
       <p role="status" className="wu-muted">
         {i18nText('Loading editor…')}{' '}
       </p>
     );
+
   const text = state?.text ?? editor.getText();
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+
   function applyLink() {
     const candidate = url.trim();
+
     if (!candidate) {
       editor?.chain().focus().extendMarkRange('link').unsetLink().run();
       setLinkOpen(false);
+
       return;
     }
+
     try {
       const parsed = new URL(candidate);
+
       if (!['http:', 'https:', 'mailto:'].includes(parsed.protocol)) throw Error();
+
       editor?.chain().focus().extendMarkRange('link').setLink({ href: parsed.href }).run();
       setLinkOpen(false);
       setLinkError('');
@@ -130,6 +142,7 @@ export function NoteRichEditor({
       setLinkError('Enter a valid https://, http://, or mailto: link.');
     }
   }
+
   return (
     <div className={'wu-note-rich-editor' + (!editable ? ' wu-note-rich-editor--reading' : '')}>
       {editable && (
@@ -140,6 +153,7 @@ export function NoteRichEditor({
               value={state?.block ?? 'paragraph'}
               onChange={(event) => {
                 const value = event.target.value;
+
                 if (value === 'paragraph') editor.chain().focus().setParagraph().run();
                 else if (value === 'code') editor.chain().focus().toggleCodeBlock().run();
                 else

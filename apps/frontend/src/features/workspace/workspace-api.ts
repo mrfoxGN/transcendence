@@ -15,8 +15,11 @@ export class WorkspaceRequestError extends Error {
 
 function retryAfterDelay(value: string | null) {
   if (!value) return undefined;
+
+  // Retry-After accepts either a delay in seconds or an absolute HTTP date.
   const seconds = Number(value);
   const delay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - Date.now();
+
   return Number.isFinite(delay) ? Math.max(0, delay) : undefined;
 }
 
@@ -26,14 +29,22 @@ export async function workspaceRequest(
   options: RequestInit = {},
 ) {
   const headers = new Headers(options.headers);
+
   headers.set('Authorization', 'Bearer ' + token);
+
   const response = await fetch('/api/' + path, { ...options, headers });
+
   assertCurrentSession(token);
+
   if (response.status === 401) signOut(true);
+
   if (!response.ok) {
     const details = await response.json().catch(() => null);
+
     assertCurrentSession(token);
+
     const message = details?.message;
+
     if (
       response.status === 409 &&
       typeof message === 'string' &&
@@ -41,6 +52,7 @@ export async function workspaceRequest(
     ) {
       window.dispatchEvent(new Event('devup:workspace-archived'));
     }
+
     throw new WorkspaceRequestError(
       response.status,
       Array.isArray(message)
@@ -51,8 +63,10 @@ export async function workspaceRequest(
       retryAfterDelay(response.headers.get('Retry-After')),
     );
   }
+
   if (!['GET', 'HEAD', 'OPTIONS'].includes((options.method ?? 'GET').toUpperCase()))
     notifyWorkspaceChange(path);
+
   return response;
 }
 
@@ -66,14 +80,19 @@ export function useWorkspaceData<T>(path: string, token: string | null) {
   const [failedPath, setFailedPath] = useState<string>();
   const [errorMessage, setErrorMessage] = useState<string>();
   const [attempt, setAttempt] = useState(0);
+
   useWorkspaceSync(path, !!token, () => setAttempt((current) => current + 1));
+
   useEffect(() => {
     const controller = new AbortController();
+
     if (!token) return;
+
     void workspaceRequest(path, token, { signal: controller.signal })
       .then((response) => response.json() as Promise<T>)
       .then((results) => {
         if (controller.signal.aborted) return;
+
         assertCurrentSession(token);
         setData(results);
         setLoadedPath(path);
@@ -83,16 +102,20 @@ export function useWorkspaceData<T>(path: string, token: string | null) {
       .catch((error) => {
         if (!controller.signal.aborted) {
           if (loadedPath === path) return; // Keep usable data during a background outage.
+
           setFailedPath(path);
           setErrorMessage(error instanceof Error ? error.message : String(error));
         }
       });
+
     return () => controller.abort();
   }, [path, token, attempt]);
+
   function retry() {
     setFailedPath(undefined);
     setAttempt((current) => current + 1);
   }
+
   return {
     data: loadedPath === path ? data : undefined,
     setData,
@@ -104,6 +127,7 @@ export function useWorkspaceData<T>(path: string, token: string | null) {
 
 export function useWorkspaceCollection<T>(path: string, token: string | null) {
   const { data, setData, error, errorMessage, retry } = useWorkspaceData<T[]>(path, token);
+
   return { items: data, setItems: setData, error, errorMessage, retry };
 }
 
@@ -116,7 +140,9 @@ export function documentPagePath(path: string, page: number, search: string, sor
     sort,
     lookahead: '1',
   });
+
   if (search.trim()) query.set('search', search.trim());
+
   return path + '?' + query;
 }
 
@@ -132,6 +158,7 @@ export type WorkspaceFile = {
 
 export function fileSize(bytes: string) {
   const size = Number(bytes);
+
   return new Intl.NumberFormat(getLocale(), {
     style: 'unit',
     unit: size < 1024 ? 'byte' : 'kilobyte',

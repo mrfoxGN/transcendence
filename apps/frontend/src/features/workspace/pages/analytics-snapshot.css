@@ -3,6 +3,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
+
 .devup-design .workspace-app .wu-snapshot-card {
   min-width: 0;
   margin: 0;
@@ -12,42 +13,50 @@
   background: var(--wu-surface);
   box-shadow: var(--wu-card-shadow);
 }
+
 .wu-snapshot-heading {
   margin-bottom: 20px;
 }
+
 .wu-snapshot-heading h3 {
   margin: 0 0 6px;
   color: var(--wu-ink);
   font-size: 15px;
   font-weight: 600;
 }
+
 .wu-snapshot-heading p {
   margin: 0;
   color: var(--wu-muted);
   font-size: 12px;
   line-height: 1.5;
 }
+
 .wu-snapshot-donut-layout {
   display: grid;
   grid-template-columns: minmax(130px, 190px) minmax(0, 1fr);
   align-items: center;
   gap: 22px;
 }
+
 .wu-snapshot-donut {
   position: relative;
   width: 100%;
   aspect-ratio: 1;
 }
+
 .wu-snapshot-donut svg {
   display: block;
   width: 100%;
   height: 100%;
 }
+
 .wu-snapshot-track {
   fill: none;
   stroke: var(--wu-surface-soft);
   stroke-width: 18;
 }
+
 .wu-snapshot-center {
   position: absolute;
   inset: 0;
@@ -58,6 +67,7 @@
   gap: 4px;
   pointer-events: none;
 }
+
 .wu-snapshot-center strong {
   color: var(--wu-ink);
   font-size: clamp(26px, 3vw, 36px);
@@ -65,10 +75,12 @@
   letter-spacing: -1px;
   font-variant-numeric: tabular-nums;
 }
+
 .wu-snapshot-center span {
   font-size: 12px;
   color: var(--wu-muted);
 }
+
 .wu-snapshot-legend,
 .wu-snapshot-groups,
 .wu-snapshot-stage-key {
@@ -76,10 +88,12 @@
   padding: 0;
   margin: 0;
 }
+
 .wu-snapshot-legend {
   display: grid;
   gap: 5px;
 }
+
 .wu-snapshot-legend button {
   display: flex;
   width: 100%;
@@ -94,22 +108,27 @@
   font-size: 12px;
   cursor: pointer;
 }
+
 .wu-snapshot-legend button:disabled {
   cursor: default;
   opacity: 0.65;
 }
+
 .wu-snapshot-legend button:not(:disabled):hover,
 .wu-snapshot-group-label:hover {
   background: var(--wu-surface-soft);
 }
+
 .wu-snapshot-legend span {
   flex: 1;
   overflow-wrap: anywhere;
 }
+
 .wu-snapshot-legend strong {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
 .wu-snapshot-legend i,
 .wu-snapshot-stage-key i {
   display: inline-block;
@@ -119,9 +138,11 @@
   border-radius: 50%;
   background: var(--snapshot-color);
 }
+
 .wu-snapshot-wide {
   grid-column: 1 / -1;
 }
+
 .wu-snapshot-due-bar {
   display: flex;
   gap: 3px;
@@ -130,6 +151,7 @@
   overflow: hidden;
   margin-bottom: 14px;
 }
+
 .wu-snapshot-due-bar button,
 .wu-snapshot-bar button {
   min-width: 0;
@@ -138,14 +160,17 @@
   background: var(--snapshot-color);
   cursor: pointer;
 }
+
 .wu-snapshot-wide .wu-snapshot-legend {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
+
 .wu-snapshot-groups {
   display: grid;
   gap: 18px;
 }
+
 .wu-snapshot-group-label {
   display: flex;
   align-items: baseline;
@@ -160,28 +185,34 @@
   font-size: 12px;
   cursor: pointer;
 }
+
 .wu-snapshot-group-label span {
   overflow-wrap: anywhere;
   min-width: 0;
 }
+
 .wu-snapshot-group-label strong {
   flex: none;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
+
 .wu-snapshot-bar-track {
   background: var(--wu-surface-soft);
   height: 16px;
   border-radius: 5px;
   overflow: hidden;
 }
+
 .wu-snapshot-bar {
   display: flex;
   height: 100%;
 }
+
 .wu-snapshot-bar button {
   height: 100%;
 }
+
 .wu-snapshot-stage-key {
   display: flex;
   gap: 10px 14px;
@@ -190,15 +221,18 @@
   font-size: 11px;
   color: var(--wu-muted);
 }
+
 .wu-snapshot-stage-key li {
   display: flex;
   align-items: center;
   gap: 6px;
 }
+
 .wu-snapshot-card button:focus-visible {
   outline: 2px solid var(--wu-blue);
   outline-offset: 2px;
 }
+
 @media (max-width: 1100px) {
   .wu-snapshot-donut-layout {
     grid-template-columns: 1fr;
@@ -209,6 +243,7 @@
     justify-self: center;
   }
 }
+
 @media (max-width: 700px) {
   .wu-analytics-current-charts {
     grid-template-columns: minmax(0, 1fr);

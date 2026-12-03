@@ -18,7 +18,9 @@ type BacklogView = {
   search: string;
   facets: Facets;
 };
+
 type SavedView = { name: string; view: BacklogView };
+
 const defaultView: BacklogView = {
   sort: 'manual',
   mine: false,
@@ -36,6 +38,7 @@ const priorityOrder: Record<string, number> = { Urgent: 0, High: 1, Medium: 2, L
 function readView(key: string): BacklogView {
   try {
     const data = JSON.parse(localStorage.getItem(key) ?? 'null');
+
     return { ...defaultView, ...data?.view };
   } catch {
     return defaultView;
@@ -72,6 +75,7 @@ export function BacklogPage({
   readOnly = false,
 }: BacklogPageProps) {
   useLanguage();
+
   const [view, setView] = useState(() => readView(storageKey));
   const savedViews = useWorkspaceCollection<SavedView>(viewsPath, token);
   const [showSaveForm, setShowSaveForm] = useState(false);
@@ -79,10 +83,12 @@ export function BacklogPage({
   const [saveError, setSaveError] = useState('');
   const [viewName, setViewName] = useState('');
   const [storageError, setStorageError] = useState(false);
+
   const update = (patch: Partial<BacklogView>) => setView((current) => ({ ...current, ...patch }));
 
   useEffect(() => {
     if (!profileId) return;
+
     try {
       localStorage.setItem(storageKey, JSON.stringify({ view }));
       setStorageError(false);
@@ -104,13 +110,16 @@ export function BacklogPage({
     .sort((a, b) => {
       if (view.sort === 'priority')
         return (priorityOrder[a.priority] ?? 4) - (priorityOrder[b.priority] ?? 4);
+
       if (view.sort === 'due')
         return (a.dueDate ?? '9999-99-99').localeCompare(b.dueDate ?? '9999-99-99');
+
       return (a.position ?? 0) - (b.position ?? 0);
     });
   const views = [...(savedViews.items ?? []), ...presets];
   const activeView = views.findIndex((item) => {
     const { facets, ...configuration } = item.view;
+
     return (
       Object.entries(configuration).every(
         ([key, value]) => view[key as keyof BacklogView] === value,
@@ -199,16 +208,21 @@ export function BacklogPage({
             className="wu-list-toolbar"
             onSubmit={async (event) => {
               event.preventDefault();
+
               const name = viewName.trim();
+
               if (!name || saving || !token) return;
+
               setSaving(true);
               setSaveError('');
+
               try {
                 const response = await workspaceRequest(
                   viewsPath,
                   token,
                   jsonRequest('POST', { name, view }),
                 );
+
                 savedViews.setItems((await response.json()) as SavedView[]);
                 setViewName('');
                 setShowSaveForm(false);

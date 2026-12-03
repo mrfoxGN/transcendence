@@ -11,29 +11,36 @@
   text-align: left;
   cursor: pointer;
 }
+
 .workspace-hub-account-edit:hover {
   background: var(--entry-tint);
 }
+
 .workspace-hub-account-edit:focus-visible {
   outline: 2px solid var(--entry-accent);
   outline-offset: 3px;
 }
+
 .workspace-hub-account-edit > span:nth-child(2) {
   min-width: 0;
 }
+
 .workspace-profile-edit-icon {
   opacity: 0.5;
   flex-shrink: 0;
 }
+
 .workspace-hub-account-edit:hover .workspace-profile-edit-icon,
 .workspace-hub-account-edit:focus-visible .workspace-profile-edit-icon {
   opacity: 1;
 }
+
 .workspace-profile-dialog {
   width: min(540px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
 }
+
 .devup-design .entry-experience .workspace-profile-dialog {
   background: var(--entry-surface, #fff);
   color: var(--entry-ink, #182033);
@@ -51,35 +58,44 @@
   --wu-blue-soft: var(--entry-tint);
   --wu-raised: var(--entry-soft);
 }
+
 .workspace-profile-dialog .wu-settings-header {
   margin-block: 20px 16px;
 }
+
 .workspace-profile-dialog .wu-settings-card {
   margin-top: 16px;
 }
+
 .workspace-profile-dialog .wu-profile-hero-name {
   margin: 0;
 }
+
 .workspace-profile-dialog .wu-profile-hero-email {
   flex-wrap: wrap;
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
 .workspace-profile-dialog .wu-input-row {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
+
 .workspace-profile-dialog .wu-input-row input {
   flex: 1 1 180px;
   min-width: 0;
 }
+
 .workspace-profile-dialog .wu-input-row button {
   margin-left: auto;
 }
+
 .workspace-profile-dialog .wu-readonly-field strong {
   overflow-wrap: anywhere;
 }
+
 .devup-design .entry-experience .workspace-profile-dialog input {
   min-height: 44px;
   padding: 10px 12px;
@@ -89,6 +105,7 @@
   color: var(--entry-ink);
   font: inherit;
 }
+
 .devup-design .entry-experience .workspace-profile-dialog input:focus-visible {
   outline: 2px solid var(--entry-accent);
   outline-offset: 2px;
@@ -103,12 +120,14 @@
   justify-self: start;
   margin-top: 8px;
 }
+
 .workspace-profile-verification {
   display: grid;
   gap: 16px;
   margin-top: 20px;
   min-width: 0;
 }
+
 .workspace-profile-verification > .wu-button {
   justify-self: start;
 }

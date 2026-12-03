@@ -47,6 +47,7 @@ export function FilesPage({
   readOnly = false,
 }: FilesPageProps) {
   useLanguage();
+
   const input = useRef<HTMLInputElement>(null);
   const [selectedId, setSelectedId] = useState(() =>
     window.location.hash.startsWith('#file-') ? window.location.hash.slice(6) : '',
@@ -59,14 +60,17 @@ export function FilesPage({
       return 'list';
     }
   });
+
   function changeView(value: 'list' | 'grid') {
     setView(value);
+
     try {
       localStorage.setItem('devup:files:view', value);
     } catch {
       /* Browsing still works without storage. */
     }
   }
+
   const [sort, setSort] = useState('recent');
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState('');
@@ -92,6 +96,7 @@ export function FilesPage({
             : ['pdf', 'document', 'spreadsheet', 'presentation'].includes(type)
               ? 'document'
               : 'other';
+
       return (
         (!kind || category === kind) &&
         (!uploader || item.uploaderId === uploader) &&
@@ -117,7 +122,9 @@ export function FilesPage({
   const [uploadName, setUploadName] = useState('');
   const uploadRequest = useRef<AbortController | null>(null);
   const [error, setError] = useState('');
+
   useFeedbackToast(error, error === 'Choose a file no larger than 10 MiB.' ? 'warning' : 'error');
+
   const [removing, setRemoving] = useState<WorkspaceFile>();
   const [deleting, setDeleting] = useState(false);
   const file =
@@ -127,11 +134,14 @@ export function FilesPage({
   const recent = [...(files ?? [])]
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     .slice(0, 4);
+
   useEffect(() => () => uploadRequest.current?.abort(), []);
 
   useEffect(() => {
     if (!drawerOpen || !selectedId || !token) return;
+
     const controller = new AbortController();
+
     void workspaceRequest(path + '/' + encodeURIComponent(selectedId), token, {
       signal: controller.signal,
     })
@@ -142,6 +152,7 @@ export function FilesPage({
       .catch(() => {
         if (!controller.signal.aborted) setFileError(true);
       });
+
     return () => controller.abort();
   }, [drawerOpen, selectedId, token, path, fileAttempt]);
 
@@ -157,6 +168,7 @@ export function FilesPage({
       .join('')
       .slice(0, 2)
       .toUpperCase();
+
     return (
       <span className="wu-file-person">
         <span className="wu-file-avatar" aria-hidden="true">
@@ -209,16 +221,22 @@ export function FilesPage({
 
   async function upload(file: File) {
     if (readOnly || !token || uploadRequest.current) return;
+
     if (file.size > uploadLimit) {
       setError('Choose a file no larger than 10 MiB.');
+
       return;
     }
+
     setUploading(true);
     setUploadProgress(0);
     setUploadName(file.name);
     setError('');
+
     const controller = new AbortController();
+
     uploadRequest.current = controller;
+
     try {
       const created = await uploadWorkspaceFile(
         path,
@@ -227,6 +245,7 @@ export function FilesPage({
         setUploadProgress,
         controller.signal,
       );
+
       onUpload(created);
       retry();
     } catch (error) {
@@ -240,14 +259,18 @@ export function FilesPage({
 
   async function removeFile() {
     if (!removing || deleting) return;
+
     setDeleting(true);
+
     try {
       await workspaceRequest(path + '/' + encodeURIComponent(removing.id), token, {
         method: 'DELETE',
       });
       onDelete(removing.id);
       retry();
+
       if (selectedId === removing.id) setSelectedId('');
+
       setRemoving(undefined);
       setDrawerOpen(false);
     } catch (error) {
@@ -259,6 +282,7 @@ export function FilesPage({
 
   async function download(file: WorkspaceFile) {
     setError('');
+
     try {
       const response = await workspaceRequest(
         path + '/' + encodeURIComponent(file.id) + '/download',
@@ -266,6 +290,7 @@ export function FilesPage({
       );
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement('a');
+
       link.href = url;
       link.download = file.displayName;
       link.click();
@@ -366,7 +391,9 @@ export function FilesPage({
         hidden
         onChange={(event) => {
           const chosen = event.currentTarget.files?.[0];
+
           event.currentTarget.value = '';
+
           if (chosen) void upload(chosen);
         }}
       />

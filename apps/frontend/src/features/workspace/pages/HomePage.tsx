@@ -88,12 +88,15 @@ export function HomePage({
   addTaskButton,
 }: HomePageProps) {
   useLanguage();
+
   const tasksHeading = useRef<HTMLHeadingElement>(null);
   const taskProjects = new Map<string, string[]>();
+
   for (const project of projects ?? [])
     for (const task of project.tasks) {
       taskProjects.set(task.id, [...(taskProjects.get(task.id) ?? []), project.name]);
     }
+
   const assigned = tasks.filter((task) => isOpenTask(task) && task.assigneeId === profileId);
   const nextSevenDaysEnd = addCalendarDays(today, 7);
   const assignedDueSoon = assigned.filter((task) =>

@@ -20,6 +20,7 @@ export function GithubHeader({
   onDisconnect,
 }: GithubHeaderProps) {
   useLanguage();
+
   return (
     <div className="wu-github-header-actions">
       <a

@@ -5,11 +5,13 @@
   height: 24px;
   flex-shrink: 0;
 }
+
 .wu-switch input {
   opacity: 0;
   width: 0;
   height: 0;
 }
+
 .wu-switch-slider {
   position: absolute;
   cursor: pointer;
@@ -21,6 +23,7 @@
   transition: 200ms ease;
   border-radius: 24px;
 }
+
 .wu-switch-slider:before {
   position: absolute;
   content: '';
@@ -33,16 +36,20 @@
   border-radius: 50%;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
+
 .wu-switch input:checked + .wu-switch-slider {
   background-color: var(--wu-blue);
 }
+
 .wu-switch input:checked + .wu-switch-slider:before {
   transform: translateX(20px);
 }
+
 .wu-switch input:focus-visible + .wu-switch-slider {
   outline: 2px solid var(--wu-blue);
   outline-offset: 2px;
 }
+
 .wu-switch input:disabled + .wu-switch-slider {
   opacity: 0.5;
   cursor: not-allowed;

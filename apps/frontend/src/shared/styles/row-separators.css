@@ -1,16 +1,20 @@
 /* A row owns only the separator before it. Headers and container outlines stay intact. */
+
 .devup-design .workspace-app {
   --wu-row-rule: color-mix(in srgb, var(--wu-line) 68%, var(--wu-surface));
 }
+
 .devup-design .workspace-app table tbody tr,
 .devup-design .workspace-app table tbody tr > :is(td, th) {
   border-block: 0;
 }
+
 .devup-design .workspace-app table tbody tr + tr > :is(td, th) {
   border-block-start: 1px solid var(--wu-row-rule);
 }
 
 /* When a responsive table becomes a stacked row, the divider belongs to the row, not its cells. */
+
 @container (max-width: 560px) {
   .devup-design .workspace-app .wu-list-table tbody tr > :is(td, th) {
     border-block: 0;
@@ -19,6 +23,7 @@
     border-block-start: 1px solid var(--wu-row-rule);
   }
 }
+
 @media (max-width: 800px) {
   .devup-design .workspace-app .wu-team-table tbody tr > :is(td, th) {
     border-block: 0;
@@ -27,6 +32,7 @@
     border-block-start: 1px solid var(--wu-row-rule);
   }
 }
+
 @media (max-width: 680px) {
   .devup-design .workspace-app .wu-gbranches__table tbody tr > :is(td, th) {
     border-block: 0;
@@ -37,6 +43,7 @@
 }
 
 /* Plain record lists use the same rule, including the one-item case. */
+
 .devup-design
   .workspace-app
   :is(
@@ -56,6 +63,7 @@
 .devup-design .workspace-app .wu-chat-links .wu-chat-link-row {
   border-block: 0;
 }
+
 .devup-design
   .workspace-app
   :is(
@@ -79,9 +87,11 @@
 }
 
 /* Invitations use real recipient information when supplied, with a separate read-only status. */
+
 .devup-design .workspace-app .wu-team-invitations .wu-panel-heading {
   margin-bottom: 6px;
 }
+
 .devup-design .workspace-app .wu-invitation-list > li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto 32px;
@@ -89,12 +99,14 @@
   gap: 16px;
   padding-block: 16px;
 }
+
 .devup-design .workspace-app .wu-invitation-identity {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
 }
+
 .devup-design .workspace-app .wu-invitation-icon {
   display: grid;
   place-items: center;
@@ -105,11 +117,13 @@
   color: var(--wu-violet);
   background: var(--wu-violet-soft);
 }
+
 .devup-design .workspace-app .wu-invitation-copy {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
+
 .devup-design .workspace-app .wu-invitation-copy strong {
   color: var(--wu-ink);
   font-size: 13px;
@@ -117,26 +131,31 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+
 .devup-design .workspace-app .wu-invitation-detail {
   color: var(--wu-muted);
   font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+
 .devup-design .workspace-app .wu-invitation-list > li > .wu-pill {
   justify-self: end;
   white-space: nowrap;
   font-size: 11px;
 }
+
 .devup-design .workspace-app .wu-invitation-actions {
   display: flex;
   justify-content: flex-end;
   min-width: 0;
 }
+
 .devup-design .workspace-app .wu-invitation-actions .wu-icon-button {
   width: 32px;
   height: 32px;
 }
+
 @media (max-width: 600px) {
   .devup-design .workspace-app .wu-invitation-list > li {
     grid-template-columns: minmax(0, 1fr) auto;

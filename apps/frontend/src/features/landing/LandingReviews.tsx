@@ -58,6 +58,7 @@ const carouselReviews = columns[0].flatMap((_, index) =>
 
 export function LandingReviews() {
   useLanguage();
+
   const viewport = useRef<HTMLDivElement>(null);
   const inView = useInView(viewport, { amount: 0.1 });
 

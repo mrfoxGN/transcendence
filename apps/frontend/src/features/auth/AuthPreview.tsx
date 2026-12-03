@@ -20,11 +20,14 @@ import { EntryThemeControl } from './EntryAppearance';
 import { OtpCodeInput } from './OtpCodeInput';
 import { ResendCodeButton } from './ResendCodeButton';
 import { sessionKey } from './session';
+
 export interface AuthPreviewProps {
   mode: 'login' | 'register';
 }
+
 function Brand() {
   const { t } = useLanguage();
+
   return (
     <a className="brand" href="/" aria-label={t('brandHome')}>
       <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true">
@@ -42,6 +45,7 @@ function Brand() {
     </a>
   );
 }
+
 export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
   const { t, message, language } = useLanguage();
   const validation = useLocalizedValidation();
@@ -68,11 +72,14 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
     type: 'success' | 'info';
     text: string;
   } | null>(null);
+
   useEffect(() => {
     setCurrentMode(initialMode);
   }, [initialMode]);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+
     if (params.get('passwordChanged') === '1') {
       setNotice({
         type: 'success',
@@ -87,8 +94,10 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
       setNotice({ type: 'success', text: 'authVerifiedNotice' });
     }
   }, []);
+
   function switchMode(newMode: 'login' | 'register') {
     if (newMode === currentMode) return;
+
     setCurrentMode(newMode);
     setErrorMessage('');
     window.history.pushState(
@@ -97,14 +106,19 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
       authRoute(newMode === 'login' ? '/login' : '/register', destination),
     );
   }
+
   const isPasswordValid = password.length >= 8;
   const isUsernameValid = username.trim().length >= 3 && username.trim().length <= 30;
+
   async function handleTwoFactorSubmit(codeToVerify?: string) {
     const code = (codeToVerify || twoFactorCode).trim();
+
     if (code.length !== 6 || twoFactorPending) return;
+
     setTwoFactorPending(true);
     setErrorMessage('');
     setTwoFactorNotice('');
+
     try {
       const response = await fetch('/api/auth/login/2fa', {
         method: 'POST',
@@ -112,8 +126,10 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
         body: JSON.stringify({ twoFactorToken, code }),
       });
       const result = await response.json().catch(() => null);
+
       if (!response.ok || !result?.accessToken) {
         const detail = result?.message;
+
         setErrorMessage(
           language !== 'en'
             ? 'authBad2fa'
@@ -121,10 +137,14 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
               ? detail.join(' ')
               : detail || 'authBad2fa',
         );
+
         return;
       }
+
       sessionStorage.setItem(sessionKey, result.accessToken);
+
       const onboarding = new URLSearchParams(window.location.search).get('onboarding') === '1';
+
       window.location.replace(onboarding ? authRoute('/onboarding', destination) : destination);
     } catch {
       setErrorMessage('authVerifyConnection');
@@ -132,25 +152,35 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
       setTwoFactorPending(false);
     }
   }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (pending) return;
+
     if (!event.currentTarget.checkValidity()) {
       event.currentTarget.reportValidity();
+
       return;
     }
+
     if (signingUp) {
       if (!isUsernameValid) {
         setErrorMessage('authUsernameLength');
+
         return;
       }
+
       if (!isPasswordValid) {
         setErrorMessage('authPasswordShort');
+
         return;
       }
     }
+
     setPending(true);
     setErrorMessage('');
+
     try {
       const payload = signingUp
         ? { username: username.trim(), email: email.trim(), password }
@@ -161,11 +191,13 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
         body: JSON.stringify(payload),
       });
       const result = await response.json().catch(() => null);
+
       if (
         !response.ok ||
         (signingUp ? !result?.id : !result?.accessToken && !result?.twoFactorRequired)
       ) {
         const detail = result?.message;
+
         setErrorMessage(
           response.status === 429
             ? 'authTooMany'
@@ -179,8 +211,10 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
                   ? detail.join(' ')
                   : detail || (signingUp ? 'authCreateFailed' : 'authBadCredentials'),
         );
+
         return;
       }
+
       if (!signingUp) {
         if (result.twoFactorRequired && result.twoFactorToken) {
           setTwoFactorToken(result.twoFactorToken);
@@ -189,13 +223,19 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
           setTwoFactorCode('');
           setErrorMessage('');
           setTwoFactorNotice('');
+
           return;
         }
+
         sessionStorage.setItem(sessionKey, result.accessToken);
+
         const onboarding = new URLSearchParams(window.location.search).get('onboarding') === '1';
+
         window.location.replace(onboarding ? authRoute('/onboarding', destination) : destination);
+
         return;
       }
+
       // Automatically sign in after registration
       try {
         const login = await fetch('/api/auth/login', {
@@ -204,16 +244,20 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
           body: JSON.stringify({ email: email.trim(), password }),
         });
         const credentials = await login.json().catch(() => null);
+
         if (login.ok && typeof credentials?.accessToken === 'string' && credentials.accessToken) {
           sessionStorage.setItem(sessionKey, credentials.accessToken);
           // Redirect to onboarding (avatar then email verification)
           window.location.replace(authRoute('/onboarding', destination));
+
           return;
         }
       } catch {
         // Fall back to completion message
       }
+
       setComplete(true);
+
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         void import('canvas-confetti')
           .then(({ default: confetti }) =>
@@ -233,6 +277,7 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
       setPending(false);
     }
   }
+
   return (
     <main id="main" tabIndex={-1} className="auth-page" lang={language} {...validation}>
       <header className="auth-header">
@@ -332,15 +377,19 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
                   onResend={async () => {
                     setErrorMessage('');
                     setTwoFactorNotice('');
+
                     const res = await fetch('/api/auth/login/2fa/resend', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({ twoFactorToken }),
                     });
+
                     if (!res.ok) {
                       const err = await res.json().catch(() => null);
+
                       throw new Error(err?.message || t('authResend2faFailed'));
                     }
+
                     setErrorMessage('');
                     setTwoFactorNotice('authFreshCode');
                   }}

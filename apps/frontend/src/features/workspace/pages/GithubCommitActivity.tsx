@@ -28,6 +28,7 @@ const CHART_END = 666;
 
 export function GithubCommitActivity({ stats, error, onRetry }: GithubCommitActivityProps) {
   useLanguage();
+
   const gradientId = useId();
   const items = stats?.items ?? [];
 

@@ -16,6 +16,7 @@ import { EntryThemeControl } from './auth/EntryAppearance';
 import './workspace-picker.css';
 import { NotificationInbox } from './workspace/NotificationInbox';
 import { canSearchWorkspaces } from './workspace/workspace-history';
+
 type Profile = {
   id: string;
   username: string;
@@ -25,12 +26,14 @@ type Profile = {
   createdAt: string;
   notificationBadge?: boolean;
 };
+
 type WorkspaceMember = {
   userId: string;
   username: string;
   avatarUrl: string | null;
   isOwner: boolean;
 };
+
 type WorkspaceInvitationNotification = {
   id: string;
   workspaceId: string | null;
@@ -40,6 +43,7 @@ type WorkspaceInvitationNotification = {
   invitationStatus?: string;
   createdAt: string;
 };
+
 export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
   const { ui, errorText } = useLanguage();
   const token = sessionStorage.getItem(sessionKey);
@@ -60,21 +64,29 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
   const [transferMembers, setTransferMembers] = useState<WorkspaceMember[]>([]);
   const [transferLoading, setTransferLoading] = useState(false);
   const [transferError, setTransferError] = useState('');
+
   useFeedbackToast(transferError);
+
   const [selectedNewOwner, setSelectedNewOwner] = useState('');
   const [transferPending, setTransferPending] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Workspace | null>(null);
   const [formError, setFormError] = useState('');
+
   useFeedbackToast(formError === 'Enter a workspace name.' ? '' : formError);
+
   const [joining, setJoining] = useState(false);
   const [search, setSearch] = useState('');
   const inboxButton = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     if (!token) {
       signOut(true);
+
       return;
     }
+
     let active = true;
+
     Promise.all([
       request<Profile>('auth/profile', token),
       request<Workspace[]>('workspaces', token),
@@ -84,28 +96,36 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       })
       .catch((error) => {
         if (!active) return;
+
         if (error instanceof SessionExpired) signOut(true);
         else setLoadingError('Could not load your workspaces. Try again.');
       });
+
     return () => {
       active = false;
     };
   }, [token]);
+
   // Reset temporary form state when returning via browser Back/Forward.
   useEffect(() => {
     const handlePageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
+
       // Reset the creation modal restored by browser history.
       setPending(false);
       setCreating(false);
       setFormError('');
       setJoining(false);
+
       // Reload workspace data instead of showing cached results.
       const currentToken = sessionStorage.getItem(sessionKey);
+
       if (!currentToken) {
         signOut(true);
+
         return;
       }
+
       Promise.all([
         request<Profile>('auth/profile', currentToken),
         request<Workspace[]>('workspaces', currentToken),
@@ -119,20 +139,28 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
           else setLoadingError('Could not refresh your workspaces. Try again.');
         });
     };
+
     window.addEventListener('pageshow', handlePageShow);
+
     return () => window.removeEventListener('pageshow', handlePageShow);
   }, []);
+
   useEffect(() => {
     if (!token || workspaceId) return;
+
     let active = true;
+
     async function loadInvitations() {
       if (!token) return;
+
       try {
         const results = await request<WorkspaceInvitationNotification[]>(
           'notifications?category=invitations&limit=100',
           token,
         );
+
         if (!active) return;
+
         setInvitations(
           results.filter(
             (item) => item.type === 'WORKSPACE_INVITATION' && item.invitationStatus === 'PENDING',
@@ -145,47 +173,62 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
         if (active) setInvitationsLoading(false);
       }
     }
+
     void loadInvitations();
     window.addEventListener('focus', loadInvitations);
+
     return () => {
       active = false;
       window.removeEventListener('focus', loadInvitations);
     };
   }, [token, workspaceId]);
+
   async function createWorkspace(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (!token || pending) return;
+
     const fields = new FormData(event.currentTarget);
     const name = String(fields.get('name') ?? '').trim();
     const description = String(fields.get('description') ?? '').trim();
+
     if (!name) {
       setFormError('Enter a workspace name.');
+
       return;
     }
+
     setPending(true);
     setFormError('');
+
     try {
       const workspace = await request<Workspace>('workspaces', token, 'POST', {
         name,
         ...(description && { description }),
       });
+
       window.location.assign('/workspaces/' + encodeURIComponent(workspace.id));
     } catch (error) {
       if (error instanceof SessionExpired) signOut(true);
       else
         setFormError(error instanceof Error ? error.message : 'Could not create your workspace.');
+
       setPending(false);
     }
   }
+
   const [invitationBusy, setInvitationBusy] = useState<string | null>(null);
+
   async function respondToInvitation(
     invitation: WorkspaceInvitationNotification,
     action: 'accept' | 'reject',
   ) {
     if (!token || !invitation.workspaceId || !invitation.relatedResourceId || invitationBusy)
       return;
+
     setInvitationBusy(invitation.id);
     setInvitationsError('');
+
     try {
       await request(
         `workspaces/${encodeURIComponent(invitation.workspaceId)}/invitations/${encodeURIComponent(invitation.relatedResourceId)}/${action}`,
@@ -193,14 +236,17 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
         'PATCH',
       );
       setInvitations((current) => current.filter((item) => item.id !== invitation.id));
+
       if (action === 'accept') {
         window.location.assign('/workspaces/' + encodeURIComponent(invitation.workspaceId));
       }
     } catch (error) {
       if (error instanceof SessionExpired) {
         signOut(true);
+
         return;
       }
+
       setInvitationsError(
         error instanceof Error ? error.message : 'Could not respond to invitation.',
       );
@@ -208,9 +254,12 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       setInvitationBusy(null);
     }
   }
+
   useEffect(() => {
     if (!transferTarget || !token) return;
+
     let active = true;
+
     setTransferLoading(true);
     setTransferError('');
     setSelectedNewOwner('');
@@ -231,14 +280,18 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       .finally(() => {
         if (active) setTransferLoading(false);
       });
+
     return () => {
       active = false;
     };
   }, [transferTarget, token]);
+
   async function confirmOwnershipTransfer() {
     if (!token || !transferTarget || !selectedNewOwner || transferPending) return;
+
     setTransferPending(true);
     setTransferError('');
+
     try {
       const response = await fetch(
         `/api/workspaces/${encodeURIComponent(transferTarget.id)}/owner/${encodeURIComponent(selectedNewOwner)}`,
@@ -247,14 +300,19 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
           headers: { Authorization: `Bearer ${token}` },
         },
       );
+
       if (response.status === 401) {
         signOut(true);
+
         return;
       }
+
       if (!response.ok) {
         const result = await response.json().catch(() => null);
+
         throw new Error(result?.message || 'Could not transfer ownership.');
       }
+
       setData(
         (current) =>
           current && {
@@ -274,12 +332,16 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       setTransferPending(false);
     }
   }
+
   const [leavePending, setLeavePending] = useState(false);
   const [leaveError, setLeaveError] = useState('');
+
   async function confirmLeaveWorkspace() {
     if (!token || !leaveTarget || leavePending) return;
+
     setLeavePending(true);
     setLeaveError('');
+
     try {
       const response = await fetch(
         `/api/workspaces/${encodeURIComponent(leaveTarget.id)}/membership`,
@@ -288,18 +350,23 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
           headers: { Authorization: `Bearer ${token}` },
         },
       );
+
       if (response.status === 401) {
         signOut(true);
+
         return;
       }
+
       if (!response.ok) {
         const result = await response.json().catch(() => null);
+
         throw new Error(
           Array.isArray(result?.message)
             ? result.message.join(' ')
             : result?.message || 'Could not leave workspace.',
         );
       }
+
       setData(
         (current) =>
           current && {
@@ -314,31 +381,41 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       setLeavePending(false);
     }
   }
+
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [deletePending, setDeletePending] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+
   async function confirmDeleteWorkspace() {
     if (!token || !deleteTarget || deletePending) return;
+
     if (deleteConfirmation !== deleteTarget.name) return;
+
     setDeletePending(true);
     setDeleteError('');
+
     try {
       const response = await fetch(`/api/workspaces/${encodeURIComponent(deleteTarget.id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
+
       if (response.status === 401) {
         signOut(true);
+
         return;
       }
+
       if (!response.ok) {
         const result = await response.json().catch(() => null);
+
         throw new Error(
           Array.isArray(result?.message)
             ? result.message.join(' ')
             : result?.message || 'Could not delete workspace.',
         );
       }
+
       setData(
         (current) =>
           current && {
@@ -354,15 +431,19 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
       setDeletePending(false);
     }
   }
+
   async function logout() {
     if (!token || leaving) return;
+
     setLeaving(true);
+
     try {
       await request('auth/logout', token, 'POST');
     } finally {
       signOut();
     }
   }
+
   const modalKind = creating
     ? 'create'
     : deleteTarget
@@ -373,23 +454,31 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
           ? 'transfer'
           : null;
   const modalBusy = useRef(false);
+
   modalBusy.current = pending || deletePending || leavePending || transferPending;
+
   useEffect(() => {
     if (!modalKind) return;
+
     const dialog = document.querySelector<HTMLElement>('.workspace-create-modal');
+
     if (!dialog) return;
+
     const active = document.activeElement as HTMLElement | null;
     const previous =
       active && !dialog.contains(active)
         ? active
         : document.querySelector<HTMLElement>('.workspace-hub-heading button');
+
     const controls = () =>
       Array.from(
         dialog.querySelectorAll<HTMLElement>(
           'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href]',
         ),
       ).filter((el) => el.getClientRects().length > 0);
+
     controls()[0]?.focus();
+
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !modalBusy.current) {
         event.preventDefault();
@@ -399,10 +488,12 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
         setTransferTarget(null);
         setFormError('');
       }
+
       if (event.key === 'Tab') {
         const items = controls();
         const first = items[0],
           last = items[items.length - 1];
+
         if (event.shiftKey && document.activeElement === first) {
           event.preventDefault();
           last?.focus();
@@ -412,13 +503,17 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
         }
       }
     };
+
     document.addEventListener('keydown', handleKey);
+
     return () => {
       document.removeEventListener('keydown', handleKey);
       previous?.focus();
     };
   }, [modalKind]);
+
   if (!token) return null;
+
   const workspace = data?.workspaces.find((item) => item.id === workspaceId);
   const allWorkspaces = data?.workspaces ?? [];
   const showSearch = canSearchWorkspaces(allWorkspaces.length);
@@ -426,6 +521,7 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
   const matches = allWorkspaces.filter((item) => item.name.toLowerCase().includes(query));
   const activeWorkspaces = matches.filter((item) => !item.archivedAt);
   const archivedWorkspaces = matches.filter((item) => item.archivedAt);
+
   return (
     <main id="main" tabIndex={-1} className="auth-page workspace-picker workspace-dashboard">
       <header className="auth-header">
@@ -973,5 +1069,6 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
     </main>
   );
 }
+
 export { SessionExpired, sessionKey, signOut } from './auth/session';
 export { listActiveWorkspaces, type Workspace } from './workspace/workspace-picker-api';

@@ -40,6 +40,7 @@ export function ProfileMenu({
     .map((part) => part[0])
     .join('')
     .toUpperCase();
+
   return (
     <>
       <button

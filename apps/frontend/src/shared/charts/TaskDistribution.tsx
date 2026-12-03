@@ -4,6 +4,7 @@ import { useId } from 'react';
 import type { Task } from '../../features/workspace/types';
 import { IllustratedEmptyState } from '../illustrations/EmptyIllustration';
 import { ChartTooltipSurface } from './ChartTooltipSurface';
+
 export function TaskDistribution({
   tasks,
   onOpenBoard,
@@ -12,10 +13,12 @@ export function TaskDistribution({
   onOpenBoard: () => void;
 }) {
   useLanguage();
+
   const id = useId();
   const labels = ['To do', 'Ready', 'In progress', 'Review', 'Done'];
   const counts = labels.map((s) => tasks.filter((t) => t.status === s).length);
   const max = Math.max(1, ...counts);
+
   return (
     <section className="wu-panel devup-distribution">
       <div className="wu-panel-heading">

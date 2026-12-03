@@ -2959,4 +2959,5 @@ export const uiMessages = {
     'Desbloquea esta tarea en sus detalles antes de añadirla al tablero.',
   ],
 } as const;
+
 export type UiMessageKey = keyof typeof uiMessages;

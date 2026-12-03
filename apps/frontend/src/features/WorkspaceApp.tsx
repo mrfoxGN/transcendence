@@ -155,6 +155,7 @@ const navigationItems: { key: PageKey; label: string; icon: typeof workspaceIcon
 
 function getPageFromUrl(): PageKey {
   const value = new URLSearchParams(window.location.search).get('page');
+
   return navigationItems.some((item) => item.key === value) ? (value as PageKey) : 'home';
 }
 
@@ -176,31 +177,41 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
 
   useEffect(() => {
     const query = matchMedia('(max-width: 980px)');
+
     const sync = () => setCompactSidebar(query.matches);
+
     query.addEventListener('change', sync);
     sync();
+
     return () => query.removeEventListener('change', sync);
   }, []);
 
   function toggleSidebar() {
     const preference = sidebarCollapsed ? 'expanded' : 'collapsed';
+
     setSidebarPreference(preference);
     localStorage.setItem('devup-sidebar', preference);
   }
+
   const token = sessionStorage.getItem(sessionKey);
   const [page, setPage] = useState<PageKey>(getPageFromUrl);
   const workspaceHistory = useWorkspaceHistory(workspaceId);
   const previousPage = useRef(page);
+
   useEffect(() => {
     if (previousPage.current !== page) {
       previousPage.current = page;
       document.getElementById('main')?.focus({ preventScroll: true });
     }
   }, [page]);
+
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
   useEffect(() => {
     if (!mobileSidebarOpen) return;
+
     const sidebar = document.getElementById('workspace-sidebar');
+
     const focusables = () =>
       Array.from(
         sidebar?.querySelectorAll<HTMLElement>(
@@ -209,14 +220,19 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       ).filter(
         (item) => item.getClientRects().length && getComputedStyle(item).visibility !== 'hidden',
       );
+
     const focusTimer = window.setTimeout(() => focusables()[0]?.focus(), 0);
+
     const close = (event: KeyboardEvent) => {
       if (document.querySelector('dialog[open],:popover-open')) return;
+
       if (event.key === 'Escape') setMobileSidebarOpen(false);
+
       if (event.key === 'Tab') {
         const items = focusables();
         const first = items[0];
         const last = items[items.length - 1];
+
         if (event.shiftKey && document.activeElement === first) {
           event.preventDefault();
           last?.focus();
@@ -226,13 +242,16 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         }
       }
     };
+
     window.addEventListener('keydown', close);
+
     return () => {
       clearTimeout(focusTimer);
       window.removeEventListener('keydown', close);
       document.querySelector<HTMLElement>('.wu-mobile-nav-toggle')?.focus();
     };
   }, [mobileSidebarOpen]);
+
   const [settingsSection, setSettingsSection] = useState(location.hash);
   const [projectSection, setProjectSection] = useState(() => location.hash.slice(1));
   const themeSaving = useRef(false);
@@ -277,18 +296,22 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
   );
   const [modal, setModal] = useState<'task' | 'invite' | null>(null);
   const { notify, dismiss: dismissToast } = useToasts();
+
   useFriendRequestNotices(token, profileId, () => {
     navigate('chat', 'people-received');
     window.dispatchEvent(new Event('devup:open-people'));
   });
   useFeedbackToast(columnError);
   useFeedbackToast(taskError);
+
   const [inviteDelivery, setInviteDelivery] = useState<TeamInvitation>();
   const workspacePath = 'workspaces/' + encodeURIComponent(workspaceId);
+
   useWorkspaceSync(workspacePath, !!token, () => {
     setBoardAttempt((value) => value + 1);
     setWorkspaceAttempt((value) => value + 1);
   });
+
   const filePath = workspacePath + '/files';
   const workspaceFiles = useWorkspaceCollection<WorkspaceFile>(filePath, token);
   const members = useWorkspaceCollection<Member>(workspacePath + '/members', token);
@@ -305,10 +328,12 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     workspacePath + '/activities?limit=5',
     token,
   );
+
   const tasks = useMemo(
     () =>
       (board?.tasks ?? []).map((task) => {
         const member = members.items?.find((person) => person.userId === task.assigneeId);
+
         return member
           ? {
               ...task,
@@ -319,10 +344,12 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       }),
     [board, members.items],
   );
+
   const backlogTasks = useMemo(
     () =>
       (board?.backlogTasks ?? []).map((task) => {
         const member = members.items?.find((person) => person.userId === task.assigneeId);
+
         return member
           ? {
               ...task,
@@ -333,7 +360,9 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       }),
     [board, members.items],
   );
+
   const allTasks = useMemo(() => [...tasks, ...backlogTasks], [tasks, backlogTasks]);
+
   const columns = board?.columns ?? [];
   const boardColumns = board?.boardColumns ?? [];
   const selectedTask = allTasks.find(
@@ -346,9 +375,12 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
   useEffect(() => {
     if (!token) {
       signOut(true);
+
       return;
     }
+
     const controller = new AbortController();
+
     void fetch('/api/auth/profile', {
       cache: 'no-store',
       headers: { Authorization: `Bearer ${token}` },
@@ -356,23 +388,31 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     })
       .then(async (response) => {
         if (!isCurrentSession(token)) return;
+
         if (response.status === 401) {
           signOut(true);
+
           return;
         }
+
         if (!response.ok) return;
+
         const profile = (await response.json()) as PersonalProfile;
+
         if (!controller.signal.aborted && isCurrentSession(token)) {
           setProfile(profile);
         }
       })
       .catch(() => {});
+
     return () => controller.abort();
   }, [token]);
 
   useEffect(() => {
     if (!token) return;
+
     const controller = new AbortController();
+
     void workspaceRequest(workspacePath, token, { signal: controller.signal })
       .then((response) => response.json() as Promise<WorkspaceProfile>)
       .then((result) => {
@@ -383,14 +423,17 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
+
         if (error instanceof WorkspaceRequestError && [403, 404].includes(error.status))
           setWorkspace(undefined);
+
         if (
           !workspace ||
           (error instanceof WorkspaceRequestError && [403, 404].includes(error.status))
         )
           setWorkspaceError(error.message);
       });
+
     return () => controller.abort();
   }, [token, workspacePath, workspaceAttempt]);
 
@@ -404,8 +447,10 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
 
   useEffect(() => {
     const refresh = () => setWorkspaceAttempt((current) => current + 1);
+
     window.addEventListener('devup:workspace-archived', refresh);
     window.addEventListener('focus', refresh);
+
     return () => {
       window.removeEventListener('devup:workspace-archived', refresh);
       window.removeEventListener('focus', refresh);
@@ -414,7 +459,9 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
 
   useEffect(() => {
     if (!token) return;
+
     const controller = new AbortController();
+
     void loadBoard(workspacePath, token, controller.signal)
       .then((result) => {
         if (!controller.signal.aborted) {
@@ -425,6 +472,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       .catch((error) => {
         if (!controller.signal.aborted && !board) setBoardError(error.message);
       });
+
     return () => controller.abort();
   }, [workspacePath, token, boardAttempt]);
 
@@ -434,6 +482,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
 
   useEffect(() => {
     document.title = `${navigation.find((item) => item.key === page)?.label ?? 'Home'} · DevUP`;
+
     const onPop = () => {
       setPage(getPageFromUrl());
       setSettingsSection(location.hash);
@@ -441,7 +490,9 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       setChatThread(getChatThreadFromUrl());
       setSelectedTaskId(new URLSearchParams(location.search).get('task'));
     };
+
     window.addEventListener('popstate', onPop);
+
     return () => window.removeEventListener('popstate', onPop);
   }, [page, language]);
 
@@ -449,24 +500,34 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
   const reportingTimeZone =
     workspace?.reportingTimeZone ?? board?.reportingTimeZone ?? 'Africa/Casablanca';
   const [calendarNow, setCalendarNow] = useState(() => new Date());
+
   useEffect(() => {
     const refresh = () => setCalendarNow(new Date());
+
     const interval = window.setInterval(refresh, 60_000);
+
     window.addEventListener('focus', refresh);
+
     return () => {
       window.clearInterval(interval);
       window.removeEventListener('focus', refresh);
     };
   }, []);
+
   const today = calendarDate(calendarNow, reportingTimeZone);
   const nextSevenDaysEnd = addCalendarDays(today, 7);
+
   const filteredTasks = useMemo(() => {
     let result = tasks;
+
     if (filter === 'My tasks') result = result.filter((task) => task.assigneeId === profileId);
+
     if (filter === nextSevenDaysLabel)
       result = result.filter((task) => isDueInNextSevenDays(task, today, nextSevenDaysEnd));
+
     if (filter === 'Blocked')
       result = result.filter((task) => task.isBlocked && task.status !== 'Done');
+
     return result.filter((task) => matchesTaskFacets(task, facets, today, nextSevenDaysEnd));
   }, [filter, facets, tasks, profileId, today, nextSevenDaysEnd]);
 
@@ -475,11 +536,17 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
   function navigate(next: PageKey, section = '') {
     setMobileSidebarOpen(false);
     setPage(next);
+
     if (next === 'settings') setSettingsSection(section ? '#' + section : '');
+
     if (next === 'projects') setProjectSection(section);
+
     setFilter('All tasks');
+
     if (section === 'board-review') setFacets(emptyFacets);
+
     const url = new URL(window.location.href);
+
     url.searchParams.set('page', next);
     url.searchParams.delete('task');
     setSelectedTaskId(null);
@@ -488,21 +555,28 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       { page: next, ...(next === 'files' && selectedTaskId ? { fromTask: selectedTaskId } : {}) },
       url,
     );
+
     if (next === 'chat') setChatThread(getChatThreadFromUrl());
   }
 
   async function submitTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (archived || submittingModal.current || taskSaving || !token) return;
+
     const form = new FormData(event.currentTarget);
     const title = String(form.get('title') ?? '').trim();
+
     if (!title) {
       setTaskError('Enter a task title.');
+
       return;
     }
+
     submittingModal.current = true;
     setTaskSaving(true);
     setTaskError('');
+
     try {
       await workspaceRequest(
         workspacePath + '/tasks',
@@ -538,29 +612,37 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     anchorTaskId?: string,
   ) {
     const task = allTasks.find((item) => item.id === id);
+
     if (archived || !task || statusCodes[task.status] === 'CANCELLED' || taskSaving || !token)
       return false;
+
     setTaskSaving(true);
     setColumnError('');
+
     try {
       const currentStatusCode = statusCodes[task.status];
       const targetStatusCode = column.status;
+
       if (currentStatusCode === targetStatusCode) {
         const columnTasks = tasks
           .filter((item) => item.id !== id && statusCodes[item.status] === targetStatusCode)
           .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
         let targetPosition: number;
+
         if (placement === 'before' && anchorTaskId) {
           const anchorIndex = columnTasks.findIndex((t) => t.id === anchorTaskId);
+
           targetPosition = anchorIndex >= 0 ? (columnTasks[anchorIndex].position ?? 0) : 0;
         } else if (placement === 'after' && anchorTaskId) {
           const anchorIndex = columnTasks.findIndex((t) => t.id === anchorTaskId);
+
           targetPosition = anchorIndex >= 0 ? (columnTasks[anchorIndex].position ?? 0) + 1 : 0;
         } else {
           targetPosition = columnTasks.length
             ? (columnTasks[columnTasks.length - 1].position ?? 0) + 1
             : 0;
         }
+
         if (targetPosition !== task.position) {
           await workspaceRequest(
             'tasks/' + id,
@@ -576,28 +658,34 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             toStatus: column.status,
           }),
         );
+
         if (placement || anchorTaskId) {
           const columnTasks = tasks
             .filter((item) => item.id !== id && statusCodes[item.status] === targetStatusCode)
             .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
           let targetPosition: number;
+
           if (placement === 'before' && anchorTaskId) {
             const anchorIndex = columnTasks.findIndex((t) => t.id === anchorTaskId);
+
             targetPosition = anchorIndex >= 0 ? (columnTasks[anchorIndex].position ?? 0) : 0;
           } else if (placement === 'after' && anchorTaskId) {
             const anchorIndex = columnTasks.findIndex((t) => t.id === anchorTaskId);
+
             targetPosition = anchorIndex >= 0 ? (columnTasks[anchorIndex].position ?? 0) + 1 : 0;
           } else {
             targetPosition = columnTasks.length
               ? (columnTasks[columnTasks.length - 1].position ?? 0) + 1
               : 0;
           }
+
           await workspaceRequest(
             'tasks/' + id,
             token,
             jsonRequest('PATCH', { position: targetPosition }),
           ).catch(() => {});
         }
+
         notify({
           kind: 'success',
           message: i18nText('Moved “{v0}” to {v1}.', {
@@ -607,11 +695,13 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         });
         recentActivity.retry();
       }
+
       return true;
     } catch (error) {
       setColumnError(
         `Could not move “${task.title}” to ${i18nLabel(column.label)}. ${error instanceof Error ? error.message : 'Try again.'}`,
       );
+
       return false;
     } finally {
       setBoardAttempt((value) => value + 1);
@@ -621,13 +711,16 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
 
   function openTaskForm() {
     if (archived) return;
+
     setTaskError('');
     setModal('task');
   }
 
   async function logout() {
     if (loggingOut || !token) return;
+
     setLoggingOut(true);
+
     try {
       await workspaceRequest('auth/logout', token, { method: 'POST' });
       signOut();
@@ -649,12 +742,15 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
 
   async function saveTheme(theme: Theme) {
     if (!token || !profileId || themeSaving.current) return false;
+
     themeSaving.current = true;
+
     try {
       await workspaceRequest('users/' + profileId, token, jsonRequest('PATCH', { theme }));
       cacheDeviceTheme(theme);
       dismissToast('theme-error', false);
       setProfile((current) => ({ ...current, theme }));
+
       return true;
     } catch {
       notify({
@@ -664,6 +760,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         version: String(Date.now()),
         actions: [{ label: 'Try again', primary: true, run: () => saveTheme(theme) }],
       });
+
       return false;
     } finally {
       themeSaving.current = false;
@@ -672,21 +769,28 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
 
   async function submitInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (archived || submittingModal.current || taskSaving || !token) return;
+
     const identifier = String(new FormData(event.currentTarget).get('identifier')).trim();
+
     if (!identifier) return;
+
     const invitationPayload = identifier.includes('@')
       ? { invitedEmail: identifier }
       : { invitedUsername: identifier };
+
     submittingModal.current = true;
     setTaskSaving(true);
     setTaskError('');
+
     try {
       const response = await workspaceRequest(
         workspacePath + '/invitations',
         token,
         jsonRequest('POST', invitationPayload),
       );
+
       setInviteDelivery((await response.json()) as TeamInvitation);
       invitations.retry();
       setModal(null);
@@ -717,6 +821,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
 
   function addTaskButton(label = 'New task') {
     if (archived) return null;
+
     return (
       <Button
         variant="primary"
@@ -743,14 +848,17 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
 
   function setSelectedTask(task: Task | null) {
     const url = new URL(location.href);
+
     if (task) url.searchParams.set('task', task.taskKey ?? task.id);
     else url.searchParams.delete('task');
+
     history.replaceState({ ...history.state, page }, '', url);
     setSelectedTaskId(task?.id ?? null);
   }
 
   function openRelatedTask(task: Task) {
     const url = new URL(location.href);
+
     url.searchParams.set('task', task.taskKey ?? task.id);
     workspaceHistory.push({ page, fromTask: selectedTaskId }, url);
     setSelectedTaskId(task.id);
@@ -758,6 +866,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
 
   function openTaskById(id: string) {
     const url = new URL(location.href);
+
     url.searchParams.set('task', id);
     history.replaceState({ ...history.state, page }, '', url);
     setSelectedTaskId(id);
@@ -766,19 +875,27 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
   function openActivityResource(event: ActivityEvent) {
     if (event.resourceType === 'task') {
       const task = allTasks.find((item) => item.id === event.resourceId);
+
       if (task) {
         setSelectedTask(task);
+
         return true;
       }
+
       if (event.resourceId && event.resourceState === 'available') {
         openTaskById(event.resourceId);
         setBoardAttempt((value) => value + 1);
+
         return true;
       }
+
       notify({ kind: 'warning', message: 'This task is unavailable.' });
+
       return false;
     }
+
     if (!event.resourceId) return false;
+
     switch (event.resourceType) {
       case 'workspace_file':
         navigate('files', 'file-' + event.resourceId);
@@ -803,6 +920,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
       default:
         return false;
     }
+
     return true;
   }
 
@@ -847,6 +965,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
           )}
         </>
       );
+
     if (['home', 'board', 'backlog', 'analytics'].includes(page) && !board) {
       return (
         <>
@@ -871,11 +990,13 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         </>
       );
     }
+
     switch (page) {
       case 'projects': {
         const projectId = projectSection.startsWith('project-')
           ? projectSection.slice('project-'.length)
           : null;
+
         return (
           <ProjectsPage
             key={(projectId ?? 'list') + (archived ? '-archived' : '')}
@@ -1186,6 +1307,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
         <nav className="wu-nav" aria-label={t('navigation')}>
           {navigation.map((item) => {
             const Icon = item.icon;
+
             return (
               <button
                 key={item.key}
@@ -1486,6 +1608,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
           workspaceName={workspaceName}
           onOpen={() => {
             const notice = chat.notices[0];
+
             chat.dismissNotice(notice.message.id);
             navigate('chat', notice.threadId === 'team' ? '' : 'dm-' + notice.threadId);
           }}

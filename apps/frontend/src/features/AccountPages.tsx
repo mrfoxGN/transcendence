@@ -22,6 +22,7 @@ import { isCurrentSession, sessionKey } from './auth/session';
 import { VerifiedUserBadge } from './auth/VerifiedUserBadge';
 import { AvatarPicker, type AvatarSelection } from './AvatarPicker';
 import './landing/auth.css';
+
 export interface AccountShellProps {
   title: string;
   subtitle?: string;
@@ -30,6 +31,7 @@ export interface AccountShellProps {
   backHref?: string;
   verification?: boolean;
 }
+
 export function AccountShell({
   title,
   subtitle,
@@ -40,6 +42,7 @@ export function AccountShell({
 }: AccountShellProps) {
   const { t, language } = useLanguage();
   const validation = useLocalizedValidation();
+
   return (
     <main
       id="main"
@@ -103,20 +106,24 @@ export function AccountShell({
     </main>
   );
 }
+
 function EmailArtwork() {
   useLanguage();
+
   return (
     <div className="account-email-artwork" aria-hidden="true">
       <span />
     </div>
   );
 }
+
 export interface EmailVerificationFormProps {
   token: string;
   onVerified: () => void;
   email?: string;
   autoSend?: boolean;
 }
+
 export function EmailVerificationForm({
   token,
   onVerified,
@@ -128,8 +135,10 @@ export function EmailVerificationForm({
   const [pending, setPending] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+
   function reportSendError(error: unknown) {
     setStatusMessage('');
+
     if (error instanceof AccountRequestError && error.code === 'VERIFICATION_COOLDOWN') {
       setErrorMessage('');
       setStatusMessage('authVerificationCooldown');
@@ -137,42 +146,57 @@ export function EmailVerificationForm({
       setErrorMessage('authVerificationSendFailed');
     }
   }
+
   async function sendVerificationCode() {
     if (pending) return { retryAfterSeconds: 0 };
+
     setPending(true);
     setErrorMessage('');
     setStatusMessage('');
+
     try {
       const result = await accountRequest<
         { status: 'sent'; retryAfterSeconds: number } | { status: 'already_verified' }
       >('email-verification/request', undefined, token);
+
       if (result?.status === 'already_verified') {
         onVerified();
+
         return { retryAfterSeconds: 0 };
       }
+
       if (
         result?.status !== 'sent' ||
         !Number.isFinite(result.retryAfterSeconds) ||
         result.retryAfterSeconds < 0
       )
         throw new Error('Unexpected verification response');
+
       setStatusMessage('authVerificationSent');
+
       return { retryAfterSeconds: result.retryAfterSeconds };
     } finally {
       setPending(false);
     }
   }
+
   async function handleConfirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (pending) return;
+
     const trimmedCode = code.trim();
+
     if (trimmedCode.length !== 6 || !/^\d{6}$/.test(trimmedCode)) {
       setErrorMessage('authFullCode');
+
       return;
     }
+
     setPending(true);
     setErrorMessage('');
     setStatusMessage('');
+
     try {
       await accountRequest('email-verification/confirm', { code: trimmedCode }, token);
       onVerified();
@@ -186,6 +210,7 @@ export function EmailVerificationForm({
       setPending(false);
     }
   }
+
   return (
     <form className="auth-form" onSubmit={handleConfirm}>
       {email && (
@@ -216,6 +241,7 @@ export function EmailVerificationForm({
           value={code}
           onChange={(val) => {
             setCode(val);
+
             if (errorMessage) setErrorMessage('');
           }}
           onComplete={() => {
@@ -257,6 +283,7 @@ export function EmailVerificationForm({
     </form>
   );
 }
+
 export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify' }) {
   const { t, message, language } = useLanguage();
   const destination = requestedWorkspace();
@@ -280,11 +307,15 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
     emailVerified?: boolean;
   } | null>(null);
   const [profileLoading, setProfileLoading] = useState(mode === 'verify' && Boolean(token));
+
   useEffect(() => {
     if (mode !== 'verify' || !token) return;
+
     setUserProfile(null);
     setProfileLoading(true);
+
     const controller = new AbortController();
+
     fetch('/api/auth/profile', {
       cache: 'no-store',
       headers: { Authorization: 'Bearer ' + token },
@@ -293,6 +324,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
       .then(async (res) => {
         if (res.ok) {
           const profile = await res.json();
+
           if (!controller.signal.aborted && isCurrentSession(token)) setUserProfile(profile);
         }
       })
@@ -300,14 +332,19 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
       .finally(() => {
         if (!controller.signal.aborted && isCurrentSession(token)) setProfileLoading(false);
       });
+
     return () => controller.abort();
   }, [mode, token]);
+
   const isPasswordValid = newPassword.length >= 8;
   const passwordsMatch = newPassword.length > 0 && newPassword === confirmPassword;
+
   async function handleSendResetCode() {
     if (!email.trim() || pending) return;
+
     setPending(true);
     setErrorMessage('');
+
     try {
       await accountRequest('password-reset/request', { email: email.trim() });
       setResetStep(true);
@@ -320,23 +357,33 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
       setPending(false);
     }
   }
+
   async function handleConfirmReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (pending) return;
+
     if (!code.trim() || code.trim().length !== 6) {
       setErrorMessage('authRecoveryCodeRequired');
+
       return;
     }
+
     if (!isPasswordValid) {
       setErrorMessage('authPasswordShortLong');
+
       return;
     }
+
     if (!passwordsMatch) {
       setErrorMessage('authPasswordMismatchHint');
+
       return;
     }
+
     setPending(true);
     setErrorMessage('');
+
     try {
       await accountRequest('password-reset/confirm', {
         email: email.trim(),
@@ -351,9 +398,11 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
       setPending(false);
     }
   }
+
   // Determine Title & Subtitle based on mode and step
   let title = t('authResetTitle');
   let subtitle = t('authResetDescription');
+
   if (mode === 'verify') {
     title = userProfile?.emailVerified ? t('authEmailVerified') : t('authVerifyEmailTitle');
     subtitle = userProfile?.emailVerified ? t('authEmailActive') : t('authVerifyDescription');
@@ -364,6 +413,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
     title = t('authResetComplete');
     subtitle = t('authPasswordUpdatedDescription');
   }
+
   return (
     <AccountShell
       title={title}
@@ -528,6 +578,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
                   value={code}
                   onChange={(val) => {
                     setCode(val);
+
                     if (errorMessage) setErrorMessage('');
                   }}
                   disabled={pending}
@@ -649,6 +700,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
     </AccountShell>
   );
 }
+
 export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
   const { t, message, language } = useLanguage();
   const token = sessionStorage.getItem(sessionKey);
@@ -664,12 +716,16 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
   const [saving, setSaving] = useState(false);
   const emailStep = step === 'email';
   const emailPath = authRoute('/onboarding/email', destination);
+
   useEffect(() => {
     if (!token) {
       location.replace(authRoute('/login', destination) + '&onboarding=1');
+
       return;
     }
+
     const controller = new AbortController();
+
     void fetch('/api/auth/profile', {
       cache: 'no-store',
       headers: { Authorization: 'Bearer ' + token },
@@ -677,41 +733,54 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
     })
       .then(async (response) => {
         if (!isCurrentSession(token)) return;
+
         if (response.status === 401) {
           sessionStorage.removeItem(sessionKey);
           location.replace(authRoute('/login', destination) + '&onboarding=1');
+
           return;
         }
+
         if (!response.ok) throw new Error('authProfileLoadFailed');
+
         const result = await response.json();
+
         if (!controller.signal.aborted && isCurrentSession(token)) setProfile(result);
       })
       .catch(() => {
         if (!controller.signal.aborted) setLoadError('authProfileRefresh');
       });
+
     return () => controller.abort();
   }, [token, destination]);
+
   function nextAfterAvatar() {
     location.replace(profile?.emailVerified ? destination : emailPath);
   }
+
   async function saveAvatar(avatar: AvatarSelection) {
     if (!profile || !token || saving) return;
+
     setSaving(true);
     setAvatarError('');
+
     try {
       const response = await fetch('/api/users/' + encodeURIComponent(profile.id), {
         method: 'PATCH',
         headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
         body: JSON.stringify(avatar),
       });
+
       if (!response.ok) {
         const result = await response.json().catch(() => null);
+
         throw new Error(
           Array.isArray(result?.message)
             ? result.message.join(' ')
             : (result?.message ?? t('authAvatarSaveRetry')),
         );
       }
+
       nextAfterAvatar();
     } catch (error) {
       setAvatarError(
@@ -721,6 +790,7 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
       setSaving(false);
     }
   }
+
   const title = emailStep
     ? profile?.emailVerified
       ? t('authEmailVerified')
@@ -731,6 +801,7 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
       ? t('authAccountEmailReady')
       : t('authVerifyUpdates')
     : t('authAvatarDescription');
+
   return (
     <AccountShell title={title} subtitle={subtitle} onboarding verification={emailStep}>
       {loadError && (

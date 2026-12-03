@@ -112,8 +112,10 @@ function formatTime(value: string) {
 
 export function GithubCommits({ commits, defaultBranch }: GithubCommitsProps) {
   useLanguage();
+
   const [copiedSha, setCopiedSha] = useState<string | null>(null);
   const [copyError, setCopyError] = useState('');
+
   useFeedbackToast(copyError, 'warning');
 
   const groups = new Map<string, Commit[]>();
@@ -128,6 +130,7 @@ export function GithubCommits({ commits, defaultBranch }: GithubCommitsProps) {
       : new Date(commit.committedAt).toISOString().slice(0, 10);
 
     const existing = groups.get(key) ?? [];
+
     existing.push(commit);
     groups.set(key, existing);
   }

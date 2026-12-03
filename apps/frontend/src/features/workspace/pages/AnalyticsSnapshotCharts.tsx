@@ -11,8 +11,11 @@ import { statusLabels, type Member } from '../workspace-tasks';
 import './analytics-snapshot.css';
 
 type Slice = { label: string; color: string; tasks: Task[] };
+
 type Group = { id: string; label: string; tasks: Task[] };
+
 type Open = (title: string, tasks: Task[]) => void;
+
 const stageColors = [
   'var(--chart-todo)',
   'var(--chart-todo)',
@@ -23,12 +26,15 @@ const stageColors = [
   'var(--chart-cancelled)',
 ];
 const stages = Object.values(statusLabels);
+
 const paint = (color: string) => ({ '--snapshot-color': color }) as CSSProperties;
+
 const detail = (slice: Slice, total: number) =>
   `${slice.tasks.length} ${slice.tasks.length === 1 ? 'task' : 'tasks'} · ${total ? Math.round((slice.tasks.length / total) * 100) : 0}%`;
 
 function EmptyChart() {
   useLanguage();
+
   return (
     <IllustratedEmptyState
       compact
@@ -41,7 +47,9 @@ function EmptyChart() {
 
 function Legend({ slices, onOpen }: { slices: Slice[]; onOpen: Open }) {
   useLanguage();
+
   const total = slices.reduce((sum, slice) => sum + slice.tasks.length, 0);
+
   return (
     <ChartTooltipSurface>
       <ul className="wu-snapshot-legend">
@@ -82,8 +90,10 @@ function Donut({
   onOpen: Open;
 }) {
   useLanguage();
+
   const total = slices.reduce((sum, slice) => sum + slice.tasks.length, 0);
   let offset = 0;
+
   return (
     <Panel className="wu-content-panel wu-snapshot-card">
       <div className="wu-snapshot-heading">
@@ -102,7 +112,9 @@ function Donut({
                 .map((slice) => {
                   const size = (slice.tasks.length / total) * 100;
                   const start = offset;
+
                   offset += size;
+
                   return (
                     <circle
                       key={slice.label}
@@ -144,7 +156,9 @@ function GroupedBars({
   onOpen: Open;
 }) {
   useLanguage();
+
   const max = Math.max(1, ...groups.map((group) => group.tasks.length));
+
   return (
     <Panel className="wu-content-panel wu-snapshot-card">
       <div className="wu-snapshot-heading">
@@ -178,7 +192,9 @@ function GroupedBars({
                     >
                       {stages.map((stage, index) => {
                         const matching = group.tasks.filter((task) => task.status === stage);
+
                         if (!matching.length) return null;
+
                         return (
                           <button
                             key={stage}
@@ -242,6 +258,7 @@ export function AnalyticsSnapshotCharts({
   retryProjects: () => void;
 }) {
   useLanguage();
+
   const eligible = tasks.filter((task) => task.status !== 'Cancelled');
   const done = eligible.filter((task) => task.status === 'Done');
   const open = tasks.filter(isOpenTask);
@@ -256,6 +273,7 @@ export function AnalyticsSnapshotCharts({
     tasks: open.filter((task) => task.priority === label),
   }));
   const other = open.filter((task) => !['Urgent', 'High', 'Medium', 'Low'].includes(task.priority));
+
   if (other.length)
     priorities.push({
       get label() {
@@ -264,6 +282,7 @@ export function AnalyticsSnapshotCharts({
       color: 'var(--chart-todo)',
       tasks: other,
     });
+
   const end = addCalendarDays(today, 7);
   const due: Slice[] = [
     {
@@ -301,6 +320,7 @@ export function AnalyticsSnapshotCharts({
   const projectGroups = (projects ?? [])
     .map((project) => {
       const ids = new Set(project.tasks.map((task) => task.id));
+
       return {
         id: project.id,
         label: project.name,
@@ -309,6 +329,7 @@ export function AnalyticsSnapshotCharts({
     })
     .filter((group) => group.tasks.length);
   const ungrouped = tasks.filter((task) => !linked.has(task.id));
+
   if (ungrouped.length)
     projectGroups.push({
       id: 'ungrouped',
@@ -317,9 +338,12 @@ export function AnalyticsSnapshotCharts({
       },
       tasks: ungrouped,
     });
+
   const assignments = new Map<string, Group>();
+
   for (const task of open) {
     const id = task.assigneeId || 'unassigned';
+
     if (!assignments.has(id))
       assignments.set(id, {
         id,
@@ -330,10 +354,13 @@ export function AnalyticsSnapshotCharts({
           : 'Unassigned',
         tasks: [],
       });
+
     assignments.get(id)!.tasks.push(task);
   }
+
   const order = (a: Group, b: Group) =>
     b.tasks.length - a.tasks.length || a.label.localeCompare(b.label);
+
   return (
     <div className="wu-analytics-current-charts">
       <Donut

@@ -2,6 +2,7 @@ import { useLanguage } from '../i18n/LanguageProvider';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 type Tab<Value extends string> = { value: Value; label: ReactNode };
+
 type TabsProps<Value extends string> = {
   items: readonly Tab<Value>[];
   value: Value;
@@ -25,8 +26,10 @@ export function Tabs<Value extends string>({
   panelId,
 }: TabsProps<Value>) {
   useLanguage();
+
   const [focused, setFocused] = useState<Value | null>(null);
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
+
   function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
     const index = items.findIndex((tab) => tab.value === (focused ?? value));
     const next = {
@@ -35,10 +38,13 @@ export function Tabs<Value extends string>({
       Home: 0,
       End: items.length - 1,
     }[event.key];
+
     if (next === undefined) return;
+
     event.preventDefault();
     buttons.current[next]?.focus();
   }
+
   return (
     <div
       className={className}

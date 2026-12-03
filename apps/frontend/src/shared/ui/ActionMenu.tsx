@@ -3,6 +3,7 @@ import { useLanguage } from '../i18n/LanguageProvider';
 import { MoreHorizontal } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from './Icon';
+
 export function ActionMenu({
   label,
   actions,
@@ -11,23 +12,31 @@ export function ActionMenu({
   actions: { label: string; run: () => void; disabled?: boolean }[];
 }) {
   useLanguage();
+
   const id = useId();
   const menu = useRef<HTMLDivElement>(null),
     trigger = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+
   function close(restore = false) {
     menu.current?.hidePopover();
+
     if (restore) trigger.current?.focus({ preventScroll: true });
   }
+
   function position() {
     if (!menu.current || !trigger.current) return;
+
     const anchor = trigger.current.getBoundingClientRect(),
       width = menu.current.offsetWidth,
       height = menu.current.offsetHeight;
+
     if (anchor.bottom < 0 || anchor.top > innerHeight) {
       close();
+
       return;
     }
+
     menu.current.dataset.side = anchor.bottom + height + 6 < innerHeight ? 'below' : 'above';
     menu.current.style.left =
       Math.max(8, Math.min(anchor.right - width, innerWidth - width - 8)) + 'px';
@@ -37,15 +46,19 @@ export function ActionMenu({
         anchor.bottom + height + 6 < innerHeight ? anchor.bottom + 6 : anchor.top - height - 6,
       ) + 'px';
   }
+
   useEffect(() => {
     if (!menuOpen) return;
+
     window.addEventListener('resize', position);
     window.addEventListener('scroll', position, true);
+
     return () => {
       window.removeEventListener('resize', position);
       window.removeEventListener('scroll', position, true);
     };
   }, [menuOpen]);
+
   return (
     <>
       <button
@@ -60,8 +73,10 @@ export function ActionMenu({
             event.preventDefault();
             menu.current?.showPopover();
             position();
+
             const buttons =
               menu.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+
             (event.key === 'ArrowUp' ? buttons?.[buttons.length - 1] : buttons?.[0])?.focus();
           }
         }}
@@ -77,9 +92,12 @@ export function ActionMenu({
         aria-label={label}
         onToggle={(event) => {
           const expanded = (event.nativeEvent as ToggleEvent).newState === 'open';
+
           setMenuOpen(expanded);
+
           if (expanded) {
             position();
+
             if (!menu.current?.contains(document.activeElement))
               menu.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
           }
@@ -89,14 +107,20 @@ export function ActionMenu({
             event.preventDefault();
             event.stopPropagation();
             close(true);
+
             return;
           }
+
           if (event.key === 'Tab') {
             close(true);
+
             return;
           }
+
           if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+
           event.preventDefault();
+
           const buttons = Array.from(
               menu.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [],
             ),
@@ -109,6 +133,7 @@ export function ActionMenu({
                 : event.key === 'ArrowDown'
                   ? (index + 1) % buttons.length
                   : (index - 1 + buttons.length) % buttons.length;
+
           buttons[next]?.focus();
         }}
       >

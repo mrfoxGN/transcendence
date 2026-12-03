@@ -1,6 +1,7 @@
 import { Languages } from 'lucide-react';
 import { Select } from '../controls/Select';
 import { languageNames, useLanguage, type Language } from './LanguageProvider';
+
 export function LanguageSelector({
   hint = false,
   compact = false,
@@ -11,6 +12,7 @@ export function LanguageSelector({
   onSelected?: () => void;
 }) {
   const { language, direction, t, setLanguage } = useLanguage();
+
   return (
     <div
       className={'wu-language-selector' + (compact ? ' wu-language-selector--compact' : '')}

@@ -14,7 +14,9 @@ export function useHoverPopover<T extends HTMLElement = HTMLDivElement>(
   onOpen?: (trigger: HTMLButtonElement | null) => void,
 ) {
   const onOpenRef = useRef(onOpen);
+
   onOpenRef.current = onOpen;
+
   const trigger = useRef<HTMLButtonElement>(null),
     panel = useRef<T>(null);
   const [open, setOpen] = useState(false);
@@ -22,32 +24,44 @@ export function useHoverPopover<T extends HTMLElement = HTMLDivElement>(
     closeTimer = useRef<number | undefined>(undefined);
   const pinned = useRef(false),
     pointer = useRef({ trigger: false, panel: false });
+
   const clear = (timer: typeof openTimer) => {
     if (timer.current !== undefined) {
       clearTimeout(timer.current);
       timer.current = undefined;
     }
   };
+
   const isPopoverOpen = () => !!panel.current?.matches(':popover-open');
+
   const hasFocusWithinPopover = () =>
     !!panel.current?.contains(document.activeElement) || document.activeElement === trigger.current;
+
   function hide(restore = false) {
     clear(openTimer);
     clear(closeTimer);
     panel.current?.hidePopover();
     pinned.current = false;
     setOpen(false);
+
     if (restore) trigger.current?.focus({ preventScroll: true });
   }
+
   function show(keepOpen: boolean, focus = false) {
     clear(openTimer);
     clear(closeTimer);
+
     const wasOpen = isPopoverOpen();
+
     pinned.current = keepOpen;
+
     if (panel.current) panel.current.dataset.hoverIntent = String(!keepOpen);
+
     if (!wasOpen) onOpenRef.current?.(trigger.current);
+
     panel.current?.showPopover();
     setOpen(true);
+
     if (focus)
       panel.current
         ?.querySelector<HTMLElement>(
@@ -55,14 +69,18 @@ export function useHoverPopover<T extends HTMLElement = HTMLDivElement>(
         )
         ?.focus({ preventScroll: true });
   }
+
   function handlePointerEnter(event: PointerEvent<HTMLElement>, part: 'trigger' | 'panel') {
     if (!supportsHover(event.pointerType)) return;
+
     pointer.current[part] = true;
     clear(closeTimer);
+
     if (part === 'trigger' && !isPopoverOpen()) {
       clear(openTimer);
       openTimer.current = window.setTimeout(() => {
         openTimer.current = undefined;
+
         if (
           !pointer.current.trigger ||
           document.querySelector('dialog[open],.wu-overlay') ||
@@ -72,28 +90,37 @@ export function useHoverPopover<T extends HTMLElement = HTMLDivElement>(
           )
         )
           return;
+
         show(false);
       }, HOVER_OPEN_DELAY);
     }
   }
+
   function handlePointerLeave(event: PointerEvent<HTMLElement>, part: 'trigger' | 'panel') {
     if (event.pointerType !== 'mouse') return;
+
     pointer.current[part] = false;
     clear(openTimer);
     clear(closeTimer);
+
     if (pinned.current) return;
+
     closeTimer.current = window.setTimeout(() => {
       if (!pointer.current.trigger && !pointer.current.panel && !hasFocusWithinPopover()) hide();
     }, HOVER_CLOSE_DELAY);
   }
+
   function handleBlur(event: FocusEvent<HTMLElement>) {
     const next = event.relatedTarget as Node | null;
+
     if (next && (panel.current?.contains(next) || trigger.current?.contains(next))) return;
+
     clear(closeTimer);
     closeTimer.current = window.setTimeout(() => {
       if (!hasFocusWithinPopover() && !pointer.current.trigger && !pointer.current.panel) hide();
     }, HOVER_CLOSE_DELAY);
   }
+
   useEffect(
     () => () => {
       clear(openTimer);
@@ -101,6 +128,7 @@ export function useHoverPopover<T extends HTMLElement = HTMLDivElement>(
     },
     [],
   );
+
   return {
     triggerProps: {
       ref: trigger,
@@ -112,6 +140,7 @@ export function useHoverPopover<T extends HTMLElement = HTMLDivElement>(
       onBlurCapture: handleBlur,
       onClick: (event: MouseEvent<HTMLButtonElement>) => {
         event.preventDefault();
+
         if (isPopoverOpen() && pinned.current) hide();
         else show(true, event.detail === 0);
       },
@@ -133,7 +162,9 @@ export function useHoverPopover<T extends HTMLElement = HTMLDivElement>(
       onBlurCapture: handleBlur,
       onToggle: () => {
         const expanded = isPopoverOpen();
+
         setOpen(expanded);
+
         if (!expanded) {
           pinned.current = false;
           clear(openTimer);

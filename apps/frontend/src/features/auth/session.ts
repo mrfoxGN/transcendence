@@ -1,7 +1,9 @@
 import { authRoute } from '../auth-routing';
 
 import { sessionKey } from './session-identity';
+
 export { sessionKey, assertCurrentSession, isCurrentSession } from './session-identity';
+
 export class SessionExpired extends Error {}
 
 export function signOut(restoreDestination = false) {

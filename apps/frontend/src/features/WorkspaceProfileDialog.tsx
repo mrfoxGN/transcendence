@@ -33,7 +33,9 @@ export function WorkspaceProfileDialog({
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [notice, setNotice] = useState('');
+
   useFeedbackToast(notice, 'success');
+
   const [username, setUsername] = useState(profile.username);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -41,10 +43,12 @@ export function WorkspaceProfileDialog({
 
   async function save(changes: { username: string } | AvatarSelection | { avatarUrl: null }) {
     if (pending.current) return;
+
     pending.current = true;
     setBusy(true);
     setError('');
     setNotice('');
+
     try {
       const updated = await workspacePickerRequest<Profile>(
         'users/' + encodeURIComponent(profile.id),
@@ -52,6 +56,7 @@ export function WorkspaceProfileDialog({
         'PATCH',
         changes,
       );
+
       onSaved(updated);
       setAvatarOpen(false);
       setNotice(ui('Changes saved.'));
