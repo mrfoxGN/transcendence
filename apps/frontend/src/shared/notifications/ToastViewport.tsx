@@ -12,7 +12,7 @@ import { useLanguage } from '../i18n/LanguageProvider';
 import { i18nError, i18nLabel, i18nText } from '../i18n/ui';
 import { useToasts, type ToastNotice } from './ToastProvider';
 
-function ToastCard({ notice, queued }: { notice: ToastNotice; queued: number }) {
+function ToastCard({ notice }: { notice: ToastNotice }) {
   useLanguage();
   const { dismiss, notify } = useToasts();
   const [hovered, setHovered] = useState(false),
@@ -21,7 +21,7 @@ function ToastCard({ notice, queued }: { notice: ToastNotice; queued: number }) 
   const [busy, setBusy] = useState(false);
   const duration =
     notice.duration === undefined
-      ? { message: 6000, 'friend-request': 10000, success: 4500, warning: null, error: null }[
+      ? { message: 3000, 'friend-request': 5000, success: 2500, warning: 4000, error: 4500 }[
           notice.kind
         ]
       : notice.duration;
@@ -184,11 +184,6 @@ function ToastCard({ notice, queued }: { notice: ToastNotice; queued: number }) 
           {busy && <small role="status">{i18nText('Processing…')}</small>}
         </div>
       )}
-      {queued > 0 && (
-        <small className="wu-notification-queued">
-          {i18nText('{count} more notifications', { count: queued })}
-        </small>
-      )}
       {duration !== null && (
         <span className="wu-message-toast-track" aria-hidden="true">
           <span
@@ -209,12 +204,6 @@ function ToastCard({ notice, queued }: { notice: ToastNotice; queued: number }) 
 export function ToastViewport() {
   useLanguage();
   const { items } = useToasts();
-  const [, refreshFocus] = useState(0);
-  useEffect(() => {
-    const update = () => refreshFocus((value) => value + 1);
-    document.addEventListener('focusin', update);
-    return () => document.removeEventListener('focusin', update);
-  }, []);
   const anchor = useRef<HTMLSpanElement>(null);
   const [container, setContainer] = useState<HTMLElement | null>(null);
   useEffect(() => {
@@ -241,9 +230,7 @@ export function ToastViewport() {
       document.removeEventListener('toggle', update, true);
     };
   }, []);
-  const focusedId =
-    document.activeElement?.closest<HTMLElement>('.wu-notification-toast')?.dataset.noticeId;
-  const notice = items.find((item) => item.id === focusedId) ?? items[0];
+  const notice = items[0];
   const message = notice
     ? notice.kind === 'message'
       ? i18nText('{count} new messages from {sender}', {
@@ -271,7 +258,7 @@ export function ToastViewport() {
             <span className="wu-message-toast-announcement" role="alert" aria-atomic="true">
               {notice?.kind === 'error' ? message : ''}
             </span>
-            {notice && <ToastCard key={notice.id} notice={notice} queued={items.length - 1} />}
+            {notice && <ToastCard key={notice.id} notice={notice} />}
           </>,
           container,
         )}

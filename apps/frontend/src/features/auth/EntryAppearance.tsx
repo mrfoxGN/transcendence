@@ -1,21 +1,28 @@
 import { ToastViewport } from '../../shared/notifications/ToastViewport';
 import { Monitor, Moon, Sun } from 'lucide-react';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { cacheConfirmedTheme, readCachedTheme } from './theme-cache';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  cacheConfirmedTheme,
+  cacheDeviceTheme,
+  readCachedTheme,
+  readDeviceTheme,
+} from './theme-cache';
+import { workspacePickerRequest } from '../workspace/workspace-picker-api';
+import { useFeedbackToast } from '../../shared/notifications/ToastProvider';
+import { SessionExpired, signOut } from './session';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { LanguageSelector } from '../../shared/i18n/LanguageSelector';
 type Theme = 'light' | 'dark' | 'system';
-const key = 'devup.entry-theme';
-const Context = createContext<{ theme: Theme; setTheme: (theme: Theme) => void }>({
+const Context = createContext<{ theme: Theme; setTheme: (theme: Theme) => void; saving: boolean }>({
   theme: 'system',
   setTheme: () => {},
+  saving: false,
 });
 function initialTheme(): Theme {
   try {
     const cached = readCachedTheme(sessionStorage.getItem('devup.access-token'));
     if (cached) return cached;
-    const saved = localStorage.getItem(key);
-    return saved === 'light' || saved === 'dark' ? saved : 'system';
+    return readDeviceTheme();
   } catch {
     return 'system';
   }
@@ -26,7 +33,12 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
   const [browserDark, setBrowserDark] = useState(
     () => matchMedia('(prefers-color-scheme: dark)').matches,
   );
-  const [chosen, setChosen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const pending = useRef(false);
+  const themeRevision = useRef(0);
+  const [error, setError] = useState('');
+  useFeedbackToast(error);
+  const profileId = useRef<string | undefined>(undefined);
   useEffect(() => {
     const media = matchMedia('(prefers-color-scheme: dark)');
     const update = () => setBrowserDark(media.matches);
@@ -35,8 +47,9 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     const token = sessionStorage.getItem('devup.access-token');
-    if (!token || chosen) return;
+    if (!token) return;
     const controller = new AbortController();
+    const revision = themeRevision.current;
     void fetch('/api/auth/profile', {
       headers: { Authorization: 'Bearer ' + token },
       signal: controller.signal,
@@ -44,24 +57,47 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
       .then((res) => (res.ok ? res.json() : null))
       .then((profile) => {
         if (!controller.signal.aborted && ['light', 'dark', 'system'].includes(profile?.theme)) {
-          cacheConfirmedTheme(token, profile.theme);
-          updateTheme(profile.theme);
+          profileId.current = profile.id;
+          if (!pending.current && revision === themeRevision.current) {
+            cacheConfirmedTheme(token, profile.theme);
+            updateTheme(profile.theme);
+          }
         }
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [chosen]);
-  function setTheme(next: Theme) {
-    setChosen(true);
-    updateTheme(next);
+  }, []);
+  async function setTheme(next: Theme) {
+    if (pending.current) return;
+    themeRevision.current += 1;
+    const token = sessionStorage.getItem('devup.access-token');
+    if (!token) {
+      updateTheme(next);
+      cacheDeviceTheme(next);
+      return;
+    }
+    pending.current = true;
+    setSaving(true);
+    setError('');
     try {
-      localStorage.setItem(key, next);
-    } catch {
-      /* Private browsing can disable storage. */
+      const id =
+        profileId.current ??
+        (await workspacePickerRequest<{ id: string }>('auth/profile', token)).id;
+      await workspacePickerRequest('users/' + encodeURIComponent(id), token, 'PATCH', {
+        theme: next,
+      });
+      cacheConfirmedTheme(token, next);
+      updateTheme(next);
+    } catch (error) {
+      if (error instanceof SessionExpired) signOut(true);
+      else setError('Could not save the theme. Try again.');
+    } finally {
+      pending.current = false;
+      setSaving(false);
     }
   }
   return (
-    <Context.Provider value={{ theme, setTheme }}>
+    <Context.Provider value={{ theme, setTheme: (next) => void setTheme(next), saving }}>
       <div
         className="entry-experience"
         lang={language}
@@ -75,7 +111,7 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
   );
 }
 export function EntryThemeControl() {
-  const { theme, setTheme } = useContext(Context);
+  const { theme, setTheme, saving } = useContext(Context);
   const { t } = useLanguage();
   return (
     <div className="entry-appearance-controls">
@@ -92,6 +128,7 @@ export function EntryThemeControl() {
             <input
               type="radio"
               name="entry-theme"
+              disabled={saving}
               value={value}
               checked={theme === value}
               onChange={() => setTheme(value)}

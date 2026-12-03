@@ -98,8 +98,14 @@ export interface EmailVerificationFormProps {
   token: string;
   onVerified: () => void;
   email?: string;
+  autoSend?: boolean;
 }
-export function EmailVerificationForm({ token, onVerified, email }: EmailVerificationFormProps) {
+export function EmailVerificationForm({
+  token,
+  onVerified,
+  email,
+  autoSend = false,
+}: EmailVerificationFormProps) {
   const { message, t, language } = useLanguage();
   const [code, setCode] = useState('');
   const [pending, setPending] = useState(false);
@@ -150,11 +156,11 @@ export function EmailVerificationForm({ token, onVerified, email }: EmailVerific
       {email && (
         <div className="auth-target-info">
           <Mail size={16} className="auth-target-icon" aria-hidden="true" />
-          <span>{t('authCodeSent', { email: email ?? '' })}</span>
+          <span>{t(codeSent ? 'authCodeSent' : 'authConfirmEmail', { email })}</span>
         </div>
       )}
 
-      {statusMessage && (
+      {statusMessage && !errorMessage && (
         <div className="auth-alert auth-alert--info" role="status">
           <Check size={16} aria-hidden="true" />
           <span>{message(statusMessage)}</span>
@@ -188,8 +194,17 @@ export function EmailVerificationForm({ token, onVerified, email }: EmailVerific
 
       <div className="auth-actions-row">
         <ResendCodeButton
+          key={email ?? 'verification'}
           onResend={sendVerificationCode}
-          storageKey="devup_email_verify_cooldown"
+          onError={(error) =>
+            setErrorMessage(
+              language === 'en' && error instanceof Error
+                ? error.message
+                : 'authVerificationSendFailed',
+            )
+          }
+          autoSend={autoSend && !!email}
+          storageKey={'devup.email-verification.cooldown:' + encodeURIComponent(email ?? 'current')}
           disabled={pending}
           label={codeSent ? t('authResend') : t('authSendVerification')}
           resendLabel={t('authResend')}
@@ -352,6 +367,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
             <div className="auth-verify-wrap">
               <EmailVerificationForm
                 token={token}
+                autoSend
                 email={userProfile?.email}
                 onVerified={() => setComplete(true)}
               />
@@ -450,7 +466,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
             <form className="auth-form" onSubmit={handleConfirmReset} noValidate>
               <div className="auth-target-info">
                 <Mail size={16} className="auth-target-icon" aria-hidden="true" />
-                <span>{t('authCodeSent', { email: email ?? '' })}</span>
+                <span>{t('authCodeSent', { email })}</span>
                 <button
                   type="button"
                   className="auth-edit-link"
@@ -488,6 +504,13 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
               <div className="auth-actions-row">
                 <ResendCodeButton
                   onResend={handleSendResetCode}
+                  onError={(error) =>
+                    setErrorMessage(
+                      language === 'en' && error instanceof Error
+                        ? error.message
+                        : 'authResetSendFailed',
+                    )
+                  }
                   storageKey="devup_reset_password_cooldown"
                   disabled={pending}
                   resendLabel={t('authResend')}
@@ -705,6 +728,7 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
             {!profile.emailVerified && token && (
               <EmailVerificationForm
                 token={token}
+                autoSend
                 email={profile.email}
                 onVerified={() => setProfile({ ...profile, emailVerified: true })}
               />

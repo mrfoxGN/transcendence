@@ -98,3 +98,17 @@
   margin-block: 16px;
   color: var(--entry-ink);
 }
+
+.workspace-profile-dialog .wu-readonly-field > .wu-button {
+  justify-self: start;
+  margin-top: 8px;
+}
+.workspace-profile-verification {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+  min-width: 0;
+}
+.workspace-profile-verification > .wu-button {
+  justify-self: start;
+}

@@ -1,6 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useLanguage } from '../shared/i18n/LanguageProvider';
 import { Dialog } from '../shared/ui/Dialog';
+import { Button } from '../shared/ui';
+import { EmailVerificationForm } from './AccountPages';
 import { AvatarPicker, type AvatarSelection } from './AvatarPicker';
 import { workspacePickerRequest } from './workspace/workspace-picker-api';
 import { SessionExpired, signOut } from './auth/session';
@@ -29,6 +31,7 @@ export function WorkspaceProfileDialog({
 }) {
   const { ui, errorText } = useLanguage();
   const [avatarOpen, setAvatarOpen] = useState(false);
+  const [verifyOpen, setVerifyOpen] = useState(false);
   const [notice, setNotice] = useState('');
   useFeedbackToast(notice, 'success');
   const [username, setUsername] = useState(profile.username);
@@ -71,14 +74,28 @@ export function WorkspaceProfileDialog({
 
   return (
     <Dialog
-      title={ui('Edit profile')}
+      title={ui(verifyOpen ? 'Verify email' : 'Edit profile')}
       variant="modal"
       onClose={onClose}
       closeDisabled={busy}
       className="workspace-profile-dialog"
     >
       {error && <p role="alert">{errorText(error)}</p>}
-      {avatarOpen ? (
+      {verifyOpen ? (
+        <div className="workspace-profile-verification">
+          <EmailVerificationForm
+            token={token}
+            email={profile.email}
+            autoSend
+            onVerified={() => {
+              onSaved({ ...profile, emailVerified: true });
+              setVerifyOpen(false);
+              setNotice(ui('Email verified'));
+            }}
+          />
+          <Button onClick={() => setVerifyOpen(false)}>{ui('Back to profile')}</Button>
+        </div>
+      ) : avatarOpen ? (
         <AvatarPicker
           saving={busy}
           error=""
@@ -97,6 +114,10 @@ export function WorkspaceProfileDialog({
           onChangeAvatar={() => {
             setError('');
             setAvatarOpen(true);
+          }}
+          onVerifyEmail={() => {
+            setError('');
+            setVerifyOpen(true);
           }}
           onRemoveAvatar={() => {
             void save({ avatarUrl: null });

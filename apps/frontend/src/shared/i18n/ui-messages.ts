@@ -1,4 +1,6 @@
 export const uiMessages = {
+  'Updated a task': ['A modifié une tâche', 'Actualizó una tarea'],
+  'Back to profile': ['Retour au profil', 'Volver al perfil'],
   'Save comment': ['Enregistrer le commentaire', 'Guardar comentario'],
   'No comments yet.': ['Aucun commentaire pour le moment.', 'Todavía no hay comentarios.'],
   'Edit profile': ['Modifier le profil', 'Editar perfil'],
