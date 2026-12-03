@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -13,6 +14,7 @@ import {
   FriendshipStatus,
   UserStatus,
 } from '../../../database/enums/database.enums';
+import { NotificationsService } from '../../notifications/services/notifications.service';
 import { User } from '../../users/entities/user.entity';
 import { Friendship } from '../../social/entities/friendship.entity';
 import { FriendshipResponseDto } from '../dto/friendship-response.dto';
@@ -31,12 +33,15 @@ function isDuplicateError(error: unknown): boolean {
 
 @Injectable()
 export class FriendshipsService {
+  private readonly logger = new Logger(FriendshipsService.name);
+
   constructor(
     @InjectRepository(Friendship)
     private readonly friendshipsRepository: Repository<Friendship>,
 
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   async request(
@@ -101,6 +106,18 @@ export class FriendshipsService {
         throw new NotFoundException('Friend request not found');
       }
 
+      if (
+        updated.status === FriendshipStatus.PENDING &&
+        updated.requestedById === userId
+      ) {
+        await this.notifyFriendship(
+          otherUserId,
+          userId,
+          updated.id,
+          'FRIEND_REQUEST',
+        );
+      }
+
       return this.toResponse(updated, userId, otherUser);
     }
 
@@ -116,6 +133,13 @@ export class FriendshipsService {
 
     try {
       const saved = await this.friendshipsRepository.save(friendship);
+
+      await this.notifyFriendship(
+        otherUserId,
+        userId,
+        saved.id,
+        'FRIEND_REQUEST',
+      );
 
       return this.toResponse(saved, userId, otherUser);
     } catch (error: unknown) {
@@ -286,7 +310,44 @@ export class FriendshipsService {
       throw new NotFoundException('User not found');
     }
 
+    if (status === FriendshipStatus.ACCEPTED) {
+      await this.notifyFriendship(
+        otherUserId,
+        userId,
+        updated.id,
+        'FRIEND_REQUEST_ACCEPTED',
+      );
+    }
+
     return this.toResponse(updated, userId, otherUser);
+  }
+
+  private async notifyFriendship(
+    recipientId: string,
+    actorUserId: string,
+    friendshipId: string,
+    type: 'FRIEND_REQUEST' | 'FRIEND_REQUEST_ACCEPTED',
+  ): Promise<void> {
+    const message =
+      type === 'FRIEND_REQUEST'
+        ? 'You received a friend request'
+        : 'Your friend request was accepted';
+
+    try {
+      await this.notificationsService.createForUser({
+        userId: recipientId,
+        type,
+        message,
+        relatedResourceType: 'friendship',
+        relatedResourceId: friendshipId,
+        payload: { actorUserId },
+      });
+    } catch (error) {
+      this.logger.error(
+        `Could not send ${type} notification for friendship ${friendshipId}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
   }
 
   private async findForUser(
