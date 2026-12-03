@@ -383,10 +383,6 @@ export class TasksService {
       ),
     );
 
-    if (existingTask.isBlocked) {
-      throw new BadRequestException(`Task is blocked`);
-    }
-
     const settings =
       dto.toStatus === TaskStatus.IN_PROGRESS ||
       dto.toStatus === TaskStatus.REVIEW
@@ -413,6 +409,10 @@ export class TasksService {
 
       if (!task) {
         throw new NotFoundException('Task not found');
+      }
+
+      if (task.isBlocked) {
+        throw new BadRequestException(`Task is blocked`);
       }
 
       if (!this.isAllowedTransition(task.status, dto.toStatus)) {
