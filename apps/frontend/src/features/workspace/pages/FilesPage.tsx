@@ -636,7 +636,7 @@ export function FilesPage({
                   onClick={() => selectFile(item.id)}
                 >
                   <div className="wu-file-card-visual">
-                    <FileThumbnail file={item} path={path} token={token} />
+                    <FileThumbnail file={item} />
                   </div>
                   <span className="wu-file-card-name" title={item.displayName}>
                     {item.displayName}
