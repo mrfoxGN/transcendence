@@ -388,7 +388,13 @@ export function PersonalSettings({
                     <ResendCodeButton
                       cooldownSeconds={60}
                       storageKey={`devup_2fa_enable_resend_${profile.id}`}
+                      onError={(error) =>
+                        setTwoFactorError(
+                          error instanceof Error ? error.message : 'Could not send email',
+                        )
+                      }
                       onResend={async () => {
+                        setTwoFactorError('');
                         await accountRequest('2fa/request-enable', undefined, token);
                         setTwoFactorError('');
                       }}

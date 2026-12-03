@@ -1,9 +1,11 @@
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
-import { RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import './resend-code.css';
 
 export interface ResendCodeButtonProps {
   onResend: () => Promise<void>;
+  onError?: (error: unknown) => void;
   autoSend?: boolean;
   cooldownSeconds?: number;
   storageKey?: string;
@@ -14,6 +16,7 @@ export interface ResendCodeButtonProps {
 
 export function ResendCodeButton({
   onResend,
+  onError,
   autoSend = false,
   cooldownSeconds = 60,
   storageKey,
@@ -97,8 +100,9 @@ export function ResendCodeButton({
           // ignore
         }
       }
-    } catch {
-      setError('authResendFailed');
+    } catch (error) {
+      if (onError) onError(error);
+      else setError('authResendFailed');
     } finally {
       sending.current = false;
       setLoading(false);
@@ -109,7 +113,12 @@ export function ResendCodeButton({
 
   return (
     <div className="resend-container">
-      {error && <span role="alert">{message(error)}</span>}
+      {error && (
+        <div className="auth-alert auth-alert--error" role="alert">
+          <AlertCircle size={16} aria-hidden="true" />
+          <span>{message(error)}</span>
+        </div>
+      )}
       {isCountingDown ? (
         <span className="resend-countdown" role="timer" aria-live="polite">
           <RefreshCw size={14} className="resend-icon" aria-hidden="true" />

@@ -160,7 +160,7 @@ export function EmailVerificationForm({
         </div>
       )}
 
-      {statusMessage && (
+      {statusMessage && !errorMessage && (
         <div className="auth-alert auth-alert--info" role="status">
           <Check size={16} aria-hidden="true" />
           <span>{message(statusMessage)}</span>
@@ -196,6 +196,13 @@ export function EmailVerificationForm({
         <ResendCodeButton
           key={email ?? 'verification'}
           onResend={sendVerificationCode}
+          onError={(error) =>
+            setErrorMessage(
+              language === 'en' && error instanceof Error
+                ? error.message
+                : 'authVerificationSendFailed',
+            )
+          }
           autoSend={autoSend && !!email}
           storageKey={'devup.email-verification.cooldown:' + encodeURIComponent(email ?? 'current')}
           disabled={pending}
@@ -497,6 +504,13 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
               <div className="auth-actions-row">
                 <ResendCodeButton
                   onResend={handleSendResetCode}
+                  onError={(error) =>
+                    setErrorMessage(
+                      language === 'en' && error instanceof Error
+                        ? error.message
+                        : 'authResetSendFailed',
+                    )
+                  }
                   storageKey="devup_reset_password_cooldown"
                   disabled={pending}
                   resendLabel={t('authResend')}
