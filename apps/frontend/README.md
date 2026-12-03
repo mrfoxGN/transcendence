@@ -8,6 +8,7 @@ React + TypeScript + Vite. Changes in this directory implement the DevUP interfa
 - [Current API limitations](API_LIMITATIONS.md)
 - [Multilingual backend handoff](docs/BACKEND_I18N_HANDOFF.md)
 - [Persistent user preferences backend handoff](docs/BACKEND_PERSISTENT_PREFERENCES.md)
+- [Account deletion backend handoff](docs/BACKEND_ACCOUNT_DELETION_HANDOFF.md)
 
 There is no component showcase route. The reusable system is used directly by production pages.
 
