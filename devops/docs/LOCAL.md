@@ -176,9 +176,9 @@ whole stack without rebuilding. `make up` builds Backend and Nginx once, then
 starts services with `up --wait`; migrations reuse the Backend image.
 Replacing containers briefly interrupts affected connections. Check `https://localhost/health` after deployment for HTTPS liveness. The deployment uses `devops/docker/frontend.Dockerfile` and
 `devops/nginx/nginx.conf`, with one Nginx container. There are no separate Frontend-specific Nginx configurations or
-TLS entrypoint scripts. Follow
-[Release and rollback](RELEASE_AND_ROLLBACK.md) before versioned releases or
-database schema changes. `make restore BACKUP=YYYY-MM-DDTHH-MM-SSZ` restores the
+TLS entrypoint scripts. Consult
+[disaster recovery](DISASTER_RECOVERY.md) before recovery operations.
+`make restore BACKUP=YYYY-MM-DDTHH-MM-SSZ` restores the
 selected local snapshot immediately without a confirmation prompt; see the backup guide before using
 it. `make down` and `make clean` remove this Compose project's containers and
 networks while preserving volumes and images. **`make fclean` also deletes

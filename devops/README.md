@@ -16,7 +16,7 @@ devops/
     certs/                  # local, ignored
   monitoring/               # Prometheus, Grafana, Gatus
   scripts/                  # certificates and utilities
-  docs/                     # operating guides and historical reports
+  docs/                     # deployment, backup and recovery guides
 ```
 
 Outside this folder:
@@ -75,14 +75,9 @@ Compose uses application directories as build contexts. Its relative bind mounts
 resolve from `devops/`. The project is named `transcendence`, and Docker prefixes
 its named volumes with `transcendence_`.
 
-`docker-reset.sh` is a legacy **host-wide destructive** utility, not a deployment
-step. It is not called by Make or Compose. Never run it to apply this layout.
-
 See [local deployment](docs/LOCAL.md),
 [backup and restore](docs/BACKUP_AND_RESTORE.md) and
-[release/rollback](docs/RELEASE_AND_ROLLBACK.md).
-Dated progress and audit reports describe historical configurations; their old
-paths and features are not current operating instructions.
+[disaster recovery](docs/DISASTER_RECOVERY.md).
 
 ## Localhost-only deployment
 
@@ -97,5 +92,3 @@ No template generation, `envsubst`, or custom Nginx startup command is needed.
 Image defaults use `:latest`, and the final Frontend Docker stage is named `runtime`.
 `NODE_ENV=production` and `migration:run:prod` retain their application-defined meanings.
 The Compose project name and matching Grafana filters use `transcendence`.
-During the local rename, data was copied to the new volume names; the old
-`transcendence-prod_*` volumes were kept as a recovery copy and are not used by this stack.

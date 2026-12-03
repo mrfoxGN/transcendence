@@ -1,154 +1,317 @@
-*This project has been created as part of the 42 curriculum by LOGIN_1, LOGIN_2, LOGIN_3.*
+*This project has been created as part of the 42 curriculum by khhihi, anguenda, ntahadou, mbenjbar, elkharti.*
 
-# DevUP
+# DevUP — ft_transcendence
 
 ## Description
 
-DevUP is a shared workspace for software teams. Teams plan work in a backlog and Kanban board, organize tasks into projects and milestones, and track progress with activity feeds and analytics. Team chat, direct messages, files, notes, and a GitHub repository integration keep the context close to the work.
+DevUP is a collaborative workspace for software teams. It brings planning, communication, documents, and repository activity into one web application. Teams organize work through a backlog, Kanban board, projects, and milestones, then follow progress through activity feeds and analytics.
+
+The application includes account registration and email verification, email-based two-factor authentication, workspace membership and invitations, live workspace chat and direct messages, friendships, file sharing, notes, notifications, and GitHub repository integration. The interface supports English, French, and Spanish, light and dark themes, and responsive layouts.
+
+Docker Compose runs the application with HTTPS, persistent MySQL and uploaded-file storage, monitoring, a status page, and automatic backups. This repository currently targets a **localhost deployment**.
+
+## Team Information
+
+All five members contribute as developers in addition to their coordination roles.
+
+| 42 login | Assigned roles | Responsibilities |
+| --- | --- | --- |
+| `khhihi` | Product Owner; Backend Developer | Define product priorities and acceptance expectations; implement authentication, task workflows, notes, messaging, and related tests. |
+| `anguenda` | Tech Lead; Backend Developer | Coordinate architecture and technical integration; implement the API and database foundation, workspace access, files, notifications, and GitHub integration. |
+| `ntahadou` | Frontend Developer | Build the interface and shared design system; integrate API workflows, responsive layouts, themes, translations, and browser checks. |
+| `mbenjbar` | Full-stack Developer | Integrate chat and social features; improve task workflows, avatars, file filtering, account flows, and cross-layer fixes. |
+| `elkharti` | Project Manager; DevOps Developer | Coordinate progress and integration; maintain containers, deployment, HTTPS, monitoring, backups, recovery, and deployment documentation. |
+
+## Project Management
+
+Work is distributed by domain: Frontend and interface integration, Backend and data rules, shared feature fixes, and DevOps. The PO coordinates product priorities, the Tech Lead coordinates architecture, and the PM follows progress and blockers. Features are integrated through Git branches and commits into `main`.
+
+The [workspace improvement backlog](docs/development/WORKSPACE_IMPROVEMENT_BACKLOG.md) records numbered tasks, scope, acceptance checks, and implementation status. GitHub hosts the repository and change history. Swagger documents the current HTTP API. These tools support planning and integration.
+
+The team communicates through **Discord**. Meetings are held when an important discussion, coordination issue, or blocker requires the team to gather; there is no fixed meeting day or recurring schedule.
 
 ## Instructions
 
-1. Install Docker Engine, Docker Compose v2.24 or newer, and Make.
-2. From the repository root, create your private configuration if it does not exist:
+### Prerequisites
+
+- Git to clone the repository.
+- Docker Engine and Docker Compose plugin **v2.24 or newer**, with a running Docker daemon.
+- GNU Make.
+- Free local ports **80, 443, and 8443**.
+- Internet access for the first image pull/build and for external email or GitHub services.
+- A browser that can accept or trust the local self-signed HTTPS certificate.
+
+The monitoring mounts target **Linux with rootful Docker**. Rootless Docker or Docker Desktop may require different host paths; host metrics under Docker Desktop refer to its Linux VM. Local Node.js is unnecessary for the containerized launch. Optional local development checks require Node.js **22** and npm.
+
+### 1. Get the project and configure the environment
 
 ```sh
+git clone https://github.com/mrfoxGN/transcendence.git
+cd transcendence
 cp -n devops/.env.example .env
+chmod 600 .env
 ```
 
-Set the database, JWT, Grafana and email settings in `.env`. Never commit secrets.
-Deployment is restricted to localhost with fixed ports 80, 443 and 8443.
-Nginx binds only to `127.0.0.1`.
-MySQL and Backend have no published host ports.
+If the repository already exists, use its directory and preserve your existing `.env`. Edit the root `.env` before starting:
 
-3. Build and start the application:
+| Variables | Configuration |
+| --- | --- |
+| `DB_NAME`, `DB_USER` | Application database and dedicated database account. |
+| `DB_PASSWORD`, `DB_ROOT_PASSWORD` | Set different, nonempty database passwords. |
+| `JWT_SECRET` | Set a long, random signing secret. |
+| `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | Monitoring administrator account; choose a nonempty password. |
+| `GRAFANA_SECRET_KEY` | Set a separate random Grafana encryption secret. |
+| `BACKEND_IMAGE` | Backend image tag; the supplied default is suitable for a local build. |
+| `AUTH_PUBLIC_URL` | Use `https://localhost` for this deployment. |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `AUTH_EMAIL_FROM` | Configure the email provider and verified sender for verification, password reset, and email 2FA. Use the verified sender for the sender fields. |
+| `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET` | Credentials from a GitHub OAuth App, required for repository connection. |
+| `GITHUB_OAUTH_CALLBACK_URL` | Set to `https://localhost/github/callback` and register that same callback in GitHub. |
+| `GITHUB_OAUTH_FRONTEND_URL` | Set to `https://localhost`. |
+| `GITHUB_TOKEN_ENCRYPTION_KEY` | A Base64-encoded random 32-byte key for stored GitHub tokens. |
+
+For example, if OpenSSL is installed, `openssl rand -hex 32` generates a random secret and `openssl rand -base64 32` generates a suitable GitHub encryption key. Generate separate values for separate secrets. Never commit `.env`, private keys, or backups.
+
+Email delivery and GitHub authorization require valid external credentials. Leaving them blank does not provide working email or GitHub flows. The application uses local accounts for sign-in; **GitHub repository authorization is not GitHub sign-in**.
+
+Ports are fixed in the current Compose/Nginx configuration. Changing port-like variables in `.env` alone does not change these bindings. Nginx publishes only on `127.0.0.1`; Backend and MySQL have no published host ports.
+
+### 2. Build and launch
+
+Run Make commands from the repository root:
 
 ```sh
-make build
 make up
 make status
 ```
 
-Open [DevUP](https://localhost) and accept or explicitly trust the local self-signed
-certificate. Create an account and workspace to start using the application.
-Grafana is available at `/grafana/`, and the status page at `https://localhost:8443/`.
-Ports are fixed; `.env` does not override them.
+`make up` builds Backend and Nginx, including the Frontend assets, then starts the stack. MySQL must become healthy before the one-shot migration service runs. Backend starts after migrations succeed. A certificate initialization job generates the local certificate.
 
-4. Stop with `make down`. Named volumes and the root `backups/` directory are preserved.
+| URL | Purpose |
+| --- | --- |
+| [https://localhost/](https://localhost/) | Application; register an account and create a workspace. |
+| [https://localhost/health](https://localhost/health) | Backend HTTP health response. This alone does not verify database operations. |
+| [https://localhost/grafana/](https://localhost/grafana/) | Grafana; sign in with the Grafana credentials from `.env`. |
+| [https://localhost:8443/](https://localhost:8443/) | Gatus status page; `/status` redirects here. |
+| [https://localhost/api/api](https://localhost/api/api) | Swagger API reference. The doubled `api` comes from the proxy prefix and Backend documentation route. |
 
-Run Make commands from the repository root. `make restart` restarts the stack
-without rebuilding. **`make fclean` deletes project volumes and service images;
-`make re` performs this cleanup and then builds and starts again. Both erase
-database and uploaded-file data stored in volumes.** Local `.env`, certificates
-and `backups/` are preserved.
+Accept or trust the self-signed certificate for local testing. Certificate regeneration can require trusting it again. HTTP port 80 redirects to HTTPS.
 
-All deployment configuration is organized under [devops/](devops/README.md), including
-Dockerfiles, Compose, Nginx, monitoring, scripts and deployment documentation.
-The root Makefile forwards commands to `devops/Makefile`.
-`.env` and local backups stay at the repository root.
-Application build contexts retain their `.dockerignore` files under `apps/`.
+### 3. Manage the stack
 
-Nginx serves the built Frontend and proxies Backend and Socket.IO on the same HTTPS
-origin. TLS files are stored under ignored `devops/nginx/certs/`; keep the private key
-secret. Backend's runtime image is shared with the one-shot migration service.
+| Command | Behavior |
+| --- | --- |
+| `make build` | Build Backend and Nginx, including Frontend. |
+| `make restart` | Stop and start services without rebuilding application images. |
+| `make logs` | Follow Backend and Nginx logs. |
+| `make stop` | Stop containers. |
+| `make down` or `make clean` | Remove containers and networks; retain named volumes and images. |
+| `make fclean` | Delete project containers, networks, named volumes, and service images. |
+| `make re` | Run `fclean`, then rebuild and start. |
 
-Automatic backups and restores use the native `databack/mysql-backup` image
-and cover **MySQL and uploaded files** using a short file-copy hook.
-Backups run at startup and every 24 hours, with seven-day retention for new
-dated backup folders containing `mysql.tgz` and a plain `files/` copy. See the
-[backup guide](devops/docs/BACKUP_AND_RESTORE.md) and
-[local deployment guide](devops/docs/LOCAL.md).
+**`fclean` and `re` erase the database and uploaded files stored in named volumes.** The local `.env`, certificate directory, and host `backups/` directory are separate and remain on disk.
 
-## Resources
+### 4. Backup and restore
 
-- [React documentation](https://react.dev/learn) and [Vite documentation](https://vite.dev/guide/) for frontend development.
-- [NestJS documentation](https://docs.nestjs.com/), [TypeORM documentation](https://typeorm.io/), and [MySQL documentation](https://dev.mysql.com/doc/) for the API and database.
-- [Socket.IO documentation](https://socket.io/docs/v4/) for live messages and reconnection.
-- [Docker Compose documentation](https://docs.docker.com/compose/) and [Nginx HTTPS configuration](https://nginx.org/en/docs/http/configuring_https_servers.html) for local launch and TLS.
-- [Workspace improvement backlog](docs/development/WORKSPACE_IMPROVEMENT_BACKLOG.md) and [backend handoff](docs/development/WORKSPACE_BACKEND_HANDOFF.md) for project-specific decisions.
+```sh
+make backup
+make restore BACKUP=2026-11-30T12-00-00Z
+```
 
-AI assistance was used to draft the workspace backlog, develop and review frontend workflows, implement and test backend changes for notifications and chat, diagnose browser console issues, configure Compose and HTTPS, and draft documentation. Git history records the commits associated with that work.
+Replace the example timestamp with an existing folder name inside `backups/`, without the `backups/` prefix. Each completed backup contains `mysql.tgz` and a `files/` copy. Restore replaces backed-up database content and overwrites matching uploaded files; it has **no confirmation prompt**. Files absent from the backup are not deleted.
 
-## Team Information
+The Backup container runs immediately at startup and every 24 hours while Docker and the host remain running. Dated backup folders older than seven days are removed. Restarting Backup, including after restore, takes another immediate backup. No host cron configuration is required.
 
-Replace the login and role placeholders before submission. Git author names identify the contributions recorded in this repository.
+The database dump and uploaded-file copy are separate operations, not one atomic snapshot. For a coordinated manual snapshot, pause Backend and the scheduled Backup worker before `make backup`. Backups remain on the local disk; they do not protect against losing that disk. See the [backup and restore guide](devops/docs/BACKUP_AND_RESTORE.md) for recovery behavior and limitations.
 
-| 42 Intra login | Git author | Assigned role | Responsibilities |
-| --- | --- | --- | --- |
-| `LOGIN_1` | noureddine | `ROLE_1` | DevUP interface, API integration, workspace workflows, account onboarding, and release fixes |
-| `LOGIN_2` | mrfoxGN | `ROLE_2` | NestJS and MySQL foundations, workspaces, file management, activity, notifications, and GitHub integration |
-| `LOGIN_3` | KHALEDHIHI | `ROLE_3` | Task workflows, notes, direct messaging, logout, and backend test maintenance |
+### Optional development checks
 
-## Project Management
+These run from the repository root and require local Node.js 22 and npm:
 
-Work was organized by feature area and then tracked as numbered workspace improvement tickets. The [backlog](docs/development/WORKSPACE_IMPROVEMENT_BACKLOG.md) records scope, acceptance checks, and implementation status. Git branches and commits record integration and per-ticket delivery. Repository handoff documents record API behavior and outstanding work.
+```sh
+npm --prefix apps/backend ci
+npm --prefix apps/backend run build
+npm --prefix apps/backend test -- --runInBand
+npm --prefix apps/frontend ci
+npm --prefix apps/frontend run check
+npm --prefix apps/frontend run build
+```
 
-- Meeting cadence: `MEETING_CADENCE`
-- Team communication channels: `COMMUNICATION_CHANNELS`
+Builds and tests serve different purposes; a successful build does not imply that every test or module requirement passes. Check the current results before submission. For lint inspection without modifying Backend source, run ESLint without `--fix`; the package's `lint` script includes automatic fixes.
 
 ## Technical Stack
 
-| Layer | Technology and reason |
-| --- | --- |
-| Frontend | React and TypeScript for typed, reusable UI, Vite for builds, and dnd-kit for Kanban drag and drop |
-| Backend | NestJS and TypeScript for domain modules, validation, and access checks, with REST endpoints and Swagger documentation |
-| Database | MySQL 8.4 for transactions, relational constraints, and durable workspace history. TypeORM maps entities and applies migrations. |
-| Live updates | Socket.IO for team and direct chat events, reconnect handling, and unread state updates |
-| Local deployment | Docker Compose starts the stack in dependency order. Nginx terminates TLS and routes browser requests to the API. |
+| Layer | Technologies | Reason for the choice |
+| --- | --- | --- |
+| Frontend | React 19, TypeScript, Vite | Component-based interfaces, typed API integration, and a static production build. |
+| Interface | Shared design system, dnd-kit, Tiptap, Lucide icons | Reusable controls, Kanban drag and drop, rich-text editing, and consistent icons. |
+| Backend | NestJS, TypeScript, class-validator, Swagger | Domain modules, dependency injection, request validation, and generated API documentation. |
+| Database | MySQL 8.4, TypeORM, mysql2 | Relational constraints and transactions for workspace data; entities and migrations keep application and schema changes coordinated. |
+| Authentication | JWT, Argon2, email verification and email 2FA | Signed sessions, password hashing, and additional account verification. |
+| Real-time communication | Socket.IO and socket.io-client | Workspace/direct messaging, event delivery, and reconnect handling. |
+| Integrations | GitHub OAuth/API; Resend email API | Repository access and transactional verification/recovery messages. |
+| Deployment | Docker, Compose, Node.js 22 runtime, Nginx | Reproducible builds, persistent storage, HTTPS, and one browser-facing entry point. |
+| Monitoring | Prometheus, Grafana, node-exporter, cAdvisor, Gatus | Host/container metrics, dashboards, threshold alerts, and service status visibility. |
+| Recovery | Pinned databack/mysql-backup image; file-copy hook | Automatic database dumps, uploaded-file copies, retention, and manual recovery. |
+
+### Deployment structure
+
+```text
+Browser -> Nginx HTTPS
+              |-- React static assets and SPA routes
+              |-- NestJS HTTP API and Socket.IO -> MySQL
+              |-- Grafana -> Prometheus -> node-exporter / cAdvisor
+              `-- /status redirect -> Gatus on HTTPS port 8443
+
+Backup -> MySQL dump + uploaded-file copy -> local backups/
+```
+
+Backend and migrations use the same runtime image, with different commands. The Backend build compiles TypeScript, removes development dependencies, and copies runtime files into a final image running as `node`. Nginx serves the compiled Frontend directly; there is no second Frontend Nginx container.
+
+Compose separates application, internal database, and internal monitoring networks. Named volumes persist MySQL data, uploaded files, Prometheus data, and Grafana data. Backend, Nginx, and MySQL logs use bounded Docker log rotation.
+
+Prometheus collects host/container metrics and evaluates CPU, RAM, and disk-usage rules. Grafana provisions dashboards and a Prometheus data source. Gatus checks Backend, Frontend, MySQL TCP connectivity, Prometheus, Grafana, node-exporter, cAdvisor, and itself. Threshold alerts are visible in the monitoring system; external email notifications are not configured.
 
 ## Database Schema
 
-The [TypeORM migrations](apps/backend/src/database/migrations/) define the schema. Most records use UUIDs stored as `CHAR(36)`. Timestamps use `DATETIME`, task deadlines use `DATE`, and structured settings and event metadata use `JSON`.
+The [migrations](apps/backend/src/database/migrations/) define the actual schema. Most identifiers are UUIDs stored as `CHAR(36)`. Timestamp columns generally use `DATETIME(6)`; deadlines can use `DATE`; settings and event metadata can use `JSON`. Soft-deleted records use nullable deletion timestamps.
 
-| Domain | Main records and relationships |
+| Domain / main tables | Key fields and relationships |
 | --- | --- |
-| Accounts and access | Users own workspaces and join other workspaces through membership records. Invitations belong to a workspace and record their recipient and outcome. |
-| Planning | Tasks belong to workspaces. Assignments reference users, dependencies link tasks, and comments and status history reference their task. Projects group tasks and milestones. |
-| Collaboration | Workspace messages reference a workspace and sender. Direct conversations pair two users and own their messages. Messages can reference a reply source and store an attachment. |
-| Documents | Workspace files and notes belong to a workspace. Files can reference a task, and revisions belong to a note. |
-| Activity and notifications | Activity records describe workspace events. Personal notifications reference a recipient, and notification preferences and task watchers govern delivery. |
-| GitHub | Connected repositories belong to workspaces. Commit records reference their repository for workspace browsing and sync. |
+| `users` | UUID `id`; unique `username` (`VARCHAR(50)`) and `email` (`VARCHAR(320)`); `password_hash` (`VARCHAR(255)`); avatar, account status, theme, token version, and email/2FA fields. |
+| Workspaces, memberships, invitations | A workspace references its owner. Membership joins a user to a workspace, with a unique workspace/user pair. Invitations reference a workspace and recipient and track acceptance state. |
+| Tasks, assignments, dependencies | Tasks belong to a workspace. Assignments join tasks to users; dependencies join tasks to other tasks. Comments and status history reference their task. |
+| Projects, milestones, task links | Projects and milestones organize workspace planning; linking records associate tasks with projects. Workspace Kanban settings hold workflow configuration. |
+| `chat_messages` | Workspace and sender references, message content, timestamps, and optional attachment/reply information. |
+| `direct_conversations`, `direct_messages`, `friendships` | Conversations pair users and track read positions; messages reference a conversation and sender. Friendships record users and request/acceptance state. |
+| Files and `notes` | Files reference workspace, uploader, and optionally a task; metadata stores name, MIME type, byte size, and storage key. Actual bytes live in the storage volume. Notes contain workspace/creator references, `title` (`VARCHAR(200)`), `content` (`LONGTEXT`), pin state, and timestamps. |
+| Activities, notifications, preferences, watchers | Activities describe workspace events. Notifications reference recipients; preferences and task subscriptions govern supported notifications. |
+| GitHub accounts, repositories, commits, links | Accounts store connection data and encrypted access tokens. Repositories belong to workspaces; synced commits reference repositories, and links associate repositories with tasks. |
+
+For example, a user joins a workspace through membership, creates a task in that workspace, and uploads a file whose metadata references the workspace/task. Removing a container does not remove those records or bytes while the corresponding volumes remain.
 
 ## Features List
 
-| Feature | What it does | Contributors |
+This lists implemented workflows. Availability of a feature does not automatically establish completion of every related subject module; remaining module checks are listed below.
+
+| Feature | Functionality | Contributors |
 | --- | --- | --- |
-| Accounts and onboarding | Register, sign in, reset passwords, verify email, and set a profile avatar. | noureddine, KHALEDHIHI |
-| Workspace and team management | Create and update workspaces, invite and remove members, and archive or restore a workspace. | mrfoxGN, noureddine |
-| Backlog, Kanban, and projects | Create and assign tasks, track dependencies and blockers, move cards between columns, save backlog views, and group work by project and milestone. | KHALEDHIHI, mrfoxGN, noureddine |
-| Team chat and direct messages | Send live messages, recover history after reconnect, reply, mention participants, search, and share attachments. | KHALEDHIHI, mrfoxGN, noureddine |
-| Files and notes | Upload and manage workspace files, browse by search and sort, and edit notes with revision history. | mrfoxGN, KHALEDHIHI, noureddine |
-| Notifications and activity | Review personal notifications and preferences, watch tasks, browse workspace activity, and review owner audit events. | mrfoxGN, noureddine |
-| GitHub integration | Connect a public repository and review branches and synced commits. | mrfoxGN, noureddine |
-| Workspace analytics | Review current workload, completion trends, cumulative flow, and time in task stages. | noureddine |
+| Accounts and security | Registration, login/logout, profile editing, avatars, email verification, password recovery, token revocation, and email 2FA. | `khhihi`, `anguenda`, `mbenjbar`, `ntahadou` |
+| Organizations | Create/update workspaces, manage membership and invitations, archive/restore workspaces, and enforce workspace-scoped access. | `anguenda`, `ntahadou`, `mbenjbar` |
+| Task planning | Backlog, assignments, dependencies, comments, workflow transitions, Kanban, calendar, and saved views. | `khhihi`, `anguenda`, `mbenjbar`, `ntahadou` |
+| Projects and milestones | Group tasks, manage milestones, and follow progress and deadlines. | `anguenda`, `mbenjbar`, `ntahadou` |
+| Chat and social | Live workspace chat, direct conversations, message history/replies, read state, and friend requests/list management. | `khhihi`, `anguenda`, `mbenjbar`, `ntahadou` |
+| Files and notes | Upload/download/delete files, browse and filter file lists, and create/edit/pin notes. | `anguenda`, `khhihi`, `mbenjbar`, `ntahadou` |
+| Notifications and activity | Notification inbox/preferences, supported task and invitation events, task watching, and workspace activity. | `anguenda`, `ntahadou`, `khhihi` |
+| Analytics | Workspace workload, progress trends, task-stage history, and visual planning summaries. | `ntahadou`, `anguenda`, `mbenjbar` |
+| GitHub integration | Authorize a GitHub connection, connect repositories, browse branches/commits, and manually synchronize repository data. | `anguenda`, `ntahadou` |
+| Interface | Reusable components, responsive views, themes, English/French/Spanish translations, and accessibility checks. | `ntahadou`, `mbenjbar` |
+| Deployment and operations | Container builds, migrations, HTTPS proxying, persistent volumes, log rotation, monitoring, status checks, and backup/restore. | `elkharti`; integration fixes by `mbenjbar` |
 
 ## Modules
 
-The table maps the current implementation to Chapter IV. Major modules are worth 2 points and minor modules are worth 1 point. This is a proposed evaluation tally based on the repository. The team must confirm its final module selection.
+The mapping below follows the subject's module categories. **Major = 2 points; Minor = 1 point.** It describes the implemented scope, not a guaranteed evaluation result. Mandatory containerization and HTTPS are not counted as additional modules. A feature is counted only once in this table.
 
-| Chapter | Module | Type | Points | Implementation and rationale | Contributors |
-| --- | --- | --- | ---: | --- | --- |
-| IV.1 | Frontend and backend frameworks | Major | 2 | React renders the workspace UI, and NestJS serves the API. The two frameworks provide clear boundaries for frontend and backend work. | mrfoxGN, noureddine |
-| IV.1 | Real-time features | Major | 2 | Socket.IO broadcasts chat events, tracks connections, and works with cursor-based history to recover missed messages after reconnect. | mrfoxGN, KHALEDHIHI, noureddine |
-| IV.1 | ORM | Minor | 1 | TypeORM manages MySQL entities, migrations, relationships, and transactions for persistent application data. | mrfoxGN, KHALEDHIHI, noureddine |
-| IV.1 | Custom design system | Minor | 1 | Shared colors, typography, and icons support reusable controls including buttons, fields, badges, avatars, panels, drawers, dialogs, menus, tabs, and filter controls. | noureddine |
-| IV.1 | Advanced search | Minor | 1 | Backlog filters and saved views help narrow tasks. Files and Notes support server-side search, sorting, and pagination. | noureddine |
-| IV.1 | File upload and management | Minor | 1 | Workspace file and chat attachment workflows validate uploads and check access before serving stored files. | mrfoxGN, noureddine |
-| IV.3 | Organization system | Major | 2 | Workspaces support creation, updates, deletion, invitations, member removal, and task workflows scoped to membership. | mrfoxGN, noureddine |
-| | **Proposed total** | | **10** | **4 points below the 14-point minimum.** | |
+### Implemented module scope
 
-Additional features appear in the feature list. They do not add points here unless the full subject criteria are supported. For example, GitHub repository authorization is an integration and does not count as OAuth sign-in. Chat and profiles alone do not satisfy the user-interaction module's friends-system requirement.
+| Module | Type | Points | Implementation and justification | Contributors |
+| --- | --- | ---: | --- | --- |
+| Frontend and Backend frameworks | Major | 2 | React builds the interface; NestJS structures the API. Counted together rather than again as two separate minor modules. | `ntahadou`, `anguenda`, `khhihi`, `mbenjbar` |
+| Real-time features | Major | 2 | Socket.IO delivers workspace/direct messages and updates connected clients, with reconnect/history handling. | `anguenda`, `khhihi`, `mbenjbar`, `ntahadou` |
+| User interaction | Major | 2 | Chat, user profiles, and friend request/list/removal workflows support interaction between accounts. | `mbenjbar`, `khhihi`, `anguenda`, `ntahadou` |
+| ORM | Minor | 1 | TypeORM maps relational data and applies versioned MySQL migrations. | `anguenda`, `khhihi`, `mbenjbar` |
+| Custom design system | Minor | 1 | Shared colors, typography, icons, and more than ten reusable controls: buttons, inputs, badges, avatars, panels, drawers, dialogs, menus, tabs, tooltips, and filters. | `ntahadou` |
+| Multiple languages | Minor | 1 | English, French, and Spanish catalogs and a language selector provide three interface languages. | `ntahadou` |
+| Organization system | Major | 2 | Workspaces group users and scoped tasks/projects, with creation, updates, membership management, and access checks. | `anguenda`, `mbenjbar`, `ntahadou` |
+| Two-factor authentication | Minor | 1 | Email challenge after credentials, verification/expiry checks, and account enablement flow. Requires configured email delivery. | `khhihi`, `mbenjbar`, `ntahadou` |
+| User activity analytics | Minor | 1 | Workspace charts and summaries expose workload, progress, and task-stage activity. | `ntahadou`, `anguenda`, `mbenjbar` |
+| Prometheus and Grafana monitoring | Major | 2 | Exporters, metric collection, provisioned dashboards, threshold rules, and authenticated Grafana access. | `elkharti` |
+| Health checks, status, backups and disaster recovery | Minor | 1 | Compose health checks, Gatus, scheduled MySQL/file backups, retention, and a documented restore workflow. | `elkharti` |
+| **Total implemented scope** | **5 Major + 6 Minor** | **16** | **Subject minimum: 14 points. Final acceptance depends on demonstrating each full module.** | |
+
+### Custom module proposal: GitHub repository integration
+
+**Proposed Major module: 2 additional points, subject to acceptance as a custom module.** This would bring the proposed total to **18**, but is kept separate from the 16-point mapping above.
+
+The integration brings repository context into workspace planning instead of requiring users to switch applications. It includes OAuth authorization for repository access, encrypted token storage, workspace permissions, repository/task associations, branch and commit browsing, and manual synchronization. Its complexity crosses external authentication, persistent data, access control, API pagination, and Frontend integration. Contributors: `anguenda` and `ntahadou`.
+
+This is a custom integration proposal, **not** the remote OAuth sign-in module: users do not sign in to DevUP with GitHub.
+
+### Related features not included in that total
+
+| Candidate module | Remaining evidence or work before claiming its full points |
+| --- | --- |
+| File upload and management | Confirm actual server-side content/type validation for supported images and documents, consistent client checks, and complete file-management behavior. Previous tests found a disguised-image acceptance issue and a missing rename route. Retest after fixes. |
+| Advanced search | Demonstrate filtering, sorting, and pagination over the complete collection. Filtering only the currently loaded page does not establish this requirement. |
+| Complete notifications | Verify coverage of all creation, update, and deletion actions required by the module, rather than only selected events. |
+| Standard user management | Account/profile features exist; verify every criterion, including friends' online status, before adding this separate module. |
+| Accessibility compliance | Automated checks exist; full WCAG 2.1 AA and screen-reader/manual navigation verification require additional evidence. |
+| Additional browsers | Previous checks covered Chromium and Firefox. The subject asks for at least two additional browsers; complete and document that scope before counting it. |
+| Public API | Swagger documentation and internal API routes alone do not satisfy a public API with API-key security, rate limiting, and the required endpoint coverage. |
+
+No points are claimed here for SEO/SSR, a game, microservices, ELK, or OAuth sign-in.
 
 ## Individual Contributions
 
-- **noureddine** built and integrated the workspace UI, implemented board placement and task editing, improved onboarding and project views, and added analytics, notification preferences, and chat collaboration. Preserving exact task placement and reconnecting without duplicate chat messages required changes across the API and frontend.
-- **mrfoxGN** established the NestJS and MySQL foundation and implemented workspace ownership and membership, file management, notifications, activity history, team chat, and GitHub integration. GitHub sync moved to a manual flow, and file deletion gained retry logging for storage failures.
-- **KHALEDHIHI** implemented direct conversations and real-time messaging, core task workflows and dependency rules, and workspace notes. Logout revokes tokens and disconnects chat sessions. Backend test and lint fixes support those changes.
+### khhihi — Product Owner / Backend
 
+Contributed task rules and dependencies, notes, direct messaging, and authentication workflows, including verification, password recovery, 2FA, and logout/token revocation. Related tests cover accepted and rejected authentication/task flows. A recurring challenge was making session invalidation apply to both HTTP and existing chat connections; the implementation combines token-version checks with session disconnection.
 
-## Current backend and frontend integration audit
+### anguenda — Tech Lead / Backend
 
-See [Backend audit and API inventory](docs/backend-audit/README.md) for the
-2026-11-23 `main` snapshot: current features, 112 controller operations, DTOs,
-Socket.IO events, permissions and frontend migration notes. This supersedes the
-older handoff's feature-absence claims; it is a static source audit, not a new
-runtime test result.
+Established the NestJS/MySQL foundation, entities and migrations, workspace ownership/membership and invitations, file management, notifications, activity, and GitHub repository integration. Shared API contracts and integration work connect these domains to the interface. GitHub credentials required protected storage and controlled synchronization; encrypted tokens and an explicit manual sync flow address those concerns.
+
+### ntahadou — Frontend
+
+Built the application interface and shared design system, onboarding, workspace navigation, board/task editing, projects, analytics, files/notes views, notifications, chat, and GitHub views. Added responsive behavior, themes, translations, and browser/accessibility checks. API integration and real-time updates required preserving task placement and avoiding duplicate messages while history and live events are reconciled.
+
+### mbenjbar — Full-stack
+
+Contributed chat and social integration, Kanban/task/calendar fixes, workspace context in chat, avatar upload fixes, 2FA integration fixes, file filtering, and task/project deletion fixes. Also contributed deployment integration adjustments, including MySQL startup timing. These changes address practical mismatches between UI expectations, Backend responses, and service startup behavior.
+
+### elkharti — Project Manager / DevOps
+
+Organized deployment under `devops/`; maintained Docker builds, Compose dependencies, the shared Backend/migration image, networks, volumes, and the Make interface. Configured Nginx SPA/API/Socket.IO routing, HTTPS certificates, log rotation, monitoring dashboards/rules, Gatus checks, and backup/restore documentation and tests.
+
+Deployment challenges included running migrations after compilation, keeping uploads after container recreation, and routing static pages and API requests through one Nginx. Compiled migration paths, a persistent storage volume, and explicit proxy/SPA locations address these issues. Recovery testing checks database content and uploaded files instead of relying solely on `/health`.
+
+## Current Limitations and Verification
+
+This README is documentation, not a fresh full-system test report. Builds, unit tests, browser tests, recovery checks, and external integrations should be rerun on the submitted revision.
+
+Known review areas include Backend graceful shutdown, remaining Backend test/lint failures and dependency advisories, the upload issues listed above, complete API-error/restart monitoring, and the manual checks needed for unclaimed modules. Do not interpret the presence of monitoring or `/health` as proof that all application workflows pass.
+
+Backups are local, and database/file snapshots and restores are not atomic. Restore is an in-place recovery operation, not an exact removal of all data absent from a snapshot. See the recovery guide before using it on important data.
+
+## Repository Layout
+
+```text
+apps/backend/              NestJS source, migrations, and tests
+apps/frontend/             React source, assets, and browser checks
+devops/docker/             Application Dockerfiles
+devops/docker-compose.yml  Services, networking, storage, and dependencies
+devops/nginx/              Proxy configuration and local certificates
+devops/monitoring/         Prometheus, Grafana, Gatus, dashboards, and rules
+devops/scripts/            Deployment and backup helpers
+devops/docs/               Deployment and recovery guides
+docs/                      Team feature backlog
+backups/                   Local ignored backup folders
+Makefile                   Root entry point for DevOps commands
+.env                       Local ignored configuration and secrets
+```
+
+## Resources
+
+- [React](https://react.dev/learn), [TypeScript](https://www.typescriptlang.org/docs/), and [Vite](https://vite.dev/guide/): components, types, and Frontend builds.
+- [NestJS](https://docs.nestjs.com/), [TypeORM](https://typeorm.io/), and [MySQL](https://dev.mysql.com/doc/): API structure, persistence, and database behavior.
+- [Socket.IO](https://socket.io/docs/v4/): events, connections, and reconnect behavior.
+- [Docker Compose](https://docs.docker.com/compose/) and [Nginx HTTPS configuration](https://nginx.org/en/docs/http/configuring_https_servers.html): service orchestration, proxying, and TLS.
+- [Prometheus](https://prometheus.io/docs/introduction/overview/), [Grafana](https://grafana.com/docs/grafana/latest/), and [Gatus](https://github.com/TwiN/gatus): metrics, visualization, and service checks.
+- [GitHub OAuth Apps](https://docs.github.com/en/apps/oauth-apps) and [Resend](https://resend.com/docs): repository authorization and email delivery.
+- [DevOps overview](devops/README.md), [local deployment](devops/docs/LOCAL.md), [backup/restore](devops/docs/BACKUP_AND_RESTORE.md), and [disaster recovery](devops/docs/DISASTER_RECOVERY.md).
+- [Workspace backlog](docs/development/WORKSPACE_IMPROVEMENT_BACKLOG.md): task scope and acceptance checks. Current source and migrations determine current behavior.
+
+### AI use
+
+AI was used to explain technical concepts, find relevant documentation and sources, suggest test cases, and help run and interpret checks. This support covered application/API behavior, Docker, Nginx, TLS, monitoring, and backup/restore. AI also assisted with some code, scripts, configuration changes, and documentation.
+
+The team remains responsible for understanding, reviewing, testing, and explaining the submitted implementation. AI suggestions and test results must be checked against the actual application and the subject's requirements.

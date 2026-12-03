@@ -64,3 +64,8 @@ Thumbs.db
 .cache/
 .eslintcache
 *.tsbuildinfo
+
+# Local learning material and historical audit (not part of submission)
+/pdfs/
+/explanation/
+/devops/docs/AUDIT_2026-11-08.md
