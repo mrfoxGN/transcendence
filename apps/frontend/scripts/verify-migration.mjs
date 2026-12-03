@@ -327,12 +327,18 @@ const apiFixture = async (route) => {
   if (method !== 'GET') writes.push({ path, method, body });
   if (
     !process.env.FRIENDSHIPS_ONLY &&
+    !process.env.UNIFIED_NOTIFICATIONS_ONLY &&
     !process.env.A11Y_ONLY &&
     path === 'friendships/requests' &&
     method === 'GET'
   )
     return json([]);
-  if ((process.env.FRIENDSHIPS_ONLY || process.env.A11Y_ONLY) && path.startsWith('friendships')) {
+  if (
+    (process.env.FRIENDSHIPS_ONLY ||
+      process.env.UNIFIED_NOTIFICATIONS_ONLY ||
+      process.env.A11Y_ONLY) &&
+    path.startsWith('friendships')
+  ) {
     assert.equal(request.headers().authorization, 'Bearer test-contract-token');
     const fail = (status) =>
       route.fulfill({
@@ -2570,6 +2576,30 @@ try {
     emit('self', 'team', uid);
     await page.waitForTimeout(350);
     assert.equal(await toast.count(), 0, 'Own messages stay quiet');
+    emit('superseded-team');
+    await toast.waitFor();
+    emit('latest-direct', 'dm1');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.wu-notification-toast')?.getAttribute('data-notice-id') ===
+        'message-dm1',
+    );
+    assert.equal(await page.locator('.wu-notification-toast').count(), 1);
+    const topBounds = await toast.boundingBox();
+    assert.ok(topBounds.y >= 0 && topBounds.y <= 20, 'Popup sits at viewport top');
+    assert.ok(
+      Math.abs(topBounds.x + topBounds.width / 2 - page.viewportSize().width / 2) < 2,
+      'Popup is centered',
+    );
+    assert.equal(
+      await toast
+        .locator('.wu-message-toast-progress')
+        .evaluate((node) => getComputedStyle(node).animationDuration),
+      '3s',
+    );
+    await toast.getByRole('button', { name: 'Dismiss notification', exact: true }).click();
+    await page.waitForTimeout(150);
+    assert.equal(await toast.count(), 0, 'Superseded popup does not reappear');
     emit('notice-1');
     await toast.waitFor();
     emit('notice-1');
@@ -2642,7 +2672,7 @@ try {
       await toast.hover();
       const box = await toast.boundingBox();
       assert.ok(box.x >= 0 && box.x + box.width <= width, 'Toast fits viewport');
-      assert.ok(box.y >= 50, 'Toast is below app header');
+      assert.ok(box.y >= 0 && box.y <= 20, 'Toast sits at the top of the viewport');
       await page.screenshot({
         path: `/tmp/devup-migration-artifacts/message-toast-dark-${width}.png`,
       });

@@ -19,6 +19,7 @@ export async function verifyNotifications(
     await card(kind).getByRole('button', { name: 'Dismiss notification', exact: true }).click();
   }
   async function snapshot(name) {
+    await any.hover();
     await page.screenshot({ path: folder + '/' + name + '.png' });
     await scanAccessibility(page, 'toast-' + name);
   }
@@ -84,16 +85,20 @@ export async function verifyNotifications(
   setFailure('server');
   await card('friend-request').getByRole('button', { name: 'Decline', exact: true }).click();
   await card('error').waitFor();
-  assert.equal(await any.count(), 1, 'Only one queued card is displayed');
+  assert.equal(await any.count(), 1, 'Only the latest popup is displayed');
   assert.equal(
     await card('error').locator('.wu-message-toast-track').count(),
-    0,
-    'Essential errors have no expiry',
+    1,
+    'Errors use a short, pausable display timer',
   );
-  await page.waitForTimeout(6200);
-  assert.ok(await card('error').isVisible(), 'Error remains until dismissed');
+  await card('error').hover();
+  await page.waitForTimeout(4700);
+  assert.ok(await card('error').isVisible(), 'Hover pauses the error timer');
   await snapshot('error-light');
   await dismiss('error');
+  assert.equal(await any.count(), 0, 'An older request never replays');
+  renew('decline');
+  await poll();
   await card('friend-request').waitFor();
   await card('friend-request').getByRole('button', { name: 'Decline', exact: true }).click();
   await card('success').waitFor();
@@ -108,8 +113,8 @@ export async function verifyNotifications(
   await card('warning').waitFor();
   assert.equal(
     await card('warning').locator('.wu-message-toast-track').count(),
-    0,
-    'Actionable warning remains available',
+    1,
+    'Warnings use the shared short display timer',
   );
   await snapshot('warning-light');
   await dismiss('warning');
@@ -126,7 +131,6 @@ export async function verifyNotifications(
     const request = route.request();
     if (request.method() === 'PATCH' && request.postDataJSON()?.theme && failTheme) {
       failTheme = false;
-      emit('queued-at-failure');
       return route.fulfill({
         status: 500,
         contentType: 'application/json',
@@ -140,13 +144,16 @@ export async function verifyNotifications(
   await page.getByRole('radio', { name: 'Dark', exact: true }).click();
   await card('error').waitFor();
   assert.equal(await any.count(), 1);
-  await card('error')
-    .getByText(/more notifications/)
-    .waitFor();
+  assert.equal(
+    await page.locator('.wu-notification-queued').count(),
+    0,
+    'There is no popup backlog',
+  );
   await card('error').getByRole('button', { name: 'Try again', exact: true }).click();
   await page.waitForFunction(
     () => document.querySelector('.workspace-app')?.getAttribute('data-theme') === 'dark',
   );
+  emit('fresh-after-retry');
   await card('message').waitFor();
   await page.keyboard.press('Escape');
   await card('message').hover();
@@ -162,7 +169,7 @@ export async function verifyNotifications(
   });
   await card('warning').waitFor();
   let box = await card('warning').boundingBox();
-  assert.ok(box.x >= 0 && box.x + box.width <= 390 && box.y >= 50);
+  assert.ok(box.x >= 0 && box.x + box.width <= 390 && box.y >= 0 && box.y <= 20);
   await snapshot('warning-dark-mobile');
   await dismiss('warning');
   await page.goto(root + 'projects');
@@ -192,7 +199,7 @@ export async function verifyNotifications(
     'Error is in the active modal top layer',
   );
   box = await card('error').boundingBox();
-  assert.ok(box.x >= 0 && box.x + box.width <= 390 && box.y >= 50);
+  assert.ok(box.x >= 0 && box.x + box.width <= 390 && box.y >= 0 && box.y <= 20);
   await snapshot('error-dark-mobile-dialog');
   await dismiss('error');
   await page.keyboard.press('Escape');
@@ -252,7 +259,7 @@ export async function verifyNotifications(
       {
         result: 'passed',
         checks:
-          'baseline/session dedupe, renewed requests, Received navigation, accept/decline, pending guard, failures/conflicts, shared queue, theme retry, modal/mobile, Retry-After and hidden/offline guards',
+          'baseline/session dedupe, renewed requests, Received navigation, accept/decline, pending guard, failures/conflicts, latest-only popups, theme retry, modal/mobile, Retry-After and hidden/offline guards',
       },
       null,
       2,
