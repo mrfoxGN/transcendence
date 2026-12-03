@@ -3343,6 +3343,62 @@ try {
     );
     process.exit(0);
   }
+  if (process.env.UPLOAD_FEEDBACK_ONLY === '1') {
+    files.push({
+      id: 'broken-image',
+      displayName: 'Broken.png',
+      mimeType: 'image/png',
+      sizeBytes: '12',
+      uploaderId: uid,
+      createdAt: stamp,
+    });
+    await page.goto(root + 'files');
+    await page.locator('.wu-files-table tbody tr').first().waitFor();
+    const before = writes.filter((w) => w.path.endsWith('/files') && w.method === 'POST').length;
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'fake.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('Plain text'),
+    });
+    await page
+      .getByText('The file contents do not match its type. Choose the original file.', {
+        exact: true,
+      })
+      .first()
+      .waitFor();
+    assert.equal(
+      writes.filter((w) => w.path.endsWith('/files') && w.method === 'POST').length,
+      before,
+    );
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'Upload check.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Notes'),
+    });
+    await page.getByRole('button', { name: 'Actions for Upload check.txt', exact: true }).waitFor();
+    assert.equal(
+      writes.filter((w) => w.path.endsWith('/files') && w.method === 'POST').length,
+      before + 1,
+    );
+    await page.locator('.wu-list-item-name').filter({ hasText: 'Broken.png' }).click();
+    await page
+      .getByText('Image preview unavailable. Download the file to view it.', { exact: true })
+      .waitFor();
+    assert.equal(await page.locator('.wu-file-preview--fallback [data-kind=image]').count(), 1);
+    assert.equal(
+      await page.getByRole('dialog').getByRole('button', { name: 'Download', exact: true }).count(),
+      1,
+    );
+    await page.keyboard.press('Escape');
+    await page.locator('.wu-list-item-name').filter({ hasText: 'Upload check.txt' }).click();
+    await page.locator('.wu-file-preview pre').waitFor();
+    assert.equal(await page.locator('.wu-file-preview--fallback').count(), 0);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Upload feedback passed: invalid image blocked before network, valid text uploads, broken image fallback with icon/download, and switching to a valid preview.',
+    );
+    process.exit(0);
+  }
   if (process.env.FILE_ACTIONS_ONLY === '1') {
     const originalFiles = files.map((file) => ({ ...file }));
     const copy = {
@@ -3402,6 +3458,7 @@ try {
           await action.focus();
           await action.press('ArrowDown');
           const menu = page.locator('.wu-action-menu:popover-open');
+          await menu.waitFor({ state: 'visible' });
           assert.equal(await menu.getByRole('button').count(), 1);
           await menu
             .getByRole('button', { name: copy[language].remove, exact: true })

@@ -188,6 +188,8 @@ export function FilePreview({
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    setPreview(undefined);
+    setFailed(false);
     if (!supported || !token) return;
     const controller = new AbortController();
     let objectUrl: string | undefined;
@@ -214,11 +216,13 @@ export function FilePreview({
 
   if (!supported || failed)
     return (
-      <div className="wu-file-preview wu-file-preview--fallback">
+      <div className="wu-file-preview wu-file-preview--fallback" role="status">
         <FileTypeIcon file={file} />
         <span>
           {failed
-            ? i18nText('Preview could not be loaded.')
+            ? raster
+              ? i18nText('Image preview unavailable. Download the file to view it.')
+              : i18nText('Preview could not be loaded.')
             : i18nText('Download this file to view it.')}
         </span>
       </div>
