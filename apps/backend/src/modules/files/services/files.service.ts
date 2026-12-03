@@ -210,8 +210,32 @@ export class FilesService {
       );
     }
 
-    file.displayName = displayName;
-    const savedFile = await this.workspaceFilesRepository.save(file);
+    const result = await this.workspaceFilesRepository.update(
+      {
+        id: fileId,
+        workspaceId,
+        deletedAt: IsNull(),
+      },
+      {
+        displayName,
+      },
+    );
+
+    if (!result.affected) {
+      throw new NotFoundException('File not found');
+    }
+
+    const savedFile = await this.workspaceFilesRepository.findOne({
+      where: {
+        id: fileId,
+        workspaceId,
+        deletedAt: IsNull(),
+      },
+    });
+
+    if (!savedFile) {
+      throw new NotFoundException('File not found');
+    }
 
     try {
       await this.activitiesService.create({
