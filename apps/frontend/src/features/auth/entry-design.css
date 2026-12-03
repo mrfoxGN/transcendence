@@ -198,3 +198,23 @@
 .entry-experience .avatar-upload-dialog .avatar-custom-options { background:transparent;padding:0;gap:16px; }
 .entry-experience .avatar-upload-dialog .avatar-custom-options .avatar-upload { display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px; }
 .entry-experience .avatar-upload-dialog .avatar-custom-options .avatar-upload input { padding:0; }
+
+/* Verification stays compact; short screens retain wheel, touch and keyboard scrolling. */
+.entry-experience .account-verification .auth-shell{width:min(100%,440px);scrollbar-width:none;-ms-overflow-style:none;flex-shrink:1;}
+.entry-experience .account-verification .auth-shell::-webkit-scrollbar{display:none;width:0;height:0}
+.entry-experience .account-verification .auth-panel{padding:24px;}
+.entry-experience .account-verification .auth-header-copy{text-align:center;margin:0 0 20px;}
+.entry-experience .account-verification .account-email-artwork{width:52px;height:36px;margin:4px auto 16px;filter:drop-shadow(0 4px 14px #8064db35);}
+.entry-experience .account-verification .auth-target-info{border:0;background:transparent;padding:0;justify-content:center;font-size:13px;line-height:1.5;overflow-wrap:anywhere;}
+.entry-experience .account-verification .auth-target-icon{display:none}
+.entry-experience .account-verification .auth-alert--info{border:0;background:transparent;padding:0;font-size:12px;line-height:1.5;text-align:center;justify-content:center;}
+.entry-experience .account-verification .auth-alert--info svg{display:none}
+.entry-experience .account-verification .auth-actions-row{display:flex;justify-content:center;margin:0;}
+.entry-experience .account-verification .auth-field{text-align:center;}
+.entry-experience .account-verification .otp-container{justify-content:center;margin:8px 0 0;}
+.entry-experience .account-verification .otp-box{width:clamp(28px,8vw,42px);height:46px;}
+.entry-experience .account-verification .auth-skip-row{margin-top:14px;text-align:center;}
+.entry-experience .account-verification .account-email-step>.auth-text-link{align-self:center;min-height:40px;display:inline-flex;align-items:center;justify-content:center;}
+@media(max-width:420px){.entry-experience .account-verification .auth-panel{padding:20px 16px}}
+
+.entry-experience .account-verification .resend-container{justify-content:center;}

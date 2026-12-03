@@ -28,6 +28,7 @@ export interface AccountShellProps {
   children: ReactNode;
   onboarding?: boolean;
   backHref?: string;
+  verification?: boolean;
 }
 export function AccountShell({
   title,
@@ -35,6 +36,7 @@ export function AccountShell({
   children,
   onboarding = false,
   backHref,
+  verification = false,
 }: AccountShellProps) {
   const { t, language } = useLanguage();
   const validation = useLocalizedValidation();
@@ -44,7 +46,10 @@ export function AccountShell({
       tabIndex={-1}
       {...validation}
       lang={language}
-      className={onboarding ? 'auth-page account-onboarding' : 'auth-page'}
+      className={
+        (onboarding ? 'auth-page account-onboarding' : 'auth-page') +
+        (verification ? ' account-verification' : '')
+      }
     >
       <header className="auth-header">
         <a href="/" className="brand" aria-label={t('brandHome')}>
@@ -77,11 +82,23 @@ export function AccountShell({
       </header>
 
       <section className="auth-shell" aria-labelledby="account-title">
-        <div className="auth-header-copy">
-          <h1 id="account-title">{title}</h1>
-          {subtitle && <p className="auth-description">{subtitle}</p>}
+        {!verification && (
+          <div className="auth-header-copy">
+            <h1 id="account-title">{title}</h1>
+            {subtitle && <p className="auth-description">{subtitle}</p>}
+          </div>
+        )}
+        <div className="auth-panel">
+          {verification && (
+            <>
+              <EmailArtwork />
+              <div className="auth-header-copy">
+                <h1 id="account-title">{title}</h1>
+              </div>
+            </>
+          )}
+          {children}
         </div>
-        <div className="auth-panel">{children}</div>
       </section>
     </main>
   );
@@ -350,10 +367,9 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
       title={title}
       subtitle={subtitle}
       onboarding={mode === 'verify'}
+      verification={mode === 'verify'}
       backHref={authRoute('/login', destination)}
     >
-      {mode === 'verify' && <EmailArtwork />}
-
       {/* Mode: Verify Email */}
       {mode === 'verify' && (
         <>
@@ -707,7 +723,7 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
       : t('authVerifyUpdates')
     : t('authAvatarDescription');
   return (
-    <AccountShell title={title} subtitle={subtitle} onboarding>
+    <AccountShell title={title} subtitle={subtitle} onboarding verification={emailStep}>
       {loadError && (
         <div className="auth-alert auth-alert--error" role="alert">
           <AlertCircle size={16} aria-hidden="true" />
@@ -725,17 +741,18 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
       {profile &&
         (emailStep ? (
           <div className="account-email-step">
-            <EmailArtwork />
-            <div className="account-user-verified-header">
-              <VerifiedUserBadge isVerified={Boolean(profile.emailVerified)} size="medium" />
-              <p>
-                {profile.emailVerified ? (
-                  t('authEmailConfirmed')
-                ) : (
-                  <>{t('authConfirmEmail', { email: profile.email })}</>
-                )}
-              </p>
-            </div>
+            {profile.emailVerified && (
+              <div className="account-user-verified-header">
+                <VerifiedUserBadge isVerified={Boolean(profile.emailVerified)} size="medium" />
+                <p>
+                  {profile.emailVerified ? (
+                    t('authEmailConfirmed')
+                  ) : (
+                    <>{t('authConfirmEmail', { email: profile.email })}</>
+                  )}
+                </p>
+              </div>
+            )}
 
             {!profile.emailVerified && token && (
               <EmailVerificationForm
@@ -747,9 +764,7 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
             )}
 
             <a
-              className={
-                profile.emailVerified ? 'button button--primary' : 'button button--secondary'
-              }
+              className={profile.emailVerified ? 'button button--primary' : 'auth-text-link'}
               href={destination}
             >
               {profile.emailVerified ? t('authContinueDevup') : t('authVerifyLater')}
