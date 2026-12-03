@@ -1,4 +1,3 @@
-import { useDeviceTheme } from '../auth/theme-cache';
 import HeroFlow from './HeroFlow';
 import { MotionPreference } from './motion-preference';
 import { i18nText } from '../../shared/i18n/ui';
@@ -46,7 +45,10 @@ function moveHeroGlow(event: PointerEvent<HTMLElement>) {
 }
 
 export function LandingPage() {
-  const { resolvedTheme } = useDeviceTheme();
+  useEffect(() => {
+    document.documentElement.dataset.theme = 'light';
+    document.documentElement.style.colorScheme = 'light';
+  }, []);
   useLanguage();
   const [systemReduced, setSystemReduced] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -106,7 +108,7 @@ export function LandingPage() {
     <MotionPreference.Provider value={paused}>
       <div
         className="landing"
-        data-theme={resolvedTheme}
+        data-theme="light"
         id="top"
         data-motion={paused ? 'paused' : 'playing'}
       >

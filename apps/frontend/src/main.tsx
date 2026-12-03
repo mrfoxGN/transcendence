@@ -15,7 +15,8 @@ import { WorkspacePicker } from './features/WorkspacePicker';
 // Keep the global cascade after feature styles; its order is owned by app.css.
 import './app.css';
 
-const preference = readDeviceTheme();
+// The public landing page always uses light appearance; keep the app preference intact.
+const preference = window.location.pathname === '/' ? 'light' : readDeviceTheme();
 const initialTheme =
   preference === 'system'
     ? matchMedia('(prefers-color-scheme: dark)').matches

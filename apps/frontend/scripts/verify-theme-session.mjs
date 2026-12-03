@@ -107,7 +107,9 @@ try {
   );
   assert.equal(await page.evaluate(() => localStorage.getItem('devup.device-theme')), 'system');
   await page.goto(base + '/');
-  assert.equal(await page.locator('.landing').getAttribute('data-theme'), 'dark');
+  assert.equal(await page.locator('.landing').getAttribute('data-theme'), 'light');
+  assert.equal(await page.evaluate(() => document.documentElement.style.colorScheme), 'light');
+  assert.equal(await page.evaluate(() => localStorage.getItem('devup.device-theme')), 'system');
   await page.emulateMedia({ colorScheme: 'light' });
   await page.waitForFunction(() => document.querySelector('.landing')?.dataset.theme === 'light');
   await page.evaluate((token) => sessionStorage.setItem('devup.access-token', token), token);
