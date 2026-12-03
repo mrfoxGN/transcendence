@@ -572,6 +572,19 @@ describe('TasksService', () => {
   });
 
   describe('status transitions', () => {
+    it('rejects a task blocked after the initial read and before the write lock', async () => {
+      task.status = TaskStatus.TODO;
+      query.getMany.mockResolvedValue([{ ...task, isBlocked: true }]);
+
+      await expect(
+        service.transition(taskId, userId, { toStatus: TaskStatus.READY }),
+      ).rejects.toThrow('Task is blocked');
+
+      expect(query.setLock).toHaveBeenCalledWith('pessimistic_write');
+      expect(transactionTasks.save).not.toHaveBeenCalled();
+      expect(history.save).not.toHaveBeenCalled();
+    });
+
     it('moves a completed card back to review and clears completedAt', async () => {
       task.status = TaskStatus.DONE;
       task.completedAt = new Date();

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -69,6 +70,34 @@ describe('NotesService', () => {
       { create: createActivity } as never,
     );
   });
+
+  it.each([
+    [
+      'create',
+      (notes: NotesService) =>
+        notes.create(workspaceId, creatorId, { title: 'New note' }),
+    ],
+    [
+      'update',
+      (notes: NotesService) =>
+        notes.update(workspaceId, noteId, creatorId, { pinned: true }),
+    ],
+    [
+      'delete',
+      (notes: NotesService) => notes.remove(workspaceId, noteId, creatorId),
+    ],
+  ] as const)(
+    'rejects %s in an archived workspace before writing',
+    async (_, write) => {
+      findOneForUser.mockResolvedValue({ ownerId, archivedAt: date });
+      repository.findOne.mockResolvedValue(makeNote());
+
+      await expect(write(service)).rejects.toBeInstanceOf(ConflictException);
+      expect(repository.save).not.toHaveBeenCalled();
+      expect(repository.update).not.toHaveBeenCalled();
+      expect(createActivity).not.toHaveBeenCalled();
+    },
+  );
 
   it('creates a note with a trimmed title and safe response', async () => {
     const result = await service.create(workspaceId, creatorId, {
