@@ -16,7 +16,9 @@ import { WorkspacesService } from '../../workspaces/services/workspaces.service'
 import { ChatMessageResponseDto } from '../dto/chat-message-response.dto';
 
 @WebSocketGateway()
-export class WorkspaceChatGateway implements OnGatewayConnection, OnModuleInit, OnModuleDestroy {
+export class WorkspaceChatGateway
+  implements OnGatewayConnection, OnModuleInit, OnModuleDestroy
+{
   @WebSocketServer()
   private server!: Server;
   private unsubscribeMembership?: () => boolean;
@@ -29,10 +31,17 @@ export class WorkspaceChatGateway implements OnGatewayConnection, OnModuleInit, 
   ) {}
 
   onModuleInit() {
-    this.unsubscribeMembership = this.workspacesService.onMembershipRemoved((workspaceId, userId) => {
-      this.membershipVersion += 1;
-      this.server?.in(`user:${userId}`).socketsLeave([`workspace:${workspaceId}`, `workspace-unread:${workspaceId}`]);
-    });
+    this.unsubscribeMembership = this.workspacesService.onMembershipRemoved(
+      (workspaceId, userId) => {
+        this.membershipVersion += 1;
+        this.server
+          ?.in(`user:${userId}`)
+          .socketsLeave([
+            `workspace:${workspaceId}`,
+            `workspace-unread:${workspaceId}`,
+          ]);
+      },
+    );
   }
 
   onModuleDestroy() {
@@ -104,7 +113,10 @@ export class WorkspaceChatGateway implements OnGatewayConnection, OnModuleInit, 
     @ConnectedSocket() client: Socket,
     @MessageBody() workspaceId: string,
   ): Promise<boolean> {
-    const socketData = client.data as { userId?: unknown; activeWorkspace?: string };
+    const socketData = client.data as {
+      userId?: unknown;
+      activeWorkspace?: string;
+    };
     const userId = socketData.userId;
 
     if (typeof userId !== 'string') {
@@ -114,7 +126,8 @@ export class WorkspaceChatGateway implements OnGatewayConnection, OnModuleInit, 
 
     socketData.activeWorkspace = workspaceId;
     await this.withSubscriptionAccess(workspaceId, userId, () => {
-      if (socketData.activeWorkspace === workspaceId) return client.join(`workspace:${workspaceId}`);
+      if (socketData.activeWorkspace === workspaceId)
+        return client.join(`workspace:${workspaceId}`);
     });
     return socketData.activeWorkspace === workspaceId;
   }
@@ -132,7 +145,11 @@ export class WorkspaceChatGateway implements OnGatewayConnection, OnModuleInit, 
     });
   }
 
-  private async withSubscriptionAccess(workspaceId: string, userId: string, subscribe: () => void | Promise<void>) {
+  private async withSubscriptionAccess(
+    workspaceId: string,
+    userId: string,
+    subscribe: () => void | Promise<void>,
+  ) {
     let version: number;
     do {
       version = this.membershipVersion;
@@ -146,7 +163,8 @@ export class WorkspaceChatGateway implements OnGatewayConnection, OnModuleInit, 
     @ConnectedSocket() client: Socket,
     @MessageBody() workspaceId: string,
   ): Promise<void> {
-    if (client.data.activeWorkspace === workspaceId) delete client.data.activeWorkspace;
+    if (client.data.activeWorkspace === workspaceId)
+      delete client.data.activeWorkspace;
     await client.leave(`workspace:${workspaceId}`);
   }
 

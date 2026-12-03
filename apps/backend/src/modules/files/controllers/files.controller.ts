@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   Req,
@@ -16,12 +17,12 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import { createReadStream } from 'fs';
 import type { Request, Response } from 'express';
 
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { ListWorkspaceFilesDto } from '../dto/list-workspace-files.dto';
+import { RenameWorkspaceFileDto } from '../dto/rename-workspace-file.dto';
 import { UploadWorkspaceFileDto } from '../dto/upload-workspace-file.dto';
 import { WorkspaceFileResponseDto } from '../dto/workspace-file-response.dto';
 import { FilesService } from '../services/files.service';
@@ -34,12 +35,10 @@ interface AuthenticatedRequest extends Request {
 
 @Controller('workspaces/:workspaceId/files')
 @UseGuards(JwtAuthGuard)
-@ApiBearerAuth()
 export class FilesController {
   constructor(private readonly filesService: FilesService) {}
 
   @Post()
-  @ApiConsumes('multipart/form-data')
   @UseInterceptors(
     FileInterceptor('file', {
       limits: {
@@ -138,5 +137,15 @@ export class FilesController {
     request: AuthenticatedRequest,
   ): Promise<WorkspaceFileResponseDto> {
     return this.filesService.findOne(workspaceId, fileId, request.user.id);
+  }
+
+  @Patch(':fileId')
+  async rename(
+    @Param('workspaceId', ParseUUIDPipe) workspaceId: string,
+    @Param('fileId', ParseUUIDPipe) fileId: string,
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: RenameWorkspaceFileDto,
+  ): Promise<WorkspaceFileResponseDto> {
+    return this.filesService.rename(workspaceId, fileId, request.user.id, dto);
   }
 }

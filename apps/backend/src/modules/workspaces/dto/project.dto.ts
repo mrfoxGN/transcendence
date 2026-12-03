@@ -1,7 +1,16 @@
-import { IsBoolean, IsDateString, IsIn, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
+import {
+  IsBoolean,
+  IsDateString,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+} from 'class-validator';
 
 const projectStatuses = ['planned', 'active', 'on-hold', 'completed'] as const;
-export type ProjectStatus = typeof projectStatuses[number];
+export type ProjectStatus = (typeof projectStatuses)[number];
 
 export class MilestoneDto {
   @IsString()

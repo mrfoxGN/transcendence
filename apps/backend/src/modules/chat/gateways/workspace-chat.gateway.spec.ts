@@ -99,9 +99,14 @@ describe('WorkspaceChatGateway', () => {
       })
       .mockRejectedValueOnce(new ForbiddenException());
 
-    await expect(gateway.watchWorkspace(client as never, workspaceId)).rejects.toThrow(ForbiddenException);
+    await expect(
+      gateway.watchWorkspace(client as never, workspaceId),
+    ).rejects.toThrow(ForbiddenException);
     expect(room).toHaveBeenCalledWith(`user:${userId}`);
-    expect(socketsLeave).toHaveBeenCalledWith([`workspace:${workspaceId}`, `workspace-unread:${workspaceId}`]);
+    expect(socketsLeave).toHaveBeenCalledWith([
+      `workspace:${workspaceId}`,
+      `workspace-unread:${workspaceId}`,
+    ]);
     expect(client.join).not.toHaveBeenCalled();
     gateway.onModuleDestroy();
   });
@@ -253,6 +258,9 @@ describe('WorkspaceChatGateway', () => {
     expect(emit).toHaveBeenCalledWith('workspace-message.created', message);
     expect(to).toHaveBeenCalledWith(`workspace-unread:${workspaceId}`);
     expect(except).toHaveBeenCalledWith(`workspace:${workspaceId}`);
-    expect(emit).toHaveBeenCalledWith('workspace-chat.unread-changed', workspaceId);
+    expect(emit).toHaveBeenCalledWith(
+      'workspace-chat.unread-changed',
+      workspaceId,
+    );
   });
 });

@@ -57,10 +57,20 @@ export class WorkspaceMembership {
   })
   joinedAt!: Date;
 
-  @Column({ name: 'chat_read_at', type: 'datetime', precision: 6, nullable: true })
+  @Column({
+    name: 'chat_read_at',
+    type: 'datetime',
+    precision: 6,
+    nullable: true,
+  })
   chatReadAt!: Date | null;
 
-  @Column({ name: 'chat_read_message_id', type: 'char', length: 36, nullable: true })
+  @Column({
+    name: 'chat_read_message_id',
+    type: 'char',
+    length: 36,
+    nullable: true,
+  })
   chatReadMessageId!: string | null;
 
   @Column({ name: 'backlog_views', type: 'json', nullable: true })

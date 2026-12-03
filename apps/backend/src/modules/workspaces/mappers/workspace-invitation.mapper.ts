@@ -12,8 +12,12 @@ export class WorkspaceInvitationMapper {
       invitedById: invitation.invitedById,
       invitedUserId: invitation.invitedUserId,
       invitedEmail: invitation.invitedEmail,
-      status: invitation.status === InvitationStatus.PENDING && invitation.expiresAt && invitation.expiresAt <= new Date()
-        ? InvitationStatus.EXPIRED : invitation.status,
+      status:
+        invitation.status === InvitationStatus.PENDING &&
+        invitation.expiresAt &&
+        invitation.expiresAt <= new Date()
+          ? InvitationStatus.EXPIRED
+          : invitation.status,
       expiresAt: invitation.expiresAt,
       respondedAt: invitation.respondedAt,
       createdAt: invitation.createdAt,

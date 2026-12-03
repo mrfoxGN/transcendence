@@ -90,7 +90,7 @@ Work was organized by feature area and then tracked as numbered workspace improv
 | Layer | Technology and reason |
 | --- | --- |
 | Frontend | React and TypeScript for typed, reusable UI, Vite for builds, and dnd-kit for Kanban drag and drop |
-| Backend | NestJS and TypeScript for domain modules, validation, and access checks, with REST endpoints and Swagger documentation |
+| Backend | NestJS and TypeScript for domain modules, validation, and access checks, with REST endpoints |
 | Database | MySQL 8.4 for transactions, relational constraints, and durable workspace history. TypeORM maps entities and applies migrations. |
 | Live updates | Socket.IO for team and direct chat events, reconnect handling, and unread state updates |
 | Local deployment | Docker Compose starts the stack in dependency order. Nginx terminates TLS and routes browser requests to the API. |

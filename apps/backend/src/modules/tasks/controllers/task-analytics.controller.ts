@@ -1,4 +1,12 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsDateString, IsIn, IsOptional, Matches } from 'class-validator';
 import type { Request } from 'express';
@@ -32,6 +40,12 @@ export class TaskAnalyticsController {
     @Req() request: Request & { user: { id: string } },
     @Query() query: AnalyticsQuery,
   ) {
-    return this.analytics.report(workspaceId, request.user.id, query.days, query.day, query.asOf);
+    return this.analytics.report(
+      workspaceId,
+      request.user.id,
+      query.days,
+      query.day,
+      query.asOf,
+    );
   }
 }

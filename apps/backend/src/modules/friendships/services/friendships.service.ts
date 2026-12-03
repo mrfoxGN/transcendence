@@ -398,26 +398,20 @@ export class FriendshipsService {
     for (const friendship of friendships) {
       const otherId = this.otherUserId(friendship, userId);
 
-      const otherUser = users.find(
-        (user) => user.id === otherId,
-      );
+      const otherUser = users.find((user) => user.id === otherId);
 
       if (!otherUser) {
         continue;
       }
 
-      const response = this.toResponse(
-        friendship,
-        userId,
-        otherUser,
-      );
+      const response = this.toResponse(friendship, userId, otherUser);
 
       result.push(response);
     }
 
     return result;
   }
-  
+
   private orderUserIds(firstId: string, secondId: string): [string, string] {
     return firstId < secondId ? [firstId, secondId] : [secondId, firstId];
   }

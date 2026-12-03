@@ -58,13 +58,13 @@ export class DirectMessage {
   content!: string;
 
   @Column({
-  name: 'reply_to_id',
-  type: 'char',
-  length: 36,
-  nullable: true,
+    name: 'reply_to_id',
+    type: 'char',
+    length: 36,
+    nullable: true,
   })
   replyToId!: string | null;
-  
+
   @ManyToOne(() => DirectMessage, {
     nullable: true,
     onDelete: 'SET NULL',

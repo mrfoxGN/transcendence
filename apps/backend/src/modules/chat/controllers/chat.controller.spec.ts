@@ -219,7 +219,11 @@ describe('Chat endpoints', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(204);
 
-    expect(chatService.markRead).toHaveBeenCalledWith(workspaceId, userId, messageId);
+    expect(chatService.markRead).toHaveBeenCalledWith(
+      workspaceId,
+      userId,
+      messageId,
+    );
   });
 
   it('lists workspace messages', async () => {
