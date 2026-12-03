@@ -2,7 +2,8 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class AddWorkspaceProjects1795100000000 implements MigrationInterface {
   async up(queryRunner: QueryRunner): Promise<void> {
-    const tableOptions = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci';
+    const tableOptions =
+      'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci';
     await queryRunner.query(`CREATE TABLE workspace_projects (
       id CHAR(36) PRIMARY KEY,
       workspace_id CHAR(36) NOT NULL,

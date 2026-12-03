@@ -23,12 +23,6 @@ const categoryPrefixes = {
   board: 'BOARD',
   github: 'GITHUB',
 };
-const resourceTables = {
-  task: 'tasks',
-  workspace_file: 'workspace_files',
-  note: 'notes',
-} as const;
-
 export interface CreateActivityInput {
   workspaceId: string;
   actorUserId?: string | null;

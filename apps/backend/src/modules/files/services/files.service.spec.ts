@@ -327,7 +327,7 @@ describe('FilesService', () => {
           resourceId: fileId,
           metadata: expect.objectContaining({
             displayName: 'new-name.pdf',
-          }),
+          }) as unknown,
         }),
       );
     });

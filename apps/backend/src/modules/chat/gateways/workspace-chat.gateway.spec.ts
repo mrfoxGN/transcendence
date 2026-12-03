@@ -38,7 +38,7 @@ describe('WorkspaceChatGateway', () => {
           token,
         },
       },
-      data: {},
+      data: {} as { userId?: string },
       join: jest.fn().mockResolvedValue(undefined),
       emit: jest.fn(),
       disconnect: jest.fn(),
@@ -91,11 +91,13 @@ describe('WorkspaceChatGateway', () => {
     const room = jest.fn().mockReturnValue({ socketsLeave });
     Object.assign(gateway, { server: { in: room } });
     gateway.onModuleInit();
-    const [remove] = workspacesService.onMembershipRemoved.mock.calls[0];
+    const [[remove]] = workspacesService.onMembershipRemoved.mock.calls as [
+      [(workspaceId: string, userId: string) => void],
+    ];
     workspacesService.findOneForUser
-      .mockImplementationOnce(async () => {
+      .mockImplementationOnce(() => {
         remove(workspaceId, userId);
-        return { id: workspaceId };
+        return Promise.resolve({ id: workspaceId });
       })
       .mockRejectedValueOnce(new ForbiddenException());
 

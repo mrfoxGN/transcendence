@@ -770,7 +770,7 @@ describe('TasksService', () => {
       expect(result).toMatchObject({
         taskKey: 'TASK-42',
         priority: TaskPriority.HIGH,
-        dueAt: expect.any(Date),
+        dueAt: expect.any(Date) as unknown,
       });
       expect(assignments.save).toHaveBeenCalledWith(
         expect.objectContaining({
