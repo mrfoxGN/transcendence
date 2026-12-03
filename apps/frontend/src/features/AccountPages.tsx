@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import './account-onboarding.css';
-import { accountRequest, authRoute, requestedWorkspace } from './auth-routing';
+import { AccountRequestError, accountRequest, authRoute, requestedWorkspace } from './auth-routing';
 import { EntryThemeControl } from './auth/EntryAppearance';
 import { OtpCodeInput } from './auth/OtpCodeInput';
 import { ResendCodeButton } from './auth/ResendCodeButton';
@@ -106,26 +106,41 @@ export function EmailVerificationForm({
   email,
   autoSend = false,
 }: EmailVerificationFormProps) {
-  const { message, t, language } = useLanguage();
+  const { message, t } = useLanguage();
   const [code, setCode] = useState('');
   const [pending, setPending] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const [codeSent, setCodeSent] = useState(false);
+  function reportSendError(error: unknown) {
+    setStatusMessage('');
+    if (error instanceof AccountRequestError && error.code === 'VERIFICATION_COOLDOWN') {
+      setErrorMessage('');
+      setStatusMessage('authVerificationCooldown');
+    } else {
+      setErrorMessage('authVerificationSendFailed');
+    }
+  }
   async function sendVerificationCode() {
-    if (pending) return;
+    if (pending) return { retryAfterSeconds: 0 };
     setPending(true);
     setErrorMessage('');
     setStatusMessage('');
     try {
-      await accountRequest('email-verification/request', undefined, token);
-      setCodeSent(true);
+      const result = await accountRequest<
+        { status: 'sent'; retryAfterSeconds: number } | { status: 'already_verified' }
+      >('email-verification/request', undefined, token);
+      if (result?.status === 'already_verified') {
+        onVerified();
+        return { retryAfterSeconds: 0 };
+      }
+      if (
+        result?.status !== 'sent' ||
+        !Number.isFinite(result.retryAfterSeconds) ||
+        result.retryAfterSeconds < 0
+      )
+        throw new Error('Unexpected verification response');
       setStatusMessage('authVerificationSent');
-    } catch (err) {
-      setErrorMessage(
-        language === 'en' && err instanceof Error ? err.message : 'authVerificationSendFailed',
-      );
-      throw err;
+      return { retryAfterSeconds: result.retryAfterSeconds };
     } finally {
       setPending(false);
     }
@@ -140,12 +155,15 @@ export function EmailVerificationForm({
     }
     setPending(true);
     setErrorMessage('');
+    setStatusMessage('');
     try {
       await accountRequest('email-verification/confirm', { code: trimmedCode }, token);
       onVerified();
     } catch (err) {
       setErrorMessage(
-        language === 'en' && err instanceof Error ? err.message : 'authVerificationInvalid',
+        err instanceof AccountRequestError && err.status === 429
+          ? 'authTooMany'
+          : 'authVerificationInvalid',
       );
     } finally {
       setPending(false);
@@ -156,7 +174,7 @@ export function EmailVerificationForm({
       {email && (
         <div className="auth-target-info">
           <Mail size={16} className="auth-target-icon" aria-hidden="true" />
-          <span>{t(codeSent ? 'authCodeSent' : 'authConfirmEmail', { email })}</span>
+          <span>{t('authConfirmEmail', { email })}</span>
         </div>
       )}
 
@@ -196,17 +214,11 @@ export function EmailVerificationForm({
         <ResendCodeButton
           key={email ?? 'verification'}
           onResend={sendVerificationCode}
-          onError={(error) =>
-            setErrorMessage(
-              language === 'en' && error instanceof Error
-                ? error.message
-                : 'authVerificationSendFailed',
-            )
-          }
+          onError={reportSendError}
           autoSend={autoSend && !!email}
           storageKey={'devup.email-verification.cooldown:' + encodeURIComponent(email ?? 'current')}
           disabled={pending}
-          label={codeSent ? t('authResend') : t('authSendVerification')}
+          label={t('authSendVerification')}
           resendLabel={t('authResend')}
         />
       </div>

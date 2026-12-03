@@ -49,7 +49,8 @@ export const authEn = {
   authCreateAnAccount: 'Create an account',
   authBackLabel: 'Back',
   authBackHomeShort: 'Back to home',
-  authVerificationSent: 'A 6-digit verification code has been sent. It expires in 10 minutes.',
+  authVerificationSent: 'Verification email requested. Check your inbox and spam folder.',
+  authVerificationCooldown: 'Please wait before requesting another verification email.',
   authVerificationSendFailed: 'Could not send verification email. Try again.',
   authFullCode: 'Please enter the full 6-digit verification code.',
   authVerificationInvalid: 'Invalid or expired verification code. Try again.',
@@ -202,7 +203,10 @@ export const authFr: Record<keyof typeof authEn, string> = {
   authCreateAnAccount: 'Créer un compte',
   authBackLabel: 'Retour',
   authBackHomeShort: 'Retour à l’accueil',
-  authVerificationSent: 'Un code à 6 chiffres a été envoyé. Il expire dans 10 minutes.',
+  authVerificationSent:
+    'E-mail de vérification demandé. Consultez votre boîte de réception et vos indésirables.',
+  authVerificationCooldown:
+    'Veuillez patienter avant de demander un nouvel e-mail de vérification.',
   authVerificationSendFailed: 'Impossible d’envoyer l’e-mail de vérification. Réessayez.',
   authFullCode: 'Saisissez les 6 chiffres du code de vérification.',
   authVerificationInvalid: 'Code de vérification incorrect ou expiré. Réessayez.',
