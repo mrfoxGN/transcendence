@@ -57,9 +57,7 @@ export class WorkspacesService {
     (workspaceId: string, userId: string) => void
   >();
 
-  onMembershipRemoved(
-    listener: (workspaceId: string, userId: string) => void,
-  ) {
+  onMembershipRemoved(listener: (workspaceId: string, userId: string) => void) {
     this.membershipRemovedListeners.add(listener);
 
     return () => this.membershipRemovedListeners.delete(listener);
@@ -130,17 +128,12 @@ export class WorkspacesService {
       });
 
       if (!assigneeMembership) {
-        throw new BadRequestException(
-          'Assignee must belong to the workspace',
-        );
+        throw new BadRequestException('Assignee must belong to the workspace');
       }
     }
   }
 
-  async leaveWorkspace(
-    workspaceId: string,
-    userId: string,
-  ): Promise<void> {
+  async leaveWorkspace(workspaceId: string, userId: string): Promise<void> {
     await this.removeMember(workspaceId, userId, userId, true);
   }
 
@@ -162,9 +155,7 @@ export class WorkspacesService {
         throw new BadRequestException('Choose another workspace member');
       }
 
-      const membershipRepository = manager.getRepository(
-        WorkspaceMembership,
-      );
+      const membershipRepository = manager.getRepository(WorkspaceMembership);
 
       const targetMembership = await membershipRepository.findOneBy({
         workspaceId,
@@ -255,9 +246,7 @@ export class WorkspacesService {
       .orderBy('workspace.createdAt', 'ASC')
       .getMany();
 
-    return workspaces.map((workspace) =>
-      WorkspaceMapper.toResponse(workspace),
-    );
+    return workspaces.map((workspace) => WorkspaceMapper.toResponse(workspace));
   }
 
   async findOneForUser(
@@ -277,9 +266,8 @@ export class WorkspacesService {
       throw new NotFoundException('Workspace not found');
     }
 
-    const membershipRepository = this.dataSource.getRepository(
-      WorkspaceMembership,
-    );
+    const membershipRepository =
+      this.dataSource.getRepository(WorkspaceMembership);
 
     const membership = await membershipRepository.findOne({
       where: {
@@ -301,9 +289,8 @@ export class WorkspacesService {
   ): Promise<SaveBacklogViewDto[]> {
     await this.findOneForUser(workspaceId, userId);
 
-    const membershipRepository = this.dataSource.getRepository(
-      WorkspaceMembership,
-    );
+    const membershipRepository =
+      this.dataSource.getRepository(WorkspaceMembership);
 
     const membership = await membershipRepository.findOneBy({
       workspaceId,
@@ -331,9 +318,7 @@ export class WorkspacesService {
     await this.findOneForUser(workspaceId, userId);
 
     return this.dataSource.transaction(async (manager) => {
-      const membershipRepository = manager.getRepository(
-        WorkspaceMembership,
-      );
+      const membershipRepository = manager.getRepository(WorkspaceMembership);
 
       const membership = await membershipRepository.findOne({
         where: {
@@ -354,9 +339,7 @@ export class WorkspacesService {
       );
 
       if (views.length >= 30) {
-        throw new ConflictException(
-          'You can save up to 30 backlog views',
-        );
+        throw new ConflictException('You can save up to 30 backlog views');
       }
 
       views.push({
@@ -424,45 +407,29 @@ export class WorkspacesService {
           description: dto.description,
         }),
         ...(dto.reportingTimeZone !== undefined && {
-          reportingTimeZone: validateWorkspaceTimeZone(
-            dto.reportingTimeZone,
-          ),
+          reportingTimeZone: validateWorkspaceTimeZone(dto.reportingTimeZone),
         }),
       }),
       true,
     );
   }
 
-  archive(
-    workspaceId: string,
-    userId: string,
-  ): Promise<WorkspaceResponseDto> {
-    return this.updateOwnedWorkspace(
-      workspaceId,
-      userId,
-      (workspace) => ({
-        archivedAt: workspace.archivedAt ?? new Date(),
-      }),
-    );
+  archive(workspaceId: string, userId: string): Promise<WorkspaceResponseDto> {
+    return this.updateOwnedWorkspace(workspaceId, userId, (workspace) => ({
+      archivedAt: workspace.archivedAt ?? new Date(),
+    }));
   }
 
   unarchive(
     workspaceId: string,
     userId: string,
   ): Promise<WorkspaceResponseDto> {
-    return this.updateOwnedWorkspace(
-      workspaceId,
-      userId,
-      () => ({
-        archivedAt: null,
-      }),
-    );
+    return this.updateOwnedWorkspace(workspaceId, userId, () => ({
+      archivedAt: null,
+    }));
   }
 
-  async softDelete(
-    workspaceId: string,
-    userId: string,
-  ): Promise<void> {
+  async softDelete(workspaceId: string, userId: string): Promise<void> {
     await this.updateOwnedWorkspace(
       workspaceId,
       userId,
@@ -518,9 +485,7 @@ export class WorkspacesService {
     );
 
     if (!result.affected) {
-      throw new ConflictException(
-        'Workspace changed. Refresh and try again.',
-      );
+      throw new ConflictException('Workspace changed. Refresh and try again.');
     }
 
     const archiveChanged =
@@ -545,8 +510,20 @@ export class WorkspacesService {
     });
   }
 
-  private auditHistory(workspaceId: string, actorUserId: string, actionType: string, resourceType: string, resourceId: string) {
-    return recordActivity(this.activitiesService, { workspaceId, actorUserId, actionType, resourceType, resourceId });
+  private auditHistory(
+    workspaceId: string,
+    actorUserId: string,
+    actionType: string,
+    resourceType: string,
+    resourceId: string,
+  ) {
+    return recordActivity(this.activitiesService, {
+      workspaceId,
+      actorUserId,
+      actionType,
+      resourceType,
+      resourceId,
+    });
   }
 
   async findMembers(
@@ -555,9 +532,8 @@ export class WorkspacesService {
   ): Promise<WorkspaceMemberResponseDto[]> {
     const workspace = await this.findOneForUser(workspaceId, userId);
 
-    const membershipRepository = this.dataSource.getRepository(
-      WorkspaceMembership,
-    );
+    const membershipRepository =
+      this.dataSource.getRepository(WorkspaceMembership);
 
     const memberships = await membershipRepository.find({
       where: {
@@ -587,61 +563,57 @@ export class WorkspacesService {
     memberUserId: string,
     leaving = false,
   ): Promise<void> {
-    const membershipId = await this.dataSource.transaction(
-      async (manager) => {
-        const workspace = await this.lockWorkspace(manager, workspaceId);
+    const membershipId = await this.dataSource.transaction(async (manager) => {
+      const workspace = await this.lockWorkspace(manager, workspaceId);
 
-        if (leaving) {
-          if (memberUserId !== currentUserId) {
-            throw new ForbiddenException();
-          }
-        } else {
-          if (workspace.ownerId !== currentUserId) {
-            throw new ForbiddenException();
-          }
+      if (leaving) {
+        if (memberUserId !== currentUserId) {
+          throw new ForbiddenException();
         }
-
-        if (!leaving) {
-          assertWorkspaceWritable(workspace);
+      } else {
+        if (workspace.ownerId !== currentUserId) {
+          throw new ForbiddenException();
         }
+      }
 
-        if (workspace.ownerId === memberUserId) {
-          throw new BadRequestException(
-            'Transfer ownership before leaving or removing the owner',
-          );
-        }
+      if (!leaving) {
+        assertWorkspaceWritable(workspace);
+      }
 
-        const membershipRepository = manager.getRepository(
-          WorkspaceMembership,
+      if (workspace.ownerId === memberUserId) {
+        throw new BadRequestException(
+          'Transfer ownership before leaving or removing the owner',
         );
+      }
 
-        const membership = await membershipRepository.findOne({
-          where: {
-            workspaceId,
-            userId: memberUserId,
-          },
-        });
+      const membershipRepository = manager.getRepository(WorkspaceMembership);
 
-        if (!membership) {
-          throw new NotFoundException('Workspace member not found');
-        }
+      const membership = await membershipRepository.findOne({
+        where: {
+          workspaceId,
+          userId: memberUserId,
+        },
+      });
 
-        await manager
-          .getRepository(TaskAssignment)
-          .createQueryBuilder()
-          .delete()
-          .where('user_id = :memberUserId', { memberUserId })
-          .andWhere(
-            'task_id IN (SELECT id FROM tasks WHERE workspace_id = :workspaceId)',
-            { workspaceId },
-          )
-          .execute();
+      if (!membership) {
+        throw new NotFoundException('Workspace member not found');
+      }
 
-        await membershipRepository.remove(membership);
+      await manager
+        .getRepository(TaskAssignment)
+        .createQueryBuilder()
+        .delete()
+        .where('user_id = :memberUserId', { memberUserId })
+        .andWhere(
+          'task_id IN (SELECT id FROM tasks WHERE workspace_id = :workspaceId)',
+          { workspaceId },
+        )
+        .execute();
 
-        return membership.id;
-      },
-    );
+      await membershipRepository.remove(membership);
+
+      return membership.id;
+    });
 
     for (const listener of this.membershipRemovedListeners) {
       listener(workspaceId, memberUserId);
@@ -672,9 +644,8 @@ export class WorkspacesService {
   ): Promise<WorkspaceInvitationResponseDto[]> {
     await this.assertOwner(workspaceId, userId);
 
-    const invitationRepository = this.dataSource.getRepository(
-      WorkspaceInvitation,
-    );
+    const invitationRepository =
+      this.dataSource.getRepository(WorkspaceInvitation);
 
     const invitations = await invitationRepository.find({
       where: { workspaceId },
@@ -729,9 +700,7 @@ export class WorkspacesService {
         ? await this.usersService.findByEmail(
             dto.invitedEmail.trim().toLowerCase(),
           )
-        : await this.usersService.findByUsername(
-            dto.invitedUsername!.trim(),
-          );
+        : await this.usersService.findByUsername(dto.invitedUsername!.trim());
 
       if (!user) {
         throw new NotFoundException('No registered DevUP user found');
@@ -871,7 +840,9 @@ export class WorkspacesService {
         throw new ConflictException('Invitation is no longer pending');
       }
       if (invitation.expiresAt && invitation.expiresAt <= new Date()) {
-        throw new ConflictException('Invitation has expired. Ask the workspace owner to resend it.');
+        throw new ConflictException(
+          'Invitation has expired. Ask the workspace owner to resend it.',
+        );
       }
       assertWorkspaceWritable(workspace);
 
@@ -1182,5 +1153,4 @@ export class WorkspacesService {
       metadata: { fields },
     });
   }
-
 }

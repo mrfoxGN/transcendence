@@ -23,25 +23,36 @@ function makeTransactionManager(mocks: {
   replyToMessage?: DirectMessage | null;
 }) {
   return {
-    findOne: jest.fn(async (entity: unknown, options: { where: { id?: string } }) => {
-      if (entity === DirectConversation) {
-        return mocks.conversation !== undefined ? mocks.conversation : {
-          id: options.where.id,
-          userAId: '11111111-1111-4111-8111-111111111111',
-          userBId: '22222222-2222-4222-8222-222222222222',
-        };
-      }
-      if (entity === DirectMessage) {
-        if (options.where.id === mocks.previousMessage?.id) return mocks.previousMessage;
-        if (options.where.id === mocks.replyToMessage?.id) return mocks.replyToMessage;
+    findOne: jest.fn(
+      async (entity: unknown, options: { where: { id?: string } }) => {
+        if (entity === DirectConversation) {
+          return mocks.conversation !== undefined
+            ? mocks.conversation
+            : {
+                id: options.where.id,
+                userAId: '11111111-1111-4111-8111-111111111111',
+                userBId: '22222222-2222-4222-8222-222222222222',
+              };
+        }
+        if (entity === DirectMessage) {
+          if (options.where.id === mocks.previousMessage?.id)
+            return mocks.previousMessage;
+          if (options.where.id === mocks.replyToMessage?.id)
+            return mocks.replyToMessage;
+          return null;
+        }
         return null;
-      }
-      return null;
-    }),
-    create: jest.fn((_entity: unknown, data: Partial<DirectMessage>): DirectMessage =>
-      Object.assign(new DirectMessage(), data),
+      },
     ),
-    insert: jest.fn(async () => ({ identifiers: [], generatedMaps: [], raw: [] })),
+    create: jest.fn(
+      (_entity: unknown, data: Partial<DirectMessage>): DirectMessage =>
+        Object.assign(new DirectMessage(), data),
+    ),
+    insert: jest.fn(async () => ({
+      identifiers: [],
+      generatedMaps: [],
+      raw: [],
+    })),
     update: jest.fn(async () => ({ affected: 1 })),
   };
 }
@@ -86,7 +97,9 @@ describe('SocialService', () => {
     conversationsRepository = {
       findOneBy: jest.fn(),
       find: jest.fn(),
-      create: jest.fn((data: Partial<DirectConversation>) => Object.assign(new DirectConversation(), data)),
+      create: jest.fn((data: Partial<DirectConversation>) =>
+        Object.assign(new DirectConversation(), data),
+      ),
       save: jest.fn(async (conv: DirectConversation) => conv),
       update: jest.fn().mockResolvedValue({ affected: 1 }),
     };
@@ -124,17 +137,30 @@ describe('SocialService', () => {
 
   describe('openConversation', () => {
     it('throws BadRequestException when trying to chat with self', async () => {
-      usersService.findById.mockResolvedValue({ id: senderId, status: UserStatus.ACTIVE });
-      await expect(service.openConversation(senderId, senderId)).rejects.toBeInstanceOf(BadRequestException);
+      usersService.findById.mockResolvedValue({
+        id: senderId,
+        status: UserStatus.ACTIVE,
+      });
+      await expect(
+        service.openConversation(senderId, senderId),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it('throws NotFoundException when other user is not active', async () => {
-      usersService.findById.mockResolvedValue({ id: recipientId, status: UserStatus.SUSPENDED });
-      await expect(service.openConversation(senderId, recipientId)).rejects.toBeInstanceOf(NotFoundException);
+      usersService.findById.mockResolvedValue({
+        id: recipientId,
+        status: UserStatus.SUSPENDED,
+      });
+      await expect(
+        service.openConversation(senderId, recipientId),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('returns existing conversation if one already exists', async () => {
-      usersService.findById.mockResolvedValue({ id: recipientId, status: UserStatus.ACTIVE });
+      usersService.findById.mockResolvedValue({
+        id: recipientId,
+        status: UserStatus.ACTIVE,
+      });
       const existing = Object.assign(new DirectConversation(), {
         id: conversationId,
         userAId: senderId < recipientId ? senderId : recipientId,
@@ -150,7 +176,10 @@ describe('SocialService', () => {
     });
 
     it('creates a new conversation with canonical ordering', async () => {
-      usersService.findById.mockResolvedValue({ id: recipientId, status: UserStatus.ACTIVE });
+      usersService.findById.mockResolvedValue({
+        id: recipientId,
+        status: UserStatus.ACTIVE,
+      });
       conversationsRepository.findOneBy.mockResolvedValue(null);
 
       const result = await service.openConversation(senderId, recipientId);
@@ -165,7 +194,10 @@ describe('SocialService', () => {
     });
 
     it('handles ER_DUP_ENTRY race condition by returning existing conversation', async () => {
-      usersService.findById.mockResolvedValue({ id: recipientId, status: UserStatus.ACTIVE });
+      usersService.findById.mockResolvedValue({
+        id: recipientId,
+        status: UserStatus.ACTIVE,
+      });
       const existing = Object.assign(new DirectConversation(), {
         id: conversationId,
         userAId: senderId,
@@ -178,7 +210,8 @@ describe('SocialService', () => {
         .mockResolvedValueOnce(existing);
 
       const queryError = new QueryFailedError('query', [], new Error('dup'));
-      (queryError as unknown as { driverError: { code: string } }).driverError = { code: 'ER_DUP_ENTRY' };
+      (queryError as unknown as { driverError: { code: string } }).driverError =
+        { code: 'ER_DUP_ENTRY' };
       conversationsRepository.save.mockRejectedValueOnce(queryError);
 
       const result = await service.openConversation(senderId, recipientId);
@@ -225,12 +258,16 @@ describe('SocialService', () => {
   describe('markRead', () => {
     it('throws NotFoundException when conversation does not exist or user is not in it', async () => {
       conversationsRepository.findOneBy.mockResolvedValue(null);
-      await expect(service.markRead(senderId, conversationId)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(
+        service.markRead(senderId, conversationId),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('updates userALastReadAt when reader is userA and emits socket event', async () => {
       conversationsRepository.findOneBy.mockResolvedValue({
-        id: conversationId, userAId: senderId, userBId: recipientId,
+        id: conversationId,
+        userAId: senderId,
+        userBId: recipientId,
       });
 
       await service.markRead(senderId, conversationId);
@@ -243,7 +280,9 @@ describe('SocialService', () => {
 
     it('updates userBLastReadAt when reader is userB', async () => {
       conversationsRepository.findOneBy.mockResolvedValue({
-        id: conversationId, userAId: recipientId, userBId: senderId,
+        id: conversationId,
+        userAId: recipientId,
+        userBId: senderId,
       });
 
       await service.markRead(senderId, conversationId);
@@ -266,20 +305,35 @@ describe('SocialService', () => {
         content: 'Hello friend!',
       });
 
-      expect(mockManager.findOne).toHaveBeenCalledWith(DirectConversation, expect.objectContaining({
-        where: { id: conversationId },
-        lock: { mode: 'pessimistic_write' },
-      }));
+      expect(mockManager.findOne).toHaveBeenCalledWith(
+        DirectConversation,
+        expect.objectContaining({
+          where: { id: conversationId },
+          lock: { mode: 'pessimistic_write' },
+        }),
+      );
       expect(mockManager.insert).toHaveBeenCalledTimes(1);
-      expect(mockManager.update).toHaveBeenCalledWith(DirectConversation, { id: conversationId }, expect.anything());
-      expect(directChatGateway.emitMessageCreated).toHaveBeenCalledWith(senderId, recipientId, expect.anything());
-      expect(notificationsService.createForUser).toHaveBeenCalledWith(expect.objectContaining({
-        userId: recipientId,
-        type: 'DIRECT_MESSAGE',
-      }));
-      expect(notificationsService.createForUser).not.toHaveBeenCalledWith(expect.objectContaining({
-        userId: senderId,
-      }));
+      expect(mockManager.update).toHaveBeenCalledWith(
+        DirectConversation,
+        { id: conversationId },
+        expect.anything(),
+      );
+      expect(directChatGateway.emitMessageCreated).toHaveBeenCalledWith(
+        senderId,
+        recipientId,
+        expect.anything(),
+      );
+      expect(notificationsService.createForUser).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: recipientId,
+          type: 'DIRECT_MESSAGE',
+        }),
+      );
+      expect(notificationsService.createForUser).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: senderId,
+        }),
+      );
       expect(result.content).toBe('Hello friend!');
     });
 
@@ -400,9 +454,13 @@ describe('SocialService', () => {
       messagesRepository.manager.transaction.mockImplementation(
         async (cb: (manager: unknown) => Promise<unknown>) => cb(mockManager),
       );
-      notificationsService.createForUser.mockRejectedValue(new Error('Notification failure'));
+      notificationsService.createForUser.mockRejectedValue(
+        new Error('Notification failure'),
+      );
 
-      const result = await service.sendMessage(senderId, conversationId, { content: 'Safe message' });
+      const result = await service.sendMessage(senderId, conversationId, {
+        content: 'Safe message',
+      });
       expect(result.content).toBe('Safe message');
     });
   });
@@ -410,7 +468,9 @@ describe('SocialService', () => {
   describe('listMessages', () => {
     it('lists messages for a participant in chronological order', async () => {
       conversationsRepository.findOneBy.mockResolvedValue({
-        id: conversationId, userAId: senderId, userBId: recipientId,
+        id: conversationId,
+        userAId: senderId,
+        userBId: recipientId,
       });
 
       const m1 = Object.assign(new DirectMessage(), {
@@ -433,12 +493,14 @@ describe('SocialService', () => {
       messagesRepository.find.mockResolvedValue([m2, m1]);
 
       const result = await service.listMessages(senderId, conversationId, {});
-      expect(messagesRepository.find).toHaveBeenCalledWith(expect.objectContaining({
-        where: { conversationId, deletedAt: expect.anything() },
-        order: { createdAt: 'DESC', id: 'DESC' },
-        skip: 0,
-        take: 20,
-      }));
+      expect(messagesRepository.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { conversationId, deletedAt: expect.anything() },
+          order: { createdAt: 'DESC', id: 'DESC' },
+          skip: 0,
+          take: 20,
+        }),
+      );
       expect(result).toEqual([
         expect.objectContaining({ id: 'm1', content: 'Older' }),
         expect.objectContaining({ id: 'm2', content: 'Newer' }),
@@ -447,7 +509,9 @@ describe('SocialService', () => {
 
     it('throws NotFoundException when user is not a participant', async () => {
       conversationsRepository.findOneBy.mockResolvedValue({
-        id: conversationId, userAId: 'other-a', userBId: 'other-b',
+        id: conversationId,
+        userAId: 'other-a',
+        userBId: 'other-b',
       });
 
       await expect(
@@ -457,7 +521,9 @@ describe('SocialService', () => {
 
     it('rejects invalid page with BadRequestException', async () => {
       conversationsRepository.findOneBy.mockResolvedValue({
-        id: conversationId, userAId: senderId, userBId: recipientId,
+        id: conversationId,
+        userAId: senderId,
+        userBId: recipientId,
       });
 
       await expect(

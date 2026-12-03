@@ -4,8 +4,12 @@ import {
   workspaceCalendarDate,
 } from '../workspaces/workspace-policy';
 
-export function legacyDeadlineDate(value: string | Date, timeZone = defaultWorkspaceTimeZone): string {
-  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+export function legacyDeadlineDate(
+  value: string | Date,
+  timeZone = defaultWorkspaceTimeZone,
+): string {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value))
+    return value;
   return workspaceCalendarDate(new Date(value), timeZone);
 }
 
@@ -21,10 +25,7 @@ export function taskDeadline(
 
   // Otherwise, use dueDate
   if (dueDate != null) {
-    return fromZonedTime(
-      `${dueDate}T23:59:59.999`,
-      timeZone,
-    );
+    return fromZonedTime(`${dueDate}T23:59:59.999`, timeZone);
   }
   return null;
 }

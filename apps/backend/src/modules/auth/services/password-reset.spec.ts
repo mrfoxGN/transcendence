@@ -15,10 +15,6 @@ describe('AuthService password reset', () => {
     resetPasswordWithCode: jest.fn(),
   };
 
-  const directChatGateway = {
-    disconnectUser: jest.fn(),
-  };
-
   const workspaceChatGateway = {
     disconnectUser: jest.fn(),
   };
@@ -36,7 +32,6 @@ describe('AuthService password reset', () => {
     service = new AuthService(
       usersService as never,
       {} as never,
-      directChatGateway as never,
       workspaceChatGateway as never,
     );
   });
@@ -109,7 +104,7 @@ describe('AuthService password reset', () => {
     expect(logSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('disconnects chats only after a successful reset', async () => {
+  it('disconnects the user’s sockets only after a successful reset', async () => {
     usersService.resetPasswordWithCode.mockResolvedValue(userId);
 
     await service.confirmPasswordReset(email, '123456', 'NewPassword123!');
@@ -119,11 +114,10 @@ describe('AuthService password reset', () => {
       '123456',
       'NewPassword123!',
     );
-    expect(directChatGateway.disconnectUser).toHaveBeenCalledWith(userId);
     expect(workspaceChatGateway.disconnectUser).toHaveBeenCalledWith(userId);
   });
 
-  it('does not disconnect chats when the reset fails', async () => {
+  it('does not disconnect the user’s sockets when the reset fails', async () => {
     usersService.resetPasswordWithCode.mockRejectedValue(
       new Error('Invalid code'),
     );
@@ -132,7 +126,6 @@ describe('AuthService password reset', () => {
       service.confirmPasswordReset(email, '123456', 'NewPassword123!'),
     ).rejects.toThrow('Invalid code');
 
-    expect(directChatGateway.disconnectUser).not.toHaveBeenCalled();
     expect(workspaceChatGateway.disconnectUser).not.toHaveBeenCalled();
   });
 });

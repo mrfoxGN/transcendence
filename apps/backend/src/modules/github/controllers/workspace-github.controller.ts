@@ -11,7 +11,6 @@ import {
   UseGuards,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
@@ -33,7 +32,6 @@ type AuthenticatedRequest = Request & {
 
 @Controller('workspaces/:workspaceId/github')
 @UseGuards(JwtAuthGuard)
-@ApiBearerAuth()
 export class WorkspaceGitHubController {
   constructor(
     private readonly githubService: GitHubService,

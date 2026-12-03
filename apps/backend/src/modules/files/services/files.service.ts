@@ -63,9 +63,7 @@ export class FilesService {
       const task = await this.tasksService.findById(dto.taskId, userId);
 
       if (task.workspaceId !== workspaceId) {
-        throw new BadRequestException(
-          'Task does not belong to this workspace',
-        );
+        throw new BadRequestException('Task does not belong to this workspace');
       }
     }
 
@@ -73,10 +71,7 @@ export class FilesService {
     const storageFileName = randomUUID();
     const workspaceStorageDirectory = join(this.storageRoot, workspaceId);
     const storageKey = `${workspaceId}/${storageFileName}`;
-    const absolutePath = join(
-      workspaceStorageDirectory,
-      storageFileName,
-    );
+    const absolutePath = join(workspaceStorageDirectory, storageFileName);
 
     await mkdir(workspaceStorageDirectory, { recursive: true });
     await writeFile(absolutePath, file.buffer);

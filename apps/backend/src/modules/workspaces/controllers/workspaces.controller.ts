@@ -35,7 +35,10 @@ export class WorkspacesController {
   constructor(private readonly workspacesService: WorkspacesService) {}
 
   @Delete(':id/membership')
-  leaveWorkspace(@Param('id', ParseUUIDPipe) id: string, @Req() request: AuthenticatedRequest) {
+  leaveWorkspace(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
     return this.workspacesService.leaveWorkspace(id, request.user.id);
   }
 
@@ -45,7 +48,11 @@ export class WorkspacesController {
     @Param('userId', ParseUUIDPipe) userId: string,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.workspacesService.transferOwnership(id, request.user.id, userId);
+    return this.workspacesService.transferOwnership(
+      id,
+      request.user.id,
+      userId,
+    );
   }
 
   @Get()

@@ -25,18 +25,12 @@ describe('AuthService', () => {
     disableTwoFactor: jest.fn(),
     findById: jest.fn(),
   };
-  const direct = { disconnectUser: jest.fn() };
   const workspace = { disconnectUser: jest.fn() };
   const jwt = new JwtService({
     secret: 'test-only-secret',
     signOptions: { expiresIn: '1h' },
   });
-  const service = new AuthService(
-    users as never,
-    jwt,
-    direct as never,
-    workspace as never,
-  );
+  const service = new AuthService(users as never, jwt, workspace as never);
   let passwordHash: string;
 
   beforeAll(async () => {
@@ -100,19 +94,16 @@ describe('AuthService', () => {
 
   it('revokes tokens before disconnecting a logged-out user', async () => {
     users.revokeTokens.mockImplementation(async () => {
-      expect(direct.disconnectUser).not.toHaveBeenCalled();
       expect(workspace.disconnectUser).not.toHaveBeenCalled();
     });
     await service.logout(id);
     expect(users.revokeTokens).toHaveBeenCalledWith(id);
-    expect(direct.disconnectUser).toHaveBeenCalledWith(id);
     expect(workspace.disconnectUser).toHaveBeenCalledWith(id);
   });
 
-  it('does not disconnect chats when revocation fails', async () => {
+  it('does not disconnect the user’s sockets when revocation fails', async () => {
     users.revokeTokens.mockRejectedValue(new Error('Database unavailable'));
     await expect(service.logout(id)).rejects.toThrow('Database unavailable');
-    expect(direct.disconnectUser).not.toHaveBeenCalled();
     expect(workspace.disconnectUser).not.toHaveBeenCalled();
   });
 

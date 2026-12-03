@@ -10,7 +10,6 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
@@ -33,7 +32,6 @@ export class GitHubController {
 
   @Get('connect')
   @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   connect(
     @Query('workspaceId', ParseUUIDPipe) workspaceId: string,
     @Req() request: AuthenticatedRequest,
@@ -65,7 +63,6 @@ export class GitHubController {
 
   @Post('available-repositories')
   @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
   listAvailableRepositories(
     @Body() dto: ListAvailableRepositoriesDto,
     @Req() request: AuthenticatedRequest,

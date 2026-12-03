@@ -303,7 +303,9 @@ describe('FilesService', () => {
         ...storedFile,
         displayName: 'old-name.pdf',
       });
-      repository.save.mockImplementation((file: unknown) => Promise.resolve(file));
+      repository.save.mockImplementation((file: unknown) =>
+        Promise.resolve(file),
+      );
 
       const result = await service.rename(workspaceId, fileId, userId, {
         displayName: 'new-name.pdf',
@@ -335,7 +337,9 @@ describe('FilesService', () => {
         ...storedFile,
         displayName: 'old-name.pdf',
       });
-      repository.save.mockImplementation((file: unknown) => Promise.resolve(file));
+      repository.save.mockImplementation((file: unknown) =>
+        Promise.resolve(file),
+      );
 
       const result = await service.rename(
         workspaceId,
@@ -358,7 +362,9 @@ describe('FilesService', () => {
         ...storedFile,
         uploaderId: '66666666-6666-4666-8666-666666666666',
       });
-      repository.save.mockImplementation((file: unknown) => Promise.resolve(file));
+      repository.save.mockImplementation((file: unknown) =>
+        Promise.resolve(file),
+      );
 
       const result = await service.rename(workspaceId, fileId, ownerId, {
         displayName: 'owner-renamed.pdf',

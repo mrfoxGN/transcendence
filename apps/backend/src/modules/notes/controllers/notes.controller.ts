@@ -12,7 +12,6 @@ import {
   Delete,
   HttpCode,
 } from '@nestjs/common';
-import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request } from 'express';
 
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
@@ -29,7 +28,6 @@ type AuthenticatedRequest = Request & {
 
 @Controller('workspaces/:workspaceId/notes')
 @UseGuards(JwtAuthGuard)
-@ApiBearerAuth()
 export class NotesController {
   constructor(private readonly notesService: NotesService) {}
 

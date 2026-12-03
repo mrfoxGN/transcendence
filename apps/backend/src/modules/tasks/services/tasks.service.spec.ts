@@ -26,6 +26,7 @@ import {
 } from '../../../database/enums/database.enums';
 import type { UsersService } from '../../users/services/users.service';
 import type { WorkspacesService } from '../../workspaces/services/workspaces.service';
+import { Workspace } from '../../workspaces/entities/workspace.entity';
 import { WorkspaceKanbanSetting } from '../../workspaces/entities/workspace-kanban-setting.entity';
 import { Task } from '../entities/task.entity';
 import { TaskAssignment } from '../entities/task-assignment.entity';
@@ -126,7 +127,12 @@ describe('TasksService', () => {
       setLock: jest.fn().mockReturnThis(),
       getMany: jest.fn().mockResolvedValue([task]),
     };
-    transactionTasks.createQueryBuilder.mockReturnValue(query);
+    transactionTasks.createQueryBuilder.mockReturnValue({
+      ...query,
+      withDeleted: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      getRawOne: jest.fn().mockResolvedValue({ max: null }),
+    });
 
     workspaces = {
       findOneForUser: jest.fn().mockResolvedValue({ id: workspaceId }),
@@ -150,6 +156,13 @@ describe('TasksService', () => {
       ReturnType<typeof makeRepository>
     >([
       [Task, transactionTasks],
+      [
+        Workspace,
+        {
+          ...makeRepository(),
+          findOne: jest.fn().mockResolvedValue({ id: workspaceId }),
+        },
+      ],
       [TaskAssignment, assignments],
       [TaskComment, comments],
       [TaskDependency, dependencies],
@@ -259,7 +272,7 @@ describe('TasksService', () => {
         workspaceId,
         userId,
       );
-      expect(tasks.save).toHaveBeenCalledWith(
+      expect(transactionTasks.save).toHaveBeenCalledWith(
         expect.objectContaining({
           workspaceId,
           creatorId: userId,
@@ -310,7 +323,7 @@ describe('TasksService', () => {
       });
 
       expect(result.title).toBe('Build profile');
-      expect(tasks.save).toHaveBeenCalledTimes(1);
+      expect(transactionTasks.save).toHaveBeenCalledTimes(1);
       expect(activities.create).toHaveBeenCalledTimes(1);
     });
 
@@ -474,18 +487,18 @@ describe('TasksService', () => {
 
     it('soft-deletes a task instead of physically deleting it', async () => {
       await service.remove(taskId, userId);
-      expect(tasks.update).toHaveBeenCalledWith(
+      expect(transactionTasks.update).toHaveBeenCalledWith(
         expect.objectContaining({ id: taskId }),
         {
           deletedAt: expect.any(Date) as unknown,
           updatedAt: expect.any(Date) as unknown,
         },
       );
-      expect(tasks.delete).not.toHaveBeenCalled();
+      expect(transactionTasks.delete).not.toHaveBeenCalled();
     });
 
     it('returns 404 when a concurrent request already deleted the task', async () => {
-      tasks.update.mockResolvedValue({ affected: 0 });
+      transactionTasks.update.mockResolvedValue({ affected: 0 });
       await expect(service.remove(taskId, userId)).rejects.toThrow(
         NotFoundException,
       );
@@ -558,6 +571,31 @@ describe('TasksService', () => {
         completedAt: null,
       });
       expect(history.save).toHaveBeenCalled();
+    });
+
+    it('records status history for dependents moved back to ready', async () => {
+      task.status = TaskStatus.DONE;
+      const dependent = makeTask({
+        id: otherTaskId,
+        status: TaskStatus.REVIEW,
+      });
+      query.getMany.mockResolvedValue([task, dependent]);
+      dependencies.find.mockResolvedValue([
+        { taskId: dependent.id, dependsOnTaskId: taskId },
+      ]);
+
+      await service.transition(taskId, userId, { toStatus: TaskStatus.REVIEW });
+
+      expect(dependent.status).toBe(TaskStatus.READY);
+      expect(history.save).toHaveBeenCalledWith([
+        expect.objectContaining({
+          taskId: otherTaskId,
+          fromStatus: TaskStatus.REVIEW,
+          toStatus: TaskStatus.READY,
+          changedById: userId,
+          changedAt: dependent.updatedAt,
+        }),
+      ]);
     });
 
     const allowed: Array<[TaskStatus, TaskStatus]> = [
@@ -720,17 +758,38 @@ describe('TasksService', () => {
 
   describe('assignment', () => {
     it('creates and assigns a task in the same transaction', async () => {
-      transactionTasks.save.mockImplementation(value => Promise.resolve({ ...value, taskNumber: 42 }));
+      transactionTasks.save.mockImplementation((value) =>
+        Promise.resolve({ ...value, taskNumber: 42 }),
+      );
       const result = await service.create(workspaceId, userId, {
-        title: 'Assigned task', assigneeId: otherUserId, priority: TaskPriority.HIGH, dueDate: '2099-12-01',
+        title: 'Assigned task',
+        assigneeId: otherUserId,
+        priority: TaskPriority.HIGH,
+        dueDate: '2099-12-01',
       });
-      expect(result).toMatchObject({ taskKey: 'TASK-42', priority: TaskPriority.HIGH, dueAt: expect.any(Date) });
-      expect(assignments.save).toHaveBeenCalledWith(expect.objectContaining({ taskId: result.id, userId: otherUserId, assignedById: userId }));
+      expect(result).toMatchObject({
+        taskKey: 'TASK-42',
+        priority: TaskPriority.HIGH,
+        dueAt: expect.any(Date),
+      });
+      expect(assignments.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          taskId: result.id,
+          userId: otherUserId,
+          assignedById: userId,
+        }),
+      );
       expect(tasks.save).not.toHaveBeenCalled();
     });
 
     it('rejects assigning a task that is already assigned', async () => {
-      const existing = { id: 'assignment-id', taskId, userId, assignedById: userId, assignedAt: date };
+      const existing = {
+        id: 'assignment-id',
+        taskId,
+        userId,
+        assignedById: userId,
+        assignedAt: date,
+      };
       assignments.findOne.mockResolvedValue(existing);
       await expect(
         service.assign(taskId, userId, { userId: otherUserId }),
@@ -1286,7 +1345,7 @@ describe('TasksService', () => {
       );
 
       await service.remove(taskId, userId);
-      expect(tasks.update).toHaveBeenCalledWith(
+      expect(transactionTasks.update).toHaveBeenCalledWith(
         expect.objectContaining({ id: taskId }),
         {
           deletedAt: expect.any(Date) as unknown,

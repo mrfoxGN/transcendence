@@ -9,7 +9,6 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth } from '@nestjs/swagger';
 import { IsBoolean, IsIn } from 'class-validator';
 import { configurableCategories } from '../notification-events';
 import type { Request } from 'express';
@@ -27,7 +26,7 @@ interface AuthenticatedRequest extends Request {
 
 class NotificationPreferenceDto {
   @IsIn(configurableCategories)
-  category!: typeof configurableCategories[number];
+  category!: (typeof configurableCategories)[number];
 
   @IsBoolean()
   enabled!: boolean;
@@ -35,7 +34,6 @@ class NotificationPreferenceDto {
 
 @Controller('notifications')
 @UseGuards(JwtAuthGuard)
-@ApiBearerAuth()
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
@@ -56,8 +54,15 @@ export class NotificationsController {
   }
 
   @Patch('preferences')
-  setPreference(@Req() request: AuthenticatedRequest, @Body() dto: NotificationPreferenceDto) {
-    return this.notificationsService.setPreference(request.user.id, dto.category, dto.enabled);
+  setPreference(
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: NotificationPreferenceDto,
+  ) {
+    return this.notificationsService.setPreference(
+      request.user.id,
+      dto.category,
+      dto.enabled,
+    );
   }
 
   @Get('unread-count')

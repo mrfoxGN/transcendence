@@ -1,7 +1,4 @@
-import {
-  WebSocketGateway,
-  WebSocketServer,
-} from '@nestjs/websockets';
+import { WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import type { Server } from 'socket.io';
 
 import { DirectMessageResponseDto } from '../dto/direct-message-response.dto';
@@ -23,8 +20,6 @@ export class DirectChatGateway {
   }
 
   emitReadUpdated(userId: string): void {
-    this.server
-      .to(`user:${userId}`)
-      .emit('direct-chat.read');
+    this.server.to(`user:${userId}`).emit('direct-chat.read');
   }
 }

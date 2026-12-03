@@ -26,16 +26,18 @@ function mockMethods<T>(value: T): { [K in keyof T]: jest.Mock } {
 }
 
 const activitySink = () =>
-  ({ create: jest.fn().mockResolvedValue({}) }) as unknown as
-    ConstructorParameters<typeof WorkspacesService>[3];
+  ({
+    create: jest.fn().mockResolvedValue({}),
+  }) as unknown as ConstructorParameters<typeof WorkspacesService>[3];
 
 // Create WorkspacesService with default test dependencies.
 function createTestWorkspacesService(
   dataSource: DataSource,
   usersService: UsersService = {} as UsersService,
   notificationsService: NotificationsService = {} as NotificationsService,
-  activitiesService: ConstructorParameters<typeof WorkspacesService>[3] =
-    {} as ConstructorParameters<typeof WorkspacesService>[3],
+  activitiesService: ConstructorParameters<
+    typeof WorkspacesService
+  >[3] = {} as ConstructorParameters<typeof WorkspacesService>[3],
 ): WorkspacesService {
   return new WorkspacesService(
     dataSource,
@@ -356,7 +358,10 @@ describe('WorkspacesService update', () => {
     expect(response.name).toBe('Updated Name');
     expect(response.description).toBe('Updated description');
 
-    expect(repository.update).toHaveBeenCalledWith(expect.objectContaining({ id: workspaceId, ownerId }), expect.objectContaining({ updatedAt: expect.any(Date) as unknown }));
+    expect(repository.update).toHaveBeenCalledWith(
+      expect.objectContaining({ id: workspaceId, ownerId }),
+      expect.objectContaining({ updatedAt: expect.any(Date) as unknown }),
+    );
 
     expect(response.name).toBe('Updated Name');
     expect(response.description).toBe('Updated description');
@@ -446,11 +451,19 @@ describe('WorkspacesService archive/unarchive/delete', () => {
       getRepository: jest.fn().mockReturnValue(repository),
     } as unknown as DataSource;
 
-    const service = createTestWorkspacesService(dataSource, undefined as never, undefined as never, activitySink());
+    const service = createTestWorkspacesService(
+      dataSource,
+      undefined as never,
+      undefined as never,
+      activitySink(),
+    );
 
     const response = await service.archive(workspaceId, ownerId);
 
-    expect(repository.update).toHaveBeenCalledWith(expect.objectContaining({ id: workspaceId, ownerId }), expect.objectContaining({ updatedAt: expect.any(Date) as unknown }));
+    expect(repository.update).toHaveBeenCalledWith(
+      expect.objectContaining({ id: workspaceId, ownerId }),
+      expect.objectContaining({ updatedAt: expect.any(Date) as unknown }),
+    );
     expect(response.archivedAt).toBeInstanceOf(Date);
   });
 
@@ -505,11 +518,19 @@ describe('WorkspacesService archive/unarchive/delete', () => {
       getRepository: jest.fn().mockReturnValue(repository),
     } as unknown as DataSource;
 
-    const service = createTestWorkspacesService(dataSource, undefined as never, undefined as never, activitySink());
+    const service = createTestWorkspacesService(
+      dataSource,
+      undefined as never,
+      undefined as never,
+      activitySink(),
+    );
 
     const response = await service.unarchive(workspaceId, ownerId);
 
-    expect(repository.update).toHaveBeenCalledWith(expect.objectContaining({ id: workspaceId, ownerId }), expect.objectContaining({ updatedAt: expect.any(Date) as unknown }));
+    expect(repository.update).toHaveBeenCalledWith(
+      expect.objectContaining({ id: workspaceId, ownerId }),
+      expect.objectContaining({ updatedAt: expect.any(Date) as unknown }),
+    );
     expect(response.archivedAt).toBeNull();
   });
 
@@ -568,7 +589,10 @@ describe('WorkspacesService archive/unarchive/delete', () => {
 
     await service.softDelete(workspaceId, ownerId);
 
-    expect(repository.update).toHaveBeenCalledWith(expect.objectContaining({ id: workspaceId, ownerId }), expect.objectContaining({ updatedAt: expect.any(Date) as unknown }));
+    expect(repository.update).toHaveBeenCalledWith(
+      expect.objectContaining({ id: workspaceId, ownerId }),
+      expect.objectContaining({ updatedAt: expect.any(Date) as unknown }),
+    );
   });
 
   it('returns 404 when deleting a missing workspace', async () => {
@@ -1057,7 +1081,7 @@ describe('WorkspacesService createInvitation', () => {
     };
 
     const dataSource = {
-      transaction: jest.fn(async callback => callback(transactionManager)),
+      transaction: jest.fn(async (callback) => callback(transactionManager)),
       getRepository: jest.fn((entity) => {
         if (entity === Workspace) {
           return workspaceRepository;
@@ -2216,7 +2240,12 @@ describe('WorkspacesService cancelInvitation', () => {
       }),
     } as unknown as DataSource;
 
-    const service = createTestWorkspacesService(dataSource, {} as UsersService, undefined as never, activitySink());
+    const service = createTestWorkspacesService(
+      dataSource,
+      {} as UsersService,
+      undefined as never,
+      activitySink(),
+    );
 
     const response = await service.cancelInvitation(
       workspaceId,
@@ -2364,7 +2393,10 @@ describe('WorkspacesService kanban settings', () => {
   });
 
   it('returns 403 when non-member reads kanban settings', async () => {
-    const service = createTestWorkspacesService({} as DataSource, {} as UsersService);
+    const service = createTestWorkspacesService(
+      {} as DataSource,
+      {} as UsersService,
+    );
 
     jest
       .spyOn(service, 'findOneForUser')
@@ -2415,7 +2447,12 @@ describe('WorkspacesService kanban settings', () => {
       }),
     } as unknown as DataSource;
 
-    const service = createTestWorkspacesService(dataSource, {} as UsersService, undefined as never, activitySink());
+    const service = createTestWorkspacesService(
+      dataSource,
+      {} as UsersService,
+      undefined as never,
+      activitySink(),
+    );
 
     const result = await service.updateKanbanSettings(workspaceId, ownerId, {
       activeWipLimit: 5,
@@ -2430,7 +2467,10 @@ describe('WorkspacesService kanban settings', () => {
   });
 
   it('returns 400 for empty kanban settings update', async () => {
-    const service = createTestWorkspacesService({} as DataSource, {} as UsersService);
+    const service = createTestWorkspacesService(
+      {} as DataSource,
+      {} as UsersService,
+    );
 
     await expect(
       service.updateKanbanSettings(workspaceId, ownerId, {}),

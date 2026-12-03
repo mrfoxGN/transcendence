@@ -38,7 +38,12 @@ export class Workspace {
   })
   description!: string | null;
 
-  @Column({ name: 'reporting_time_zone', type: 'varchar', length: 80, default: defaultWorkspaceTimeZone })
+  @Column({
+    name: 'reporting_time_zone',
+    type: 'varchar',
+    length: 80,
+    default: defaultWorkspaceTimeZone,
+  })
   reportingTimeZone?: string;
 
   @Column({

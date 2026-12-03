@@ -223,14 +223,17 @@ describe('FilesController', () => {
     );
   });
 
-  it('rejects renaming with invalid characters or empty string', async () => {
-    await request(httpServer())
-      .patch(`/workspaces/${workspaceId}/files/${fileId}`)
-      .send({ displayName: 'bad/filename' })
-      .expect(400);
+  it.each(['bad/filename', ''])(
+    'rejects an invalid display name %j',
+    async (displayName) => {
+      await request(httpServer())
+        .patch(`/workspaces/${workspaceId}/files/${fileId}`)
+        .send({ displayName })
+        .expect(400);
 
-    expect(filesService.rename).not.toHaveBeenCalled();
-  });
+      expect(filesService.rename).not.toHaveBeenCalled();
+    },
+  );
 
   it('deletes a file with 204', async () => {
     filesService.remove.mockResolvedValue(undefined);

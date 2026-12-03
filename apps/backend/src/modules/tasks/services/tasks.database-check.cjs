@@ -5,17 +5,13 @@ const { NestFactory } = require('@nestjs/core');
 const { DataSource } = require('typeorm');
 
 const { AppModule } = require('../../../app.module.ts');
-const {
-  TaskStatus,
-} = require('../../../database/enums/database.enums.ts');
+const { TaskStatus } = require('../../../database/enums/database.enums.ts');
 const { TasksService } = require('./tasks.service.ts');
 const { Task } = require('../entities/task.entity.ts');
 const {
   TaskStatusHistory,
 } = require('../entities/task-status-history.entity.ts');
-const {
-  Workspace,
-} = require('../../workspaces/entities/workspace.entity.ts');
+const { Workspace } = require('../../workspaces/entities/workspace.entity.ts');
 
 const token = process.env.TEST_TOKEN;
 const baseUrl = 'http://127.0.0.1:3000';
@@ -102,11 +98,9 @@ async function checkDatabase() {
 
   testWorkspaceId = workspace.id;
 
-  await expectHttp(
-    'PATCH',
-    `/workspaces/${testWorkspaceId}/kanban-settings`,
-    { activeWipLimit: 1 },
-  );
+  await expectHttp('PATCH', `/workspaces/${testWorkspaceId}/kanban-settings`, {
+    activeWipLimit: 1,
+  });
 
   const firstTask = await expectHttp(
     'POST',
@@ -138,10 +132,7 @@ async function checkDatabase() {
     historyError = error;
   }
 
-  assert.ok(
-    historyError,
-    'The oversized history note unexpectedly succeeded.',
-  );
+  assert.ok(historyError, 'The oversized history note unexpectedly succeeded.');
 
   const driver = historyError.driverError ?? historyError;
 
@@ -196,9 +187,7 @@ async function checkDatabase() {
     return attempt.value;
   });
 
-  const statuses = results
-    .map((result) => result.status)
-    .sort((a, b) => a - b);
+  const statuses = results.map((result) => result.status).sort((a, b) => a - b);
 
   assert.deepEqual(
     statuses,
@@ -208,15 +197,9 @@ async function checkDatabase() {
 
   const conflict = results.find((result) => result.status === 409);
 
-  assert.equal(
-    conflict.body.message,
-    'Active WIP limit reached',
-  );
+  assert.equal(conflict.body.message, 'Active WIP limit reached');
 
-  const board = await expectHttp(
-    'GET',
-    `/workspaces/${testWorkspaceId}/board`,
-  );
+  const board = await expectHttp('GET', `/workspaces/${testWorkspaceId}/board`);
 
   assert.equal(board.activeWipLimit, 1);
   assert.equal(board.activeCount, 1);
@@ -230,24 +213,17 @@ async function checkDatabase() {
   assert.equal(finalTasks.length, 2);
 
   assert.equal(
-    finalTasks.filter(
-      (task) => task.status === TaskStatus.IN_PROGRESS,
-    ).length,
+    finalTasks.filter((task) => task.status === TaskStatus.IN_PROGRESS).length,
     1,
   );
 
   assert.equal(
-    finalTasks.filter(
-      (task) => task.status === TaskStatus.READY,
-    ).length,
+    finalTasks.filter((task) => task.status === TaskStatus.READY).length,
     1,
   );
 
   const historyCount = await historyRepository.count({
-    where: [
-      { taskId: firstTask.id },
-      { taskId: secondTask.id },
-    ],
+    where: [{ taskId: firstTask.id }, { taskId: secondTask.id }],
   });
 
   // Two READY transitions and one successful IN_PROGRESS transition.
@@ -281,9 +257,7 @@ async function run() {
         console.log('Cleanup: temporary workspace and tasks removed');
       }
     } catch (error) {
-      console.error(
-        `Cleanup failed for ${testWorkspaceId}: ${error.message}`,
-      );
+      console.error(`Cleanup failed for ${testWorkspaceId}: ${error.message}`);
       process.exitCode = 1;
     } finally {
       if (context) {
