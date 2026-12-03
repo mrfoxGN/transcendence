@@ -416,22 +416,20 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     void workspaceRequest(workspacePath, token, { signal: controller.signal })
       .then((response) => response.json() as Promise<WorkspaceProfile>)
       .then((result) => {
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && isCurrentSession(token)) {
           setWorkspace(result);
           setWorkspaceError('');
         }
       })
       .catch((error) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || !isCurrentSession(token)) return;
 
-        if (error instanceof WorkspaceRequestError && [403, 404].includes(error.status))
-          setWorkspace(undefined);
+        if (error instanceof WorkspaceRequestError && [403, 404].includes(error.status)) {
+          window.location.replace('/workspaces');
+          return;
+        }
 
-        if (
-          !workspace ||
-          (error instanceof WorkspaceRequestError && [403, 404].includes(error.status))
-        )
-          setWorkspaceError(error.message);
+        if (!workspace) setWorkspaceError(error.message);
       });
 
     return () => controller.abort();

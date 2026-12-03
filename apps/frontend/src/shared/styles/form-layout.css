@@ -158,3 +158,58 @@
   font-size: var(--font-size-label);
   line-height: var(--line-height-body);
 }
+
+/* Email changes share the same compact form in both profile entry points. */
+.wu-profile-email-field {
+  margin-top: 20px;
+  min-width: 0;
+}
+.wu-profile-email-field .wu-readonly-field {
+  margin-top: 0;
+}
+.wu-profile-email-form,
+.wu-profile-email-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.wu-profile-email-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.wu-profile-email-confirm {
+  padding: 16px;
+  border: 1px solid var(--wu-line);
+  border-radius: 12px;
+  background: var(--wu-surface-soft);
+}
+.wu-profile-email-confirm h4,
+.wu-profile-email-confirm p,
+.wu-profile-email-confirm dl {
+  margin: 0;
+}
+.wu-profile-email-confirm h4 {
+  font-size: 14px;
+  color: var(--wu-ink);
+}
+.wu-profile-email-confirm dl {
+  display: grid;
+  gap: 12px;
+}
+.wu-profile-email-confirm dt {
+  font-size: 12px;
+  color: var(--wu-muted);
+  margin-bottom: 4px;
+}
+.wu-profile-email-confirm dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--wu-ink);
+}
+.wu-profile-email-confirm .wu-field-hint {
+  line-height: 1.6;
+}

@@ -1,4 +1,4 @@
-import { assertCurrentSession } from './auth/session-identity';
+import { assertCurrentSession, sessionKey } from './auth/session-identity';
 
 export function safeWorkspaceDestination(value: string | null) {
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\'))
@@ -18,6 +18,34 @@ export function authRoute(path: string, destination: string) {
 
 export function requestedWorkspace() {
   return safeWorkspaceDestination(new URLSearchParams(location.search).get('next'));
+}
+
+/** Validate a return URL against the account signing in, not the previous account. */
+export async function resolveWorkspaceDestination(value: string, token: string) {
+  const destination = safeWorkspaceDestination(value);
+  const workspaceId = new URL(destination, location.origin).pathname.split('/')[2];
+
+  if (!workspaceId) return destination;
+
+  // Login has not installed the new token yet; abandon this result if another session intervenes.
+  const previousToken = sessionStorage.getItem(sessionKey);
+
+  try {
+    const response = await fetch('/api/workspaces/' + encodeURIComponent(workspaceId), {
+      cache: 'no-store',
+      headers: { Authorization: 'Bearer ' + token },
+    });
+
+    if (sessionStorage.getItem(sessionKey) !== previousToken)
+      throw new DOMException('Session changed.', 'AbortError');
+
+    return response.ok ? destination : '/workspaces';
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+
+    // The selector can recover from an unavailable server without reopening an old workspace.
+    return '/workspaces';
+  }
 }
 
 /** Preserve machine-readable auth failures for translated feedback and server cooldowns. */
