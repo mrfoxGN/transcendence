@@ -322,7 +322,16 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
                 <ResendCodeButton
                   storageKey={`devup_2fa_resend_${twoFactorToken.slice(-8)}`}
                   cooldownSeconds={60}
+                  onError={(error) =>
+                    setErrorMessage(
+                      language === 'en' && error instanceof Error
+                        ? error.message
+                        : 'authResend2faFailed',
+                    )
+                  }
                   onResend={async () => {
+                    setErrorMessage('');
+                    setTwoFactorNotice('');
                     const res = await fetch('/api/auth/login/2fa/resend', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },

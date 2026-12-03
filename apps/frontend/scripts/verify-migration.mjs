@@ -327,12 +327,18 @@ const apiFixture = async (route) => {
   if (method !== 'GET') writes.push({ path, method, body });
   if (
     !process.env.FRIENDSHIPS_ONLY &&
+    !process.env.UNIFIED_NOTIFICATIONS_ONLY &&
     !process.env.A11Y_ONLY &&
     path === 'friendships/requests' &&
     method === 'GET'
   )
     return json([]);
-  if ((process.env.FRIENDSHIPS_ONLY || process.env.A11Y_ONLY) && path.startsWith('friendships')) {
+  if (
+    (process.env.FRIENDSHIPS_ONLY ||
+      process.env.UNIFIED_NOTIFICATIONS_ONLY ||
+      process.env.A11Y_ONLY) &&
+    path.startsWith('friendships')
+  ) {
     assert.equal(request.headers().authorization, 'Bearer test-contract-token');
     const fail = (status) =>
       route.fulfill({
@@ -2128,6 +2134,114 @@ try {
     );
     process.exit(0);
   }
+  if (process.env.ACTIVITY_POSITION_ONLY === '1') {
+    let onlyPosition = false;
+    await page.route('**/api/workspaces/*/activities**', async (route) => {
+      const base = {
+        actorUserId: uid,
+        actorName: 'Alex Morgan',
+        resourceType: 'task',
+        resourceId: 't1',
+        createdAt: new Date().toISOString(),
+        resourceState: 'available',
+      };
+      const position = {
+        ...base,
+        id: 'position',
+        actionType: 'TASK_UPDATED',
+        metadata: { title: 'Position-only entry', changes: { position: 2 } },
+      };
+      const items = onlyPosition
+        ? [position]
+        : [
+            {
+              ...base,
+              id: 'move',
+              actionType: 'TASK_STATUS_CHANGED',
+              metadata: { title: 'Moved task entry', fromStatus: 'TODO', toStatus: 'READY' },
+            },
+            position,
+            {
+              ...base,
+              id: 'edit',
+              actionType: 'TASK_UPDATED',
+              metadata: { title: 'Task title edit', changes: { title: 'Changed title' } },
+            },
+            {
+              ...base,
+              id: 'mixed',
+              actionType: 'TASK_UPDATED',
+              metadata: {
+                title: 'Mixed position and content edit',
+                changes: { position: 3, description: 'Updated description' },
+              },
+            },
+            {
+              ...base,
+              id: 'workspace',
+              resourceType: 'workspace',
+              resourceId: wid,
+              actionType: 'WORKSPACE_UPDATED',
+              metadata: { title: 'Actual workspace settings change' },
+            },
+          ];
+      const response = new URL(route.request().url()).searchParams.has('limit')
+        ? items
+        : { items, hasNext: false };
+      await route.fulfill({ contentType: 'application/json', body: JSON.stringify(response) });
+    });
+    for (const theme of ['light', 'dark']) {
+      profile.theme = theme;
+      await page.goto(root + 'activity');
+      await page.locator('.wu-event-row').first().waitFor();
+      assert.equal(await page.locator('.wu-event-row').count(), 4);
+      assert.equal(await page.getByText('Position-only entry', { exact: true }).count(), 0);
+      assert.equal(
+        await page
+          .locator('.wu-event-copy > p')
+          .filter({ hasText: /moved a task/i })
+          .count(),
+        1,
+      );
+      assert.equal(
+        await page
+          .locator('.wu-event-copy > p')
+          .filter({ hasText: /updated a task/i })
+          .count(),
+        2,
+      );
+      assert.equal(
+        await page
+          .locator('.wu-event-copy > p')
+          .filter({ hasText: /updated the workspace/i })
+          .count(),
+        1,
+        'Real workspace changes remain',
+      );
+      await page.goto(root + 'home');
+      await page
+        .locator('.wu-home-activity')
+        .getByText('Moved task entry', { exact: true })
+        .waitFor();
+      assert.equal(
+        await page
+          .locator('.wu-home-activity')
+          .getByText('Position-only entry', { exact: true })
+          .count(),
+        0,
+      );
+    }
+    onlyPosition = true;
+    await page.goto(root + 'activity');
+    await page.getByText('No activity in this view', { exact: true }).waitFor();
+    assert.equal(await page.locator('.wu-event-row').count(), 0);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Activity position filter passed: movement shown once, task edits and genuine workspace updates preserved, both feeds/themes, and filtered empty state.',
+    );
+    process.exit(0);
+  }
   if (process.env.ACTIVITY_ONLY === '1') {
     for (const theme of ['light', 'dark'])
       for (const width of [1440, 390]) {
@@ -2570,6 +2684,30 @@ try {
     emit('self', 'team', uid);
     await page.waitForTimeout(350);
     assert.equal(await toast.count(), 0, 'Own messages stay quiet');
+    emit('superseded-team');
+    await toast.waitFor();
+    emit('latest-direct', 'dm1');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.wu-notification-toast')?.getAttribute('data-notice-id') ===
+        'message-dm1',
+    );
+    assert.equal(await page.locator('.wu-notification-toast').count(), 1);
+    const topBounds = await toast.boundingBox();
+    assert.ok(topBounds.y >= 0 && topBounds.y <= 20, 'Popup sits at viewport top');
+    assert.ok(
+      Math.abs(topBounds.x + topBounds.width / 2 - page.viewportSize().width / 2) < 2,
+      'Popup is centered',
+    );
+    assert.equal(
+      await toast
+        .locator('.wu-message-toast-progress')
+        .evaluate((node) => getComputedStyle(node).animationDuration),
+      '3s',
+    );
+    await toast.getByRole('button', { name: 'Dismiss notification', exact: true }).click();
+    await page.waitForTimeout(150);
+    assert.equal(await toast.count(), 0, 'Superseded popup does not reappear');
     emit('notice-1');
     await toast.waitFor();
     emit('notice-1');
@@ -2642,7 +2780,7 @@ try {
       await toast.hover();
       const box = await toast.boundingBox();
       assert.ok(box.x >= 0 && box.x + box.width <= width, 'Toast fits viewport');
-      assert.ok(box.y >= 50, 'Toast is below app header');
+      assert.ok(box.y >= 0 && box.y <= 20, 'Toast sits at the top of the viewport');
       await page.screenshot({
         path: `/tmp/devup-migration-artifacts/message-toast-dark-${width}.png`,
       });

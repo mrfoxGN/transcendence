@@ -17,7 +17,7 @@ import { Select } from '../shared/controls/Select';
 import { useLanguage } from '../shared/i18n/LanguageProvider';
 import { IllustratedEmptyState } from '../shared/illustrations/EmptyIllustration';
 import { sessionKey, signOut } from './auth/session';
-import { cacheConfirmedTheme, readCachedTheme } from './auth/theme-cache';
+import { cacheConfirmedTheme, readCachedTheme, readDeviceTheme } from './auth/theme-cache';
 import './workspace-app.css';
 import { MessageToast } from './workspace/MessageToast';
 import { NotificationInbox } from './workspace/NotificationInbox';
@@ -246,7 +246,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     id: '',
     username: 'Workspace member',
     email: '',
-    theme: readCachedTheme(token) ?? 'system',
+    theme: readCachedTheme(token) ?? readDeviceTheme(),
   }));
   const {
     id: profileId,
@@ -901,6 +901,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             workspaceId={workspaceId}
             path={projectsPath}
             token={token}
+            today={today}
             readOnly={archived}
           />
         );
@@ -1354,6 +1355,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
           }
           token={token}
           profileId={profileId}
+          today={today}
           onClose={() => setSelectedTask(null)}
           onChange={() => setBoardAttempt((value) => value + 1)}
           files={(workspaceFiles.items ?? []).filter((file) => file.taskId === selectedTask.id)}
@@ -1425,7 +1427,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                   <Input
                     name="dueDate"
                     type="date"
-                    min="1000-01-01"
+                    min={today}
                     max="9999-12-31"
                     readOnly={taskSaving}
                   />

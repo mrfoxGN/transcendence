@@ -13,6 +13,7 @@ export function ProfileIdentityFields({
   onSubmit,
   onChangeAvatar,
   onRemoveAvatar,
+  onVerifyEmail,
 }: {
   profile: PersonalProfile;
   busy: boolean;
@@ -21,6 +22,7 @@ export function ProfileIdentityFields({
   onSubmit: (event: FormEvent) => void;
   onChangeAvatar: () => void;
   onRemoveAvatar: () => void;
+  onVerifyEmail?: () => void;
 }) {
   const isDirty = usernameInput.trim() !== profile.username && usernameInput.trim().length >= 3;
   return (
@@ -115,6 +117,12 @@ export function ProfileIdentityFields({
         <div className="wu-readonly-field">
           <span>{i18nText('Email address')}</span>
           <strong>{profile.email}</strong>
+          {!profile.emailVerified && onVerifyEmail && (
+            <Button type="button" disabled={busy} onClick={onVerifyEmail}>
+              <ShieldCheck size={14} aria-hidden="true" />
+              {i18nText('Verify email')}
+            </Button>
+          )}
         </div>
       </div>
     </>

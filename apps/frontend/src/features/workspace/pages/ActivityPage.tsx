@@ -49,6 +49,13 @@ const eventStyles: Record<string, { label: string; icon: LucideIcon; tone: strin
     icon: ListPlus,
     tone: 'blue',
   },
+  TASK_UPDATED: {
+    get label() {
+      return i18nText('Updated a task');
+    },
+    icon: FilePenLine,
+    tone: 'blue',
+  },
   TASK_STATUS_CHANGED: {
     get label() {
       return i18nText('Moved a task');
@@ -384,7 +391,7 @@ function HomeActivityFeed({
 }
 
 export function WorkspaceActivityList({
-  items,
+  items: rawItems,
   members,
   openResource,
   home = false,
@@ -399,6 +406,14 @@ export function WorkspaceActivityList({
   timeZone?: string;
 }) {
   useLanguage();
+  const items = rawItems.filter((event) => {
+    if (event.actionType !== 'TASK_UPDATED' || event.resourceType !== 'task') return true;
+    const changes = event.metadata?.changes;
+    if (!changes || typeof changes !== 'object' || Array.isArray(changes)) return true;
+    const fields = Object.keys(changes);
+    // Board moves already have a status event; the subsequent position PATCH is layout noise.
+    return fields.length !== 1 || fields[0] !== 'position';
+  });
   if (!items.length)
     return (
       <IllustratedEmptyState

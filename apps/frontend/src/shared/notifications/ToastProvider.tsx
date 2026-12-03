@@ -36,15 +36,7 @@ const Context = createContext<{
   notify: (notice: ToastInput) => string;
   dismiss: (id: string, invoke?: boolean) => void;
 } | null>(null);
-const priorities: Record<ToastKind, number> = {
-  error: 0,
-  warning: 1,
-  'friend-request': 2,
-  message: 3,
-  success: 4,
-};
-
-/** One shared queue: preserve important failures and avoid competing fixed-position cards. */
+/** One visible popup: each new notice replaces the previous one without a backlog. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastNotice[]>([]);
   const current = useRef(items);
@@ -54,18 +46,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const id = input.id ?? 'notice-' + ++serial.current;
     if (dismissed.current.has(id) && dismissed.current.get(id) === input.version) return id;
     const next = { ...input, id };
-    const index = current.current.findIndex((item) => item.id === id);
-    current.current =
-      index < 0
-        ? [...current.current, next]
-        : current.current.map((item) => (item.id === id ? next : item));
-    // Repeated feedback has a stable ID; keep only a bounded history of transient notices.
-    if (current.current.length > 30) {
-      const expendable = current.current.find(
-        (item) => item.kind === 'success' || item.kind === 'message',
-      );
-      if (expendable) current.current = current.current.filter((item) => item.id !== expendable.id);
+    for (const previous of current.current) {
+      if (previous.id !== id) dismissed.current.set(previous.id, previous.version);
     }
+    if (dismissed.current.size > 300)
+      dismissed.current.delete(dismissed.current.keys().next().value!);
+    current.current = [next];
     setItems(current.current);
     return id;
   }, []);
@@ -83,7 +69,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
   const value = useMemo(
     () => ({
-      items: [...items].sort((a, b) => priorities[a.kind] - priorities[b.kind]),
+      items,
       notify,
       dismiss,
     }),

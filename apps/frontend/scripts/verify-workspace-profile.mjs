@@ -97,6 +97,62 @@ try {
     assert.deepEqual(errors, []);
     await context.close();
   }
+  const verificationContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const verificationPage = await verificationContext.newPage();
+  let verificationProfile = {
+    id: 'verify-user',
+    username: 'Alex',
+    email: 'alex@example.test',
+    emailVerified: false,
+    avatarUrl: null,
+    theme: 'dark',
+  };
+  let sends = 0;
+  let confirmations = 0;
+  await verificationPage.addInitScript(() =>
+    sessionStorage.setItem('devup.access-token', 'verification-profile-fixture'),
+  );
+  await verificationPage.route('**/api/**', async (route) => {
+    const path = new URL(route.request().url()).pathname.slice(5);
+    let result = [];
+    if (path === 'auth/profile') result = verificationProfile;
+    if (path === 'auth/email-verification/request') {
+      sends++;
+      result = {};
+    }
+    if (path === 'auth/email-verification/confirm') {
+      assert.deepEqual(route.request().postDataJSON(), { code: '123456' });
+      confirmations++;
+      verificationProfile = { ...verificationProfile, emailVerified: true };
+      result = {};
+    }
+    if (path.includes('unread-count')) result = { count: 0 };
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify(result) });
+  });
+  await verificationPage.goto(base + '/workspaces');
+  await verificationPage.getByRole('button', { name: 'Edit profile', exact: true }).click();
+  await verificationPage
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Verify email', exact: true })
+    .click();
+  await verificationPage.getByRole('timer').waitFor();
+  assert.equal(sends, 1);
+  await verificationPage.locator('.otp-box').first().fill('123456');
+  await verificationPage
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Verify email', exact: true })
+    .click();
+  await verificationPage.getByRole('dialog', { name: 'Edit profile', exact: true }).waitFor();
+  assert.equal(confirmations, 1);
+  await verificationPage.getByRole('dialog').getByText('Verified', { exact: true }).waitFor();
+  assert.equal(
+    await verificationPage
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Verify email', exact: true })
+      .count(),
+    0,
+  );
+  await verificationContext.close();
   console.log(
     'Shared profile passed: identity fields, username update, avatar removal/selection, immediate account update, error recovery, light/dark, desktop/mobile, and Escape.',
   );

@@ -182,9 +182,7 @@ export function useWorkspaceChat(
         setNotices((current) => {
           const existing = current.find((item) => item.threadId === id);
           const notice = { threadId: id, message, count: (existing?.count ?? 0) + 1, workspaceId };
-          return existing
-            ? current.map((item) => (item.threadId === id ? notice : item))
-            : [...current, notice].slice(-3);
+          return [notice];
         });
       }
       if (id !== 'team') {

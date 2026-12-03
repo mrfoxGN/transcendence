@@ -5,7 +5,7 @@ import { useToasts } from '../../shared/notifications/ToastProvider';
 import type { MessageNotice } from './workspace-chat';
 import type { Member } from './workspace-tasks';
 
-/** Adapt chat notices to the shared queue without changing chat delivery or unread state. */
+/** Adapt chat notices to the shared popup without changing chat delivery or unread state. */
 export function MessageToast({
   notice,
   members,

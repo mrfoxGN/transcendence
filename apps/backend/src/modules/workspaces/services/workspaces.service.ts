@@ -88,7 +88,7 @@ export class WorkspacesService {
     manager: EntityManager,
     workspaceId: string,
     userId: string,
-  ): Promise<void> {
+  ): Promise<Workspace> {
     const workspace = await this.lockWorkspace(manager, workspaceId);
 
     const isMember = await manager
@@ -100,6 +100,7 @@ export class WorkspacesService {
     }
 
     assertWorkspaceWritable(workspace);
+    return workspace;
   }
 
   async lockAssignmentMemberships(

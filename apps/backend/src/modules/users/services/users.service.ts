@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -299,7 +301,9 @@ export class UsersService {
 
   async createEmailVerificationCode(
     userId: string,
-  ): Promise<{ email: string; code: string } | null> {
+  ): Promise<
+    { email: string; code: string } | { alreadyVerified: true } | null
+  > {
     const user = await this.usersRepository.findOneBy({
       id: userId,
       deletedAt: IsNull(),
@@ -310,17 +314,21 @@ export class UsersService {
     }
 
     if (user.verifiedEmail === user.email) {
-      return null;
+      return { alreadyVerified: true };
     }
 
     const now = new Date();
 
-    // Allow another request after one minute.
-    if (
-      user.emailVerifyExpiresAt &&
-      user.emailVerifyExpiresAt.getTime() > now.getTime() + 9 * 60 * 1000
-    ) {
-      return null;
+    if (user.emailVerifyExpiresAt) {
+      const resendAt = user.emailVerifyExpiresAt.getTime() - 9 * 60 * 1000;
+      const retryAfterSeconds = Math.ceil((resendAt - now.getTime()) / 1000);
+
+      if (retryAfterSeconds > 0) {
+        throw new HttpException(
+          { code: 'VERIFICATION_COOLDOWN', retryAfterSeconds },
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
     }
 
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');

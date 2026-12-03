@@ -356,7 +356,7 @@ describe('TasksService', () => {
     });
 
     it('trims the title, converts the due date, and preserves omitted fields', async () => {
-      const dueAt = '2026-12-01T10:00:00.000Z';
+      const dueAt = '2099-12-01T10:00:00.000Z';
       await service.update(taskId, userId, { title: '  Updated  ', dueAt });
       const changes = (tasks.update.mock.calls as unknown[][])[0][1];
       expect(changes).toEqual({
@@ -367,11 +367,45 @@ describe('TasksService', () => {
     });
 
     it('stores a calendar deadline independently of the legacy timestamp', async () => {
-      await service.update(taskId, userId, { dueDate: '2026-03-23' });
+      await service.update(taskId, userId, { dueDate: '2099-03-23' });
       expect(tasks.update).toHaveBeenCalledWith(expect.anything() as unknown, {
         dueAt: expect.any(Date) as unknown,
         updatedAt: expect.any(Date) as unknown,
       });
+    });
+
+    it('rejects setting a past due date on create or update', async () => {
+      await expect(
+        service.create(workspaceId, userId, {
+          title: 'Past task',
+          dueDate: '1990-01-01',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.create(workspaceId, userId, {
+          title: 'Past timestamp task',
+          dueAt: '1990-01-01T10:00:00.000Z',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.update(taskId, userId, { dueDate: '1990-01-01' }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.update(taskId, userId, { dueAt: '1990-01-01T10:00:00.000Z' }),
+      ).rejects.toThrow(BadRequestException);
+      expect(tasks.update).not.toHaveBeenCalled();
+    });
+
+    it('allows keeping an existing past due date or clearing it', async () => {
+      tasks.findOne.mockResolvedValue(
+        makeTask({ dueAt: new Date('1990-01-01T23:59:59.999Z') }),
+      );
+      await service.update(taskId, userId, { dueDate: '1990-01-01' });
+      await service.update(taskId, userId, { dueDate: null });
+      expect(tasks.update).toHaveBeenCalledTimes(2);
     });
 
     it('allows nullable task fields to be cleared', async () => {
@@ -524,6 +558,31 @@ describe('TasksService', () => {
         completedAt: null,
       });
       expect(history.save).toHaveBeenCalled();
+    });
+
+    it('records status history for dependents moved back to ready', async () => {
+      task.status = TaskStatus.DONE;
+      const dependent = makeTask({
+        id: otherTaskId,
+        status: TaskStatus.REVIEW,
+      });
+      query.getMany.mockResolvedValue([task, dependent]);
+      dependencies.find.mockResolvedValue([
+        { taskId: dependent.id, dependsOnTaskId: taskId },
+      ]);
+
+      await service.transition(taskId, userId, { toStatus: TaskStatus.REVIEW });
+
+      expect(dependent.status).toBe(TaskStatus.READY);
+      expect(history.save).toHaveBeenCalledWith([
+        expect.objectContaining({
+          taskId: otherTaskId,
+          fromStatus: TaskStatus.REVIEW,
+          toStatus: TaskStatus.READY,
+          changedById: userId,
+          changedAt: dependent.updatedAt,
+        }),
+      ]);
     });
 
     const allowed: Array<[TaskStatus, TaskStatus]> = [
@@ -688,7 +747,7 @@ describe('TasksService', () => {
     it('creates and assigns a task in the same transaction', async () => {
       transactionTasks.save.mockImplementation(value => Promise.resolve({ ...value, taskNumber: 42 }));
       const result = await service.create(workspaceId, userId, {
-        title: 'Assigned task', assigneeId: otherUserId, priority: TaskPriority.HIGH, dueDate: '2026-12-01',
+        title: 'Assigned task', assigneeId: otherUserId, priority: TaskPriority.HIGH, dueDate: '2099-12-01',
       });
       expect(result).toMatchObject({ taskKey: 'TASK-42', priority: TaskPriority.HIGH, dueAt: expect.any(Date) });
       expect(assignments.save).toHaveBeenCalledWith(expect.objectContaining({ taskId: result.id, userId: otherUserId, assignedById: userId }));
