@@ -1,4 +1,4 @@
-import { signOut } from '../auth/session';
+import { isCurrentSession, signOut } from '../auth/session';
 import { notifyWorkspaceChange } from './workspace-sync';
 import { WorkspaceRequestError, type WorkspaceFile } from './workspace-api';
 
@@ -71,6 +71,10 @@ export async function uploadWorkspaceFile(
       if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
     };
     request.onload = () => {
+      if (!isCurrentSession(token)) {
+        reject(new DOMException('Session changed.', 'AbortError'));
+        return;
+      }
       if (request.status === 401) signOut(true);
       if (request.status >= 200 && request.status < 300 && request.response?.id) {
         notifyWorkspaceChange(path);

@@ -79,6 +79,7 @@ export function LandingPage() {
       setSignedIn(Boolean(token));
       if (!token) return;
       void fetch('/api/auth/profile', {
+        cache: 'no-store',
         headers: { Authorization: 'Bearer ' + token },
         signal: controller.signal,
       })

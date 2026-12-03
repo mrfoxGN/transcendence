@@ -1,3 +1,4 @@
+import { isCurrentSession } from './session-identity';
 import { ToastViewport } from '../../shared/notifications/ToastViewport';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -26,12 +27,17 @@ export function EntryAppearance({ children }: { children: ReactNode }) {
     if (!token) return;
     const controller = new AbortController();
     void fetch('/api/auth/profile', {
+      cache: 'no-store',
       headers: { Authorization: 'Bearer ' + token },
       signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((profile) => {
-        if (!controller.signal.aborted && ['light', 'dark', 'system'].includes(profile?.theme)) {
+        if (
+          !controller.signal.aborted &&
+          isCurrentSession(token) &&
+          ['light', 'dark', 'system'].includes(profile?.theme)
+        ) {
           profileId.current = profile.id;
         }
       })

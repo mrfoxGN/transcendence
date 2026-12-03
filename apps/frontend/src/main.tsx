@@ -1,3 +1,4 @@
+import { installSessionLifecycle } from './features/auth/session-lifecycle';
 import { readDeviceTheme } from './features/auth/theme-cache';
 import { ToastProvider } from './shared/notifications/ToastProvider';
 import { SkipLink } from './shared/ui/SkipLink';
@@ -40,7 +41,10 @@ const recoveryMode =
 
 const workspacePath = /^\/workspaces(?:\/([^/]+))?$/.exec(path);
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!;
+installSessionLifecycle(root);
+
+createRoot(root).render(
   <StrictMode>
     <LanguageProvider>
       <ToastProvider>

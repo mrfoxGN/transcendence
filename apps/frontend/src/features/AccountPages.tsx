@@ -18,7 +18,7 @@ import { AccountRequestError, accountRequest, authRoute, requestedWorkspace } fr
 import { EntryThemeControl } from './auth/EntryAppearance';
 import { OtpCodeInput } from './auth/OtpCodeInput';
 import { ResendCodeButton } from './auth/ResendCodeButton';
-import { sessionKey } from './auth/session';
+import { isCurrentSession, sessionKey } from './auth/session';
 import { VerifiedUserBadge } from './auth/VerifiedUserBadge';
 import { AvatarPicker, type AvatarSelection } from './AvatarPicker';
 import './landing/auth.css';
@@ -282,22 +282,24 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
   const [profileLoading, setProfileLoading] = useState(mode === 'verify' && Boolean(token));
   useEffect(() => {
     if (mode !== 'verify' || !token) return;
+    setUserProfile(null);
+    setProfileLoading(true);
     const controller = new AbortController();
     fetch('/api/auth/profile', {
+      cache: 'no-store',
       headers: { Authorization: 'Bearer ' + token },
       signal: controller.signal,
     })
       .then(async (res) => {
         if (res.ok) {
           const profile = await res.json();
-          setUserProfile(profile);
-          if (profile.emailVerified) {
-            setComplete(true);
-          }
+          if (!controller.signal.aborted && isCurrentSession(token)) setUserProfile(profile);
         }
       })
       .catch(() => {})
-      .finally(() => setProfileLoading(false));
+      .finally(() => {
+        if (!controller.signal.aborted && isCurrentSession(token)) setProfileLoading(false);
+      });
     return () => controller.abort();
   }, [mode, token]);
   const isPasswordValid = newPassword.length >= 8;
@@ -353,8 +355,8 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
   let title = t('authResetTitle');
   let subtitle = t('authResetDescription');
   if (mode === 'verify') {
-    title = complete ? t('authEmailVerified') : t('authVerifyEmailTitle');
-    subtitle = complete ? t('authEmailActive') : t('authVerifyDescription');
+    title = userProfile?.emailVerified ? t('authEmailVerified') : t('authVerifyEmailTitle');
+    subtitle = userProfile?.emailVerified ? t('authEmailActive') : t('authVerifyDescription');
   } else if (resetStep && !complete) {
     title = t('authNewPasswordTitle');
     subtitle = t('authNewPasswordDescription');
@@ -378,7 +380,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
               <span className="auth-spinner" aria-hidden="true" />
               <span>{t('authLoadingAccount')}</span>
             </div>
-          ) : complete || userProfile?.emailVerified ? (
+          ) : userProfile?.emailVerified ? (
             <div className="auth-success-card" role="status">
               <div className="auth-success-icon" aria-hidden="true">
                 <ShieldCheck size={32} />
@@ -397,7 +399,12 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
                 token={token}
                 autoSend
                 email={userProfile?.email}
-                onVerified={() => setComplete(true)}
+                onVerified={() => {
+                  if (isCurrentSession(token))
+                    setUserProfile((current) =>
+                      current ? { ...current, emailVerified: true } : current,
+                    );
+                }}
               />
               <div className="auth-skip-row">
                 <a className="auth-text-link" href={destination}>
@@ -664,10 +671,12 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
     }
     const controller = new AbortController();
     void fetch('/api/auth/profile', {
+      cache: 'no-store',
       headers: { Authorization: 'Bearer ' + token },
       signal: controller.signal,
     })
       .then(async (response) => {
+        if (!isCurrentSession(token)) return;
         if (response.status === 401) {
           sessionStorage.removeItem(sessionKey);
           location.replace(authRoute('/login', destination) + '&onboarding=1');
@@ -675,7 +684,7 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
         }
         if (!response.ok) throw new Error('authProfileLoadFailed');
         const result = await response.json();
-        if (!controller.signal.aborted) setProfile(result);
+        if (!controller.signal.aborted && isCurrentSession(token)) setProfile(result);
       })
       .catch(() => {
         if (!controller.signal.aborted) setLoadError('authProfileRefresh');
@@ -759,7 +768,9 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
                 token={token}
                 autoSend
                 email={profile.email}
-                onVerified={() => setProfile({ ...profile, emailVerified: true })}
+                onVerified={() => {
+                  if (isCurrentSession(token)) setProfile({ ...profile, emailVerified: true });
+                }}
               />
             )}
 

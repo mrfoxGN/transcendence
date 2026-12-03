@@ -1,3 +1,5 @@
+import { assertCurrentSession } from './auth/session-identity';
+
 export function safeWorkspaceDestination(value: string | null) {
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\'))
     return '/workspaces';
@@ -42,8 +44,10 @@ export async function accountRequest<T = void>(
     },
     body: body ? JSON.stringify(body) : undefined,
   });
+  assertCurrentSession(token);
   if (!response.ok) {
     const result = await response.json().catch(() => null);
+    assertCurrentSession(token);
     const header = response.headers.get('Retry-After');
     const headerSeconds =
       header === null
@@ -68,5 +72,7 @@ export async function accountRequest<T = void>(
     );
   }
   if (response.status === 204) return undefined as T;
-  return (await response.json().catch(() => undefined)) as T;
+  const result = await response.json().catch(() => undefined);
+  assertCurrentSession(token);
+  return result as T;
 }

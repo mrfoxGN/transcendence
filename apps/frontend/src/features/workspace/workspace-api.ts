@@ -1,6 +1,6 @@
 import { getLocale } from '../../shared/i18n/locale';
 import { useEffect, useState } from 'react';
-import { signOut } from '../auth/session';
+import { assertCurrentSession, signOut } from '../auth/session';
 import { notifyWorkspaceChange, useWorkspaceSync } from './workspace-sync';
 
 export class WorkspaceRequestError extends Error {
@@ -28,9 +28,11 @@ export async function workspaceRequest(
   const headers = new Headers(options.headers);
   headers.set('Authorization', 'Bearer ' + token);
   const response = await fetch('/api/' + path, { ...options, headers });
+  assertCurrentSession(token);
   if (response.status === 401) signOut(true);
   if (!response.ok) {
     const details = await response.json().catch(() => null);
+    assertCurrentSession(token);
     const message = details?.message;
     if (
       response.status === 409 &&
@@ -72,6 +74,7 @@ export function useWorkspaceData<T>(path: string, token: string | null) {
       .then((response) => response.json() as Promise<T>)
       .then((results) => {
         if (controller.signal.aborted) return;
+        assertCurrentSession(token);
         setData(results);
         setLoadedPath(path);
         setFailedPath(undefined);

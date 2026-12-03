@@ -1,3 +1,4 @@
+import { isCurrentSession } from './auth/session-identity';
 import { useFriendRequestNotices } from './workspace/useFriendRequestNotices';
 import { useFeedbackToast, useToasts } from '../shared/notifications/ToastProvider';
 import { ToastViewport } from '../shared/notifications/ToastViewport';
@@ -349,17 +350,19 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     }
     const controller = new AbortController();
     void fetch('/api/auth/profile', {
+      cache: 'no-store',
       headers: { Authorization: `Bearer ${token}` },
       signal: controller.signal,
     })
       .then(async (response) => {
+        if (!isCurrentSession(token)) return;
         if (response.status === 401) {
           signOut(true);
           return;
         }
         if (!response.ok) return;
         const profile = (await response.json()) as PersonalProfile;
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && isCurrentSession(token)) {
           setProfile(profile);
         }
       })
