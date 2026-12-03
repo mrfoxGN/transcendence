@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
+import { IsNull } from 'typeorm';
 import { FilesService } from './files.service';
 
 jest.mock('@nestjs/typeorm', () => ({
@@ -27,6 +28,7 @@ describe('FilesService', () => {
   let repository: {
     create: jest.Mock;
     save: jest.Mock;
+    update: jest.Mock;
     find: jest.Mock;
     findOne: jest.Mock;
   };
@@ -65,6 +67,7 @@ describe('FilesService', () => {
     repository = {
       create: jest.fn(),
       save: jest.fn(),
+      update: jest.fn(),
       find: jest.fn(),
       findOne: jest.fn(),
     };
@@ -299,25 +302,22 @@ describe('FilesService', () => {
 
   describe('rename', () => {
     it('renames a file and records activity', async () => {
-      repository.findOne.mockResolvedValue({
-        ...storedFile,
-        displayName: 'old-name.pdf',
-      });
-      repository.save.mockImplementation((file: unknown) =>
-        Promise.resolve(file),
-      );
+      const file = { ...storedFile, displayName: 'old-name.pdf' };
+      repository.findOne
+        .mockResolvedValueOnce(file)
+        .mockResolvedValueOnce({ ...file, displayName: 'new-name.pdf' });
+      repository.update.mockResolvedValue({ affected: 1 });
 
       const result = await service.rename(workspaceId, fileId, userId, {
         displayName: 'new-name.pdf',
       });
 
       expect(result.displayName).toBe('new-name.pdf');
-      expect(repository.save).toHaveBeenCalledWith(
-        expect.objectContaining({
-          id: fileId,
-          displayName: 'new-name.pdf',
-        }),
+      expect(repository.update).toHaveBeenCalledWith(
+        { id: fileId, workspaceId, deletedAt: IsNull() },
+        { displayName: 'new-name.pdf' },
       );
+      expect(repository.save).not.toHaveBeenCalled();
       expect(activitiesService.create).toHaveBeenCalledWith(
         expect.objectContaining({
           workspaceId,
@@ -333,13 +333,11 @@ describe('FilesService', () => {
     });
 
     it('supports passing displayName as string directly', async () => {
-      repository.findOne.mockResolvedValue({
-        ...storedFile,
-        displayName: 'old-name.pdf',
-      });
-      repository.save.mockImplementation((file: unknown) =>
-        Promise.resolve(file),
-      );
+      const file = { ...storedFile, displayName: 'old-name.pdf' };
+      repository.findOne
+        .mockResolvedValueOnce(file)
+        .mockResolvedValueOnce({ ...file, displayName: 'renamed-file.pdf' });
+      repository.update.mockResolvedValue({ affected: 1 });
 
       const result = await service.rename(
         workspaceId,
@@ -358,20 +356,21 @@ describe('FilesService', () => {
         ownerId,
       });
 
-      repository.findOne.mockResolvedValue({
+      const file = {
         ...storedFile,
         uploaderId: '66666666-6666-4666-8666-666666666666',
-      });
-      repository.save.mockImplementation((file: unknown) =>
-        Promise.resolve(file),
-      );
+      };
+      repository.findOne
+        .mockResolvedValueOnce(file)
+        .mockResolvedValueOnce({ ...file, displayName: 'owner-renamed.pdf' });
+      repository.update.mockResolvedValue({ affected: 1 });
 
       const result = await service.rename(workspaceId, fileId, ownerId, {
         displayName: 'owner-renamed.pdf',
       });
 
       expect(result.displayName).toBe('owner-renamed.pdf');
-      expect(repository.save).toHaveBeenCalled();
+      expect(repository.update).toHaveBeenCalled();
     });
 
     it('rejects another workspace member from renaming the file', async () => {
@@ -392,8 +391,27 @@ describe('FilesService', () => {
         }),
       ).rejects.toBeInstanceOf(ForbiddenException);
 
-      expect(repository.save).not.toHaveBeenCalled();
+      expect(repository.update).not.toHaveBeenCalled();
     });
+
+    it.each([0, 1])(
+      'rejects a concurrent delete without recording rename activity (affected: %i)',
+      async (affected) => {
+        repository.findOne
+          .mockResolvedValueOnce(storedFile)
+          .mockResolvedValueOnce(null);
+        repository.update.mockResolvedValue({ affected });
+
+        await expect(
+          service.rename(workspaceId, fileId, userId, {
+            displayName: 'new-name.pdf',
+          }),
+        ).rejects.toBeInstanceOf(NotFoundException);
+
+        expect(repository.findOne).toHaveBeenCalledTimes(affected + 1);
+        expect(activitiesService.create).not.toHaveBeenCalled();
+      },
+    );
 
     it('throws BadRequestException when displayName is empty or whitespace', async () => {
       await expect(
