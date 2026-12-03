@@ -26,7 +26,7 @@ All five members contribute as developers in addition to their coordination role
 
 Work is distributed by domain: Frontend and interface integration, Backend and data rules, shared feature fixes, and DevOps. The PO coordinates product priorities, the Tech Lead coordinates architecture, and the PM follows progress and blockers. Features are integrated through Git branches and commits into `main`.
 
-Work was tracked through numbered feature tasks and Git branches/commits. GitHub hosts the repository and change history. Swagger documents the current HTTP API. Historical planning documents are omitted from this submission branch.
+Work was tracked through numbered feature tasks and Git branches/commits. GitHub hosts the repository and change history. Swagger documents the current HTTP API.
 
 The team communicates through **Discord**. Meetings are held when an important discussion, coordination issue, or blocker requires the team to gather; there is no fixed meeting day or recurring schedule.
 
@@ -41,13 +41,13 @@ The team communicates through **Discord**. Meetings are held when an important d
 - Internet access for the first image pull/build and for external email or GitHub services.
 - A browser that can accept or trust the local self-signed HTTPS certificate.
 
-The monitoring mounts target **Linux with rootful Docker**. Rootless Docker or Docker Desktop may require different host paths; host metrics under Docker Desktop refer to its Linux VM. Local Node.js is unnecessary for the containerized launch. Optional local development checks require Node.js **22** and npm.
+The monitoring mounts target **Linux with rootful Docker**. Rootless Docker or Docker Desktop may require different host paths; host metrics under Docker Desktop refer to its Linux VM. Local Node.js is unnecessary for the containerized launch; the images provide Node.js 22 and npm.
 
 ### 1. Get the project and configure the environment
 
+Clone the submission repository, enter its root directory, then run:
+
 ```sh
-git clone https://github.com/mrfoxGN/transcendence.git
-cd transcendence
 cp -n devops/.env.example .env
 chmod 600 .env
 ```
@@ -173,21 +173,6 @@ curl --cacert devops/nginx/certs/fullchain.pem https://localhost/health
 
 **Recovery limits:** backups remain on the local disk, so losing that disk also loses the snapshots. Whole-machine recovery needs a separate copy of backups and private configuration. MySQL system accounts, `.env`, TLS keys, application images, Grafana state, and Prometheus history are not included. No off-machine backup or backup-failure notification is configured. The Make restore target accepts dated folders; older MySQL-only archives do not recover uploaded files.
 
-### Optional development checks
-
-These run from the repository root and require local Node.js 22 and npm:
-
-```sh
-npm --prefix apps/backend ci
-npm --prefix apps/backend run build
-npm --prefix apps/backend test -- --runInBand
-npm --prefix apps/frontend ci
-npm --prefix apps/frontend run check
-npm --prefix apps/frontend run build
-```
-
-Builds and tests serve different purposes; a successful build does not imply that every test or module requirement passes. Check the current results before submission. For lint inspection without modifying Backend source, run ESLint without `--fix`; the package's `lint` script includes automatic fixes.
-
 ## Technical Stack
 
 | Layer | Technologies | Reason for the choice |
@@ -203,23 +188,9 @@ Builds and tests serve different purposes; a successful build does not imply tha
 | Monitoring | Prometheus, Grafana, node-exporter, cAdvisor, Gatus | Host/container metrics, dashboards, threshold alerts, and service status visibility. |
 | Recovery | Pinned databack/mysql-backup image; file-copy hook | Automatic database dumps, uploaded-file copies, retention, and manual recovery. |
 
-### Deployment structure
+Backend and migrations share the compiled runtime image. Nginx serves the Frontend build and proxies API and Socket.IO requests. Compose separates application, database, and monitoring networks; named volumes persist database, uploads, and monitoring data.
 
-```text
-Browser -> Nginx HTTPS
-              |-- React static assets and SPA routes
-              |-- NestJS HTTP API and Socket.IO -> MySQL
-              |-- Grafana -> Prometheus -> node-exporter / cAdvisor
-              `-- /status redirect -> Gatus on HTTPS port 8443
-
-Backup -> MySQL dump + uploaded-file copy -> local backups/
-```
-
-Backend and migrations use the same runtime image, with different commands. The Backend build compiles TypeScript, removes development dependencies, and copies runtime files into a final image running as `node`. Nginx serves the compiled Frontend directly; there is no second Frontend Nginx container.
-
-Compose separates application, internal database, and internal monitoring networks. Named volumes persist MySQL data, uploaded files, Prometheus data, and Grafana data. Backend, Nginx, and MySQL logs use bounded Docker log rotation.
-
-Prometheus collects host/container metrics and evaluates CPU, RAM, and disk-usage rules. Grafana provisions dashboards and a Prometheus data source. Gatus checks Backend, Frontend, MySQL TCP connectivity, Prometheus, Grafana, node-exporter, cAdvisor, and itself. Threshold alerts are visible in the monitoring system; external email notifications are not configured.
+Prometheus collects host/container metrics and evaluates CPU, RAM, and disk rules. Grafana provisions dashboards; Gatus checks service availability. External alert email delivery is not configured.
 
 ## Database Schema
 
@@ -241,7 +212,7 @@ For example, a user joins a workspace through membership, creates a task in that
 
 ## Features List
 
-This lists implemented workflows. Availability of a feature does not automatically establish completion of every related subject module; remaining module checks are listed below.
+The following table describes the implemented features and their contributors.
 
 | Feature | Functionality | Contributors |
 | --- | --- | --- |
@@ -286,19 +257,7 @@ The integration brings repository context into workspace planning instead of req
 
 This is a custom integration proposal, **not** the remote OAuth sign-in module: users do not sign in to DevUP with GitHub.
 
-### Related features not included in that total
-
-| Candidate module | Remaining evidence or work before claiming its full points |
-| --- | --- |
-| File upload and management | Confirm actual server-side content/type validation for supported images and documents, consistent client checks, and complete file-management behavior. Previous tests found a disguised-image acceptance issue and a missing rename route. Retest after fixes. |
-| Advanced search | Demonstrate filtering, sorting, and pagination over the complete collection. Filtering only the currently loaded page does not establish this requirement. |
-| Complete notifications | Verify coverage of all creation, update, and deletion actions required by the module, rather than only selected events. |
-| Standard user management | Account/profile features exist; verify every criterion, including friends' online status, before adding this separate module. |
-| Accessibility compliance | Automated checks exist; full WCAG 2.1 AA and screen-reader/manual navigation verification require additional evidence. |
-| Additional browsers | Previous checks covered Chromium and Firefox. The subject asks for at least two additional browsers; complete and document that scope before counting it. |
-| Public API | Swagger documentation and internal API routes alone do not satisfy a public API with API-key security, rate limiting, and the required endpoint coverage. |
-
-No points are claimed here for SEO/SSR, a game, microservices, ELK, or OAuth sign-in.
+The total excludes modules whose full requirements have not been confirmed, including file management, advanced search, complete notifications, standard user management, accessibility compliance, additional browsers, and the secured public API. Existing related features do not by themselves establish completion of those modules.
 
 ## Individual Contributions
 
@@ -324,29 +283,6 @@ Organized deployment under `devops/`; maintained Docker builds, Compose dependen
 
 Deployment challenges included running migrations after compilation, keeping uploads after container recreation, and routing static pages and API requests through one Nginx. Compiled migration paths, a persistent storage volume, and explicit proxy/SPA locations address these issues. Recovery testing checks database content and uploaded files instead of relying solely on `/health`.
 
-## Current Limitations and Verification
-
-This README is documentation, not a fresh full-system test report. Builds, unit tests, browser tests, recovery checks, and external integrations should be rerun on the submitted revision.
-
-Known review areas include Backend graceful shutdown, remaining Backend test/lint failures and dependency advisories, the upload issues listed above, complete API-error/restart monitoring, and the manual checks needed for unclaimed modules. Do not interpret the presence of monitoring or `/health` as proof that all application workflows pass.
-
-Backups are local, and database/file snapshots and restores are not atomic. Restore is an in-place recovery operation, not an exact removal of all data absent from a snapshot. Follow the disaster recovery procedures above before using it on important data.
-
-## Repository Layout
-
-```text
-apps/backend/              NestJS source, migrations, and tests
-apps/frontend/             React source, assets, and browser checks
-devops/docker/             Application Dockerfiles
-devops/docker-compose.yml  Services, networking, storage, and dependencies
-devops/nginx/              Proxy configuration and local certificates
-devops/monitoring/         Prometheus, Grafana, Gatus, dashboards, and rules
-devops/scripts/            Deployment and backup helpers
-backups/                   Local ignored backup folders
-Makefile                   Root entry point for DevOps commands
-.env                       Local ignored configuration and secrets
-```
-
 ## Resources
 
 - [React](https://react.dev/learn), [TypeScript](https://www.typescriptlang.org/docs/), and [Vite](https://vite.dev/guide/): components, types, and Frontend builds.
@@ -355,10 +291,11 @@ Makefile                   Root entry point for DevOps commands
 - [Docker Compose](https://docs.docker.com/compose/) and [Nginx HTTPS configuration](https://nginx.org/en/docs/http/configuring_https_servers.html): service orchestration, proxying, and TLS.
 - [Prometheus](https://prometheus.io/docs/introduction/overview/), [Grafana](https://grafana.com/docs/grafana/latest/), and [Gatus](https://github.com/TwiN/gatus): metrics, visualization, and service checks.
 - [GitHub OAuth Apps](https://docs.github.com/en/apps/oauth-apps) and [Resend](https://resend.com/docs): repository authorization and email delivery.
-- [DevOps overview](devops/README.md); backup, restore, and disaster-recovery procedures are included in the Instructions section above.
 
 ### AI use
 
 AI was used to explain technical concepts, find relevant documentation and sources, suggest test cases, and help run and interpret checks. This support covered application/API behavior, Docker, Nginx, TLS, monitoring, and backup/restore. AI also assisted with some code, scripts, configuration changes, and documentation.
+
+The landing-page illustration at `apps/frontend/public/illustrations/workspace.png` was generated with an AI image-generation tool.
 
 The team remains responsible for understanding, reviewing, testing, and explaining the submitted implementation. AI suggestions and test results must be checked against the actual application and the subject's requirements.
