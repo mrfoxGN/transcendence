@@ -26,7 +26,7 @@ All five members contribute as developers in addition to their coordination role
 
 Work is distributed by domain: Frontend and interface integration, Backend and data rules, shared feature fixes, and DevOps. The PO coordinates product priorities, the Tech Lead coordinates architecture, and the PM follows progress and blockers. Features are integrated through Git branches and commits into `main`.
 
-The [workspace improvement backlog](docs/development/WORKSPACE_IMPROVEMENT_BACKLOG.md) records numbered tasks, scope, acceptance checks, and implementation status. GitHub hosts the repository and change history. Swagger documents the current HTTP API. These tools support planning and integration.
+Work was tracked through numbered feature tasks and Git branches/commits. GitHub hosts the repository and change history. Swagger documents the current HTTP API. Historical planning documents are omitted from this submission branch.
 
 The team communicates through **Discord**. Meetings are held when an important discussion, coordination issue, or blocker requires the team to gather; there is no fixed meeting day or recurring schedule.
 
@@ -112,16 +112,66 @@ Accept or trust the self-signed certificate for local testing. Certificate regen
 
 ### 4. Backup and restore
 
+The pinned `databack/mysql-backup` image dumps MySQL. Its post-backup hook, `devops/scripts/backup-files.sh`, copies the uploaded-file volume with `cp -a`. Each completed snapshot has this structure:
+
+```text
+backups/<timestamp>/
+  mysql.tgz
+  files/
+```
+
+The database needs dump/import; do not copy its live data directory. The file copy preserves ownership and permissions.
+
+**Automatic schedule:** Backup starts after migrations, takes an immediate snapshot, then repeats every 1440 minutes (24 hours) while Docker and the host remain running. No host cron configuration is required. Restarting Backup resets the interval and takes another immediate snapshot. The image supplies `NOW` to the hook and database filename pattern, so both use the same folder. The hook removes timestamp-named folders older than seven days by modification time. Native seven-day archive retention also applies to older root-level database archives.
+
+Inspect backup results and errors:
+
+```sh
+docker compose --env-file .env -f devops/docker-compose.yml logs --tail=50 backup
+```
+
+**Manual backup:**
+
 ```sh
 make backup
+```
+
+This runs the same dump and file-copy workflow once. Avoid overlapping it with automatic backups, deployments, or migrations. Database and file snapshots are not atomic. For a coordinated manual snapshot with healthy MySQL, stop Backend and the scheduled worker, take the backup, then start both again:
+
+```sh
+docker compose --env-file .env -f devops/docker-compose.yml stop backend backup
+make backup
+docker compose --env-file .env -f devops/docker-compose.yml up -d backend backup
+```
+
+Restarting the worker creates another immediate snapshot. Use only completed folders containing both a valid `mysql.tgz` and `files/`; a failed operation can leave an incomplete folder. Protect `backups/`, which contains private data and can contain root-owned files. The dump includes routines; trigger backup is not enabled.
+
+**Restore:** with healthy MySQL, select an existing completed folder name, without the `backups/` prefix:
+
+```sh
 make restore BACKUP=2026-11-30T12-00-00Z
 ```
 
-Replace the example timestamp with an existing folder name inside `backups/`, without the `backups/` prefix. Each completed backup contains `mysql.tgz` and a `files/` copy. Restore replaces backed-up database content and overwrites matching uploaded files; it has **no confirmation prompt**. Files absent from the backup are not deleted.
+Replace the example timestamp with your selected folder. There is **no confirmation prompt or archive precheck**. Make stops Backend and scheduled Backup, imports `<folder>/mysql.tgz`, copies `<folder>/files/.` into the uploads volume, and restarts both services only if both operations succeed. Restarting Backup creates another snapshot.
 
-The Backup container runs immediately at startup and every 24 hours while Docker and the host remain running. Dated backup folders older than seven days are removed. Restarting Backup, including after restore, takes another immediate backup. No host cron configuration is required.
+Restore runs in place: matching files are overwritten, files absent from the backup are not deleted, and unrelated database tables can remain. It is not transactional; failure can leave partially recovered data and services stopped. Inspect the error before restarting or retrying.
 
-The database dump and uploaded-file copy are separate operations, not one atomic snapshot. For a coordinated manual snapshot, pause Backend and the scheduled Backup worker before `make backup`. Backups remain on the local disk; they do not protect against losing that disk. See the [backup and restore guide](devops/docs/BACKUP_AND_RESTORE.md) for recovery behavior and limitations.
+### 5. Disaster recovery procedures
+
+1. Inspect `make status` and service logs. Preserve surviving data, volumes, and logs. Do not run `make fclean` or `make re` while investigating.
+2. If only a container failed and its volume is intact, restart the affected service and verify it before deciding to restore.
+3. Select a known-good, completed backup. Check its date and contents: a startup snapshot taken after data loss may contain an empty database. Keep a copy of surviving data before overwriting it.
+4. Confirm that the application version and database schema are compatible with that snapshot. Rehearse recovery in an isolated environment when data matters.
+5. If the stack is missing, recreate it with `make up`. This runs migrations and creates a startup backup; keep using your selected earlier snapshot. Run `make restore BACKUP=<timestamp>` as described above.
+6. Verify HTTPS liveness, then log in with an expected recovered account, inspect expected records, and open a recovered uploaded file:
+
+```sh
+curl --cacert devops/nginx/certs/fullchain.pem https://localhost/health
+```
+
+`/health` alone does not prove database or file recovery. A failed restore does not roll back changes already applied.
+
+**Recovery limits:** backups remain on the local disk, so losing that disk also loses the snapshots. Whole-machine recovery needs a separate copy of backups and private configuration. MySQL system accounts, `.env`, TLS keys, application images, Grafana state, and Prometheus history are not included. No off-machine backup or backup-failure notification is configured. The Make restore target accepts dated folders; older MySQL-only archives do not recover uploaded files.
 
 ### Optional development checks
 
@@ -280,7 +330,7 @@ This README is documentation, not a fresh full-system test report. Builds, unit 
 
 Known review areas include Backend graceful shutdown, remaining Backend test/lint failures and dependency advisories, the upload issues listed above, complete API-error/restart monitoring, and the manual checks needed for unclaimed modules. Do not interpret the presence of monitoring or `/health` as proof that all application workflows pass.
 
-Backups are local, and database/file snapshots and restores are not atomic. Restore is an in-place recovery operation, not an exact removal of all data absent from a snapshot. See the recovery guide before using it on important data.
+Backups are local, and database/file snapshots and restores are not atomic. Restore is an in-place recovery operation, not an exact removal of all data absent from a snapshot. Follow the disaster recovery procedures above before using it on important data.
 
 ## Repository Layout
 
@@ -292,8 +342,6 @@ devops/docker-compose.yml  Services, networking, storage, and dependencies
 devops/nginx/              Proxy configuration and local certificates
 devops/monitoring/         Prometheus, Grafana, Gatus, dashboards, and rules
 devops/scripts/            Deployment and backup helpers
-devops/docs/               Deployment and recovery guides
-docs/                      Team feature backlog
 backups/                   Local ignored backup folders
 Makefile                   Root entry point for DevOps commands
 .env                       Local ignored configuration and secrets
@@ -307,8 +355,7 @@ Makefile                   Root entry point for DevOps commands
 - [Docker Compose](https://docs.docker.com/compose/) and [Nginx HTTPS configuration](https://nginx.org/en/docs/http/configuring_https_servers.html): service orchestration, proxying, and TLS.
 - [Prometheus](https://prometheus.io/docs/introduction/overview/), [Grafana](https://grafana.com/docs/grafana/latest/), and [Gatus](https://github.com/TwiN/gatus): metrics, visualization, and service checks.
 - [GitHub OAuth Apps](https://docs.github.com/en/apps/oauth-apps) and [Resend](https://resend.com/docs): repository authorization and email delivery.
-- [DevOps overview](devops/README.md), [local deployment](devops/docs/LOCAL.md), [backup/restore](devops/docs/BACKUP_AND_RESTORE.md), and [disaster recovery](devops/docs/DISASTER_RECOVERY.md).
-- [Workspace backlog](docs/development/WORKSPACE_IMPROVEMENT_BACKLOG.md): task scope and acceptance checks. Current source and migrations determine current behavior.
+- [DevOps overview](devops/README.md); backup, restore, and disaster-recovery procedures are included in the Instructions section above.
 
 ### AI use
 

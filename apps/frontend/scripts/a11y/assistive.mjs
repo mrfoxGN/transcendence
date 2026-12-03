@@ -104,7 +104,7 @@ export async function verifyAssistiveTechnology(page, root, userId) {
     JSON.stringify(
       {
         records,
-        note: 'Chromium accessibility-tree and keyboard evidence; actual speech is recorded separately in docs/ACCESSIBILITY.md.',
+        note: 'Chromium accessibility-tree and keyboard evidence; actual screen-reader speech requires separate manual testing.',
       },
       null,
       2,

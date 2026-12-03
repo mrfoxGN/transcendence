@@ -16,7 +16,6 @@ devops/
     certs/                  # local, ignored
   monitoring/               # Prometheus, Grafana, Gatus
   scripts/                  # certificates and utilities
-  docs/                     # deployment, backup and recovery guides
 ```
 
 Outside this folder:
@@ -75,9 +74,7 @@ Compose uses application directories as build contexts. Its relative bind mounts
 resolve from `devops/`. The project is named `transcendence`, and Docker prefixes
 its named volumes with `transcendence_`.
 
-See [local deployment](docs/LOCAL.md),
-[backup and restore](docs/BACKUP_AND_RESTORE.md) and
-[disaster recovery](docs/DISASTER_RECOVERY.md).
+See the root [README](../README.md) for installation, backup/restore, and disaster-recovery procedures.
 
 ## Localhost-only deployment
 
