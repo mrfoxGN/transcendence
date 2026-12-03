@@ -376,10 +376,15 @@ export class FriendshipsService {
       return [];
     }
 
-    const otherIds = friendships.map((friendship) =>
-      this.otherUserId(friendship, userId),
-    );
+    // 1. Collect the IDs of the other users
+    const otherIds: string[] = [];
 
+    for (const friendship of friendships) {
+      const otherId = this.otherUserId(friendship, userId);
+      otherIds.push(otherId);
+    }
+
+    // 2. Fetch all matching users from the database
     const users = await this.usersRepository.find({
       where: {
         id: In(otherIds),
@@ -387,20 +392,32 @@ export class FriendshipsService {
       },
     });
 
-    const usersById = new Map(users.map((user) => [user.id, user]));
+    // 3. Build the friendship response objects
+    const result: FriendshipResponseDto[] = [];
 
-    return friendships.flatMap((friendship) => {
-      const otherUserId = this.otherUserId(friendship, userId);
-      const otherUser = usersById.get(otherUserId);
+    for (const friendship of friendships) {
+      const otherId = this.otherUserId(friendship, userId);
+
+      const otherUser = users.find(
+        (user) => user.id === otherId,
+      );
 
       if (!otherUser) {
-        return [];
+        continue;
       }
 
-      return [this.toResponse(friendship, userId, otherUser)];
-    });
-  }
+      const response = this.toResponse(
+        friendship,
+        userId,
+        otherUser,
+      );
 
+      result.push(response);
+    }
+
+    return result;
+  }
+  
   private orderUserIds(firstId: string, secondId: string): [string, string] {
     return firstId < secondId ? [firstId, secondId] : [secondId, firstId];
   }
