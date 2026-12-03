@@ -106,6 +106,9 @@ describe('TasksService', () => {
     orderBy: jest.Mock;
     setLock: jest.Mock;
     getMany: jest.Mock;
+    withDeleted: jest.Mock;
+    select: jest.Mock;
+    getRawOne: jest.Mock;
   };
 
   beforeEach(() => {
@@ -126,13 +129,11 @@ describe('TasksService', () => {
       orderBy: jest.fn().mockReturnThis(),
       setLock: jest.fn().mockReturnThis(),
       getMany: jest.fn().mockResolvedValue([task]),
-    };
-    transactionTasks.createQueryBuilder.mockReturnValue({
-      ...query,
       withDeleted: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
       getRawOne: jest.fn().mockResolvedValue({ max: null }),
-    });
+    };
+    transactionTasks.createQueryBuilder.mockReturnValue(query);
 
     workspaces = {
       findOneForUser: jest.fn().mockResolvedValue({ id: workspaceId }),
@@ -264,6 +265,21 @@ describe('TasksService', () => {
   });
 
   describe('creation and reading', () => {
+    it('allocates the next workspace task number without reusing deleted task numbers', async () => {
+      query.getRawOne.mockResolvedValue({ max: '17' });
+
+      await service.create(workspaceId, userId, { title: 'Next task' });
+
+      expect(query.withDeleted).toHaveBeenCalledTimes(1);
+      expect(query.where).toHaveBeenCalledWith(
+        'task.workspaceId = :workspaceId',
+        { workspaceId },
+      );
+      expect(transactionTasks.save).toHaveBeenCalledWith(
+        expect.objectContaining({ workspaceId, taskNumber: 18 }),
+      );
+    });
+
     it('creates a BACKLOG task using the authenticated creator and safe defaults', async () => {
       const result = await service.create(workspaceId, userId, {
         title: '  Build profile  ',

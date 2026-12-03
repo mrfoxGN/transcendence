@@ -5,9 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  And,
   Equal,
   IsNull,
   LessThan,
+  MoreThan,
   MoreThanOrEqual,
   Not,
   Or,
@@ -124,6 +126,44 @@ describe('ChatService', () => {
   });
 
   describe('unreadCount', () => {
+    it('does not count messages if the membership disappears after the access check', async () => {
+      chatMessagesRepository.manager.findOne.mockResolvedValue(null);
+
+      await expect(service.unreadCount(workspaceId, userId)).resolves.toBe(0);
+      expect(chatMessagesRepository.count).not.toHaveBeenCalled();
+    });
+
+    it('counts messages after the read cursor, including later IDs at the same timestamp', async () => {
+      const joinedAt = new Date('2026-11-01T00:00:00Z');
+      const chatReadAt = new Date('2026-11-02T00:00:00Z');
+      chatMessagesRepository.manager.findOne.mockResolvedValue({
+        joinedAt,
+        chatReadAt,
+        chatReadMessageId: messageId,
+      });
+      chatMessagesRepository.count.mockResolvedValue(2);
+
+      await expect(service.unreadCount(workspaceId, userId)).resolves.toBe(2);
+      const visibleMessages = {
+        workspaceId,
+        deletedAt: IsNull(),
+        senderId: Or(IsNull(), Not(userId)),
+      };
+      expect(chatMessagesRepository.count).toHaveBeenCalledWith({
+        where: [
+          {
+            ...visibleMessages,
+            createdAt: And(MoreThanOrEqual(joinedAt), MoreThan(chatReadAt)),
+          },
+          {
+            ...visibleMessages,
+            createdAt: And(MoreThanOrEqual(joinedAt), Equal(chatReadAt)),
+            id: MoreThan(messageId),
+          },
+        ],
+      });
+    });
+
     it('counts workspace unread messages only after checking membership', async () => {
       const joinedAt = new Date('2026-11-01T00:00:00Z');
       chatMessagesRepository.manager.findOne.mockResolvedValue({
