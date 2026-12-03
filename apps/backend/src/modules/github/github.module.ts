@@ -5,12 +5,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { GitHubController } from './controllers/github.controller';
 import { WorkspaceGitHubController } from './controllers/workspace-github.controller';
-import { GitHubAccount } from './entities/github-account.entity';
-import { GitHubInstallation } from './entities/github-installation.entity';
 import { Repository } from './entities/repository.entity';
 import { RepositoryCommit } from './entities/repository-commit.entity';
-import { RepositoryEntry } from './entities/repository-entry.entity';
-import { TaskRepositoryLink } from './entities/task-repository-link.entity';
 import { WorkspacesModule } from '../workspaces/workspaces.module';
 import { GitHubApiService } from './services/github-api.service';
 import { GitHubOAuthService } from './services/github-oauth.service';
@@ -24,12 +20,8 @@ import { GitHubSyncService } from './services/github-sync.service';
     UsersModule,
     ActivitiesModule,
     TypeOrmModule.forFeature([
-      GitHubAccount,
-      GitHubInstallation,
       Repository,
       RepositoryCommit,
-      RepositoryEntry,
-      TaskRepositoryLink,
     ]),
   ],
   controllers: [GitHubController, WorkspaceGitHubController],

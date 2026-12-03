@@ -23,7 +23,6 @@ import { RepositoryVisibility } from '../../../database/enums/database.enums';
 import { ConnectedRepositoryResponseDto } from '../dto/connected-repository-response.dto';
 import { Repository as ConnectedRepository } from '../entities/repository.entity';
 import { RepositoryCommit } from '../entities/repository-commit.entity';
-import { GitHubInstallation } from '../entities/github-installation.entity';
 
 @Injectable()
 export class GitHubService {
@@ -31,9 +30,6 @@ export class GitHubService {
     private readonly workspacesService: WorkspacesService,
     private readonly githubApiService: GitHubApiService,
     private readonly githubOAuthService: GitHubOAuthService,
-    @InjectRepository(GitHubInstallation)
-    private readonly installationsRepository: Repository<GitHubInstallation>,
-
     @InjectRepository(ConnectedRepository)
     private readonly connectedRepositories: Repository<ConnectedRepository>,
 
@@ -154,7 +150,6 @@ export class GitHubService {
       id: randomUUID(),
       workspaceId,
       connectedById: userId,
-      installationId: null,
       githubRepositoryId: selected.githubRepositoryId,
       ownerLogin: selected.ownerLogin,
       name: selected.name,

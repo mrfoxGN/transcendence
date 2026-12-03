@@ -96,7 +96,6 @@ describe('GitHubService - Repository and Commits Read', () => {
       workspacesService as never,
       githubApiService as never,
       {} as never,
-      {} as never,
       connectedRepositories as never,
       repositoryCommits as never,
       githubTokenCryptoService as never,
