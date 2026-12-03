@@ -492,6 +492,8 @@ export class TasksService {
         });
       }
 
+      const historyRepository = manager.getRepository(TaskStatusHistory);
+
       if (
         previousStatus === TaskStatus.DONE &&
         dto.toStatus === TaskStatus.REVIEW
@@ -504,6 +506,7 @@ export class TasksService {
       
         const toCheck = [taskId];
         const affectedTasks: Task[] = [];
+        const affectedHistory: TaskStatusHistory[] = [];
       
         while (toCheck.length > 0) {
           const current = toCheck.pop()!;
@@ -522,6 +525,17 @@ export class TasksService {
               (dependentTask.status === TaskStatus.REVIEW ||
                 dependentTask.status === TaskStatus.DONE)
             ) {
+              affectedHistory.push(
+                historyRepository.create({
+                  id: randomUUID(),
+                  taskId: dependentTask.id,
+                  fromStatus: dependentTask.status,
+                  toStatus: TaskStatus.READY,
+                  changedById: userId,
+                  changedAt: now,
+                  note: null,
+                }),
+              );
               dependentTask.status = TaskStatus.READY;
               dependentTask.completedAt = null;
               dependentTask.updatedAt = now;
@@ -534,10 +548,11 @@ export class TasksService {
       
         if (affectedTasks.length > 0) {
           await tasksRepository.save(affectedTasks);
+          await historyRepository.save(affectedHistory);
         }
       }
 
-      const history = manager.getRepository(TaskStatusHistory).create({
+      const history = historyRepository.create({
         id: randomUUID(),
         taskId,
         fromStatus: previousStatus,
@@ -547,7 +562,7 @@ export class TasksService {
         note: dto.note ?? null,
       });
 
-      await manager.getRepository(TaskStatusHistory).save(history);
+      await historyRepository.save(history);
       await notifyTask(manager, task, userId, `status:${history.id}`, 'status');
 
       return {

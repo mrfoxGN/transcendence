@@ -560,6 +560,31 @@ describe('TasksService', () => {
       expect(history.save).toHaveBeenCalled();
     });
 
+    it('records status history for dependents moved back to ready', async () => {
+      task.status = TaskStatus.DONE;
+      const dependent = makeTask({
+        id: otherTaskId,
+        status: TaskStatus.REVIEW,
+      });
+      query.getMany.mockResolvedValue([task, dependent]);
+      dependencies.find.mockResolvedValue([
+        { taskId: dependent.id, dependsOnTaskId: taskId },
+      ]);
+
+      await service.transition(taskId, userId, { toStatus: TaskStatus.REVIEW });
+
+      expect(dependent.status).toBe(TaskStatus.READY);
+      expect(history.save).toHaveBeenCalledWith([
+        expect.objectContaining({
+          taskId: otherTaskId,
+          fromStatus: TaskStatus.REVIEW,
+          toStatus: TaskStatus.READY,
+          changedById: userId,
+          changedAt: dependent.updatedAt,
+        }),
+      ]);
+    });
+
     const allowed: Array<[TaskStatus, TaskStatus]> = [
       [TaskStatus.BACKLOG, TaskStatus.TODO],
       [TaskStatus.BACKLOG, TaskStatus.CANCELLED],
