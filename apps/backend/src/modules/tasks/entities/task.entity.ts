@@ -24,7 +24,10 @@ import { Workspace } from '../../workspaces/entities/workspace.entity';
 ])
 @Index('idx_tasks_workspace_priority', ['workspaceId', 'priority'])
 @Index('idx_tasks_due_at', ['dueAt'])
-@Index('uq_tasks_task_number', ['taskNumber'], { unique: true })
+@Index('uq_tasks_workspace_task_number', ['workspaceId', 'taskNumber'], {
+  unique: true,
+})
+
 export class Task {
   @PrimaryColumn({
     type: 'char',
@@ -33,7 +36,6 @@ export class Task {
   id!: string;
 
   @Column({ name: 'task_number', type: 'int', unsigned: true })
-  @Generated('increment')
   taskNumber!: number;
 
   @Column({

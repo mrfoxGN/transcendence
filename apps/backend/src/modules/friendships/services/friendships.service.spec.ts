@@ -42,6 +42,7 @@ describe('FriendshipsService', () => {
     findOneBy: jest.fn(),
     find: jest.fn(),
   };
+  const notificationsService = { createForUser: jest.fn() };
 
   let service: FriendshipsService;
 
@@ -82,6 +83,7 @@ describe('FriendshipsService', () => {
     service = new FriendshipsService(
       friendshipsRepository as never,
       usersRepository as never,
+      notificationsService as never,
     );
   });
 
@@ -118,6 +120,33 @@ describe('FriendshipsService', () => {
     expect(friendshipsRepository.save).toHaveBeenCalledTimes(1);
     expect(result.otherUser.id).toBe(otherUserId);
     expect(result.status).toBe(FriendshipStatus.PENDING);
+    expect(notificationsService.createForUser).toHaveBeenCalledWith({
+      userId: otherUserId,
+      type: 'FRIEND_REQUEST',
+      message: 'You received a friend request',
+      relatedResourceType: 'friendship',
+      relatedResourceId: result.id,
+      payload: { actorUserId: userId },
+    });
+  });
+
+  it('notifies the recipient when a rejected request is sent again', async () => {
+    friendshipsRepository.findOneBy
+      .mockResolvedValueOnce(
+        makeFriendship({ status: FriendshipStatus.REJECTED }),
+      )
+      .mockResolvedValueOnce(makeFriendship());
+
+    await service.request(userId, otherUserId);
+
+    expect(notificationsService.createForUser).toHaveBeenCalledTimes(1);
+    expect(notificationsService.createForUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: otherUserId,
+        type: 'FRIEND_REQUEST',
+        relatedResourceId: friendshipId,
+      }),
+    );
   });
 
   it('rejects a duplicate pending request', async () => {
@@ -128,6 +157,7 @@ describe('FriendshipsService', () => {
     );
 
     expect(friendshipsRepository.save).not.toHaveBeenCalled();
+    expect(notificationsService.createForUser).not.toHaveBeenCalled();
   });
 
   it('lets the recipient accept a pending request', async () => {
@@ -161,6 +191,14 @@ describe('FriendshipsService', () => {
 
     expect(result.status).toBe(FriendshipStatus.ACCEPTED);
     expect(result.otherUser.id).toBe(userId);
+    expect(notificationsService.createForUser).toHaveBeenCalledWith({
+      userId,
+      type: 'FRIEND_REQUEST_ACCEPTED',
+      message: 'Your friend request was accepted',
+      relatedResourceType: 'friendship',
+      relatedResourceId: friendshipId,
+      payload: { actorUserId: otherUserId },
+    });
   });
 
   it('does not let the requester accept their own request', async () => {

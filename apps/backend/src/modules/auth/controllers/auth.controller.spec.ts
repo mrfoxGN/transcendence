@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   UnauthorizedException,
+  HttpException,
   ServiceUnavailableException,
   ConflictException,
   INestApplication,
@@ -553,23 +554,37 @@ describe('Auth endpoints', () => {
       expect(workspaceChatGateway.disconnectUser).not.toHaveBeenCalled();
     });
 
-    it('returns 204 when no verification email needs sending', async () => {
-      usersService.createEmailVerificationCode.mockResolvedValue(null);
+    it('returns 200 when the email is already verified', async () => {
+      usersService.createEmailVerificationCode.mockResolvedValue({
+        alreadyVerified: true,
+      });
       await request(httpServer())
         .post('/auth/email-verification/request')
         .set('Authorization', `Bearer ${token}`)
-        .expect(204);
+        .expect(200, { status: 'already_verified' });
       expect(usersService.createEmailVerificationCode).toHaveBeenCalledWith(id);
     });
 
     it('returns 503 when verification is unavailable', async () => {
       usersService.createEmailVerificationCode.mockRejectedValueOnce(
-        new ServiceUnavailableException(),
+        new ServiceUnavailableException({ code: 'EMAIL_SEND_FAILED' }),
       );
       await request(httpServer())
         .post('/auth/email-verification/request')
         .set('Authorization', `Bearer ${token}`)
-        .expect(503);
+        .expect(503, { code: 'EMAIL_SEND_FAILED' });
+    });
+
+    it('returns 429 with the remaining verification cooldown', async () => {
+      const response = { code: 'VERIFICATION_COOLDOWN', retryAfterSeconds: 45 };
+      usersService.createEmailVerificationCode.mockRejectedValueOnce(
+        new HttpException(response, 429),
+      );
+
+      await request(httpServer())
+        .post('/auth/email-verification/request')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(429, response);
     });
 
     it('confirms a verification code', async () => {

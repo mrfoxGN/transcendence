@@ -18,7 +18,12 @@ import type {
   TaskProjectDto,
 } from '../dto/project.dto';
 
+import { Workspace } from '../entities/workspace.entity';
 import { WorkspaceMembership } from '../entities/workspace-membership.entity';
+import {
+  assertDateNotBeforeToday,
+  defaultWorkspaceTimeZone,
+} from '../workspace-policy';
 import { WorkspacesService } from './workspaces.service';
 
 type ProjectRow = {
@@ -206,16 +211,16 @@ export class ProjectsService {
   private write<T>(
     workspaceId: string,
     userId: string,
-    action: (manager: EntityManager) => Promise<T>,
+    action: (manager: EntityManager, workspace: Workspace) => Promise<T>,
   ): Promise<T> {
     return this.dataSource.transaction(async (manager) => {
-      await this.workspaces.lockWritableWorkspaceForMember(
+      const workspace = await this.workspaces.lockWritableWorkspaceForMember(
         manager,
         workspaceId,
         userId,
       );
 
-      return action(manager);
+      return action(manager, workspace);
     });
   }
 
@@ -223,10 +228,12 @@ export class ProjectsService {
     manager: EntityManager,
     workspaceId: string,
     projectId: string,
-  ): Promise<void> {
-    const rows = await manager.query<{ id: string }[]>(
+  ): Promise<{ targetDate: string | null }> {
+    const rows = await manager.query<{ id: string; targetDate: string | null }[]>(
       `
-        SELECT id
+        SELECT
+          id,
+          DATE_FORMAT(target_date, '%Y-%m-%d') AS targetDate
         FROM workspace_projects
         WHERE id = ? AND workspace_id = ?
       `,
@@ -236,16 +243,20 @@ export class ProjectsService {
     if (!rows.length) {
       throw new NotFoundException('Project not found.');
     }
+
+    return rows[0];
   }
 
   private async requireMilestone(
     manager: EntityManager,
     projectId: string,
     milestoneId: string,
-  ): Promise<void> {
-    const rows = await manager.query<{ id: string }[]>(
+  ): Promise<{ targetDate: string | null }> {
+    const rows = await manager.query<{ id: string; targetDate: string | null }[]>(
       `
-        SELECT id
+        SELECT
+          id,
+          DATE_FORMAT(target_date, '%Y-%m-%d') AS targetDate
         FROM project_milestones
         WHERE id = ? AND project_id = ?
       `,
@@ -257,6 +268,8 @@ export class ProjectsService {
         'Milestone not found in this project.',
       );
     }
+
+    return rows[0];
   }
 
   saveProject(
@@ -265,10 +278,17 @@ export class ProjectsService {
     dto: ProjectDto,
     projectId?: string,
   ): Promise<{ id: string }> {
-    return this.write(workspaceId, userId, async (manager) => {
-      if (projectId) {
-        await this.requireProject(manager, workspaceId, projectId);
-      }
+    return this.write(workspaceId, userId, async (manager, workspace) => {
+      const existing = projectId
+        ? await this.requireProject(manager, workspaceId, projectId)
+        : null;
+
+      assertDateNotBeforeToday(
+        dto.targetDate,
+        'Target date',
+        workspace.reportingTimeZone ?? defaultWorkspaceTimeZone,
+        existing?.targetDate ?? null,
+      );
 
       const owner = dto.ownerId
         ? await manager.getRepository(WorkspaceMembership).findOneBy({
@@ -351,8 +371,19 @@ export class ProjectsService {
     dto: MilestoneDto,
     milestoneId?: string,
   ): Promise<{ id: string }> {
-    return this.write(workspaceId, userId, async (manager) => {
+    return this.write(workspaceId, userId, async (manager, workspace) => {
       await this.requireProject(manager, workspaceId, projectId);
+
+      const existing = milestoneId
+        ? await this.requireMilestone(manager, projectId, milestoneId)
+        : null;
+
+      assertDateNotBeforeToday(
+        dto.targetDate,
+        'Target date',
+        workspace.reportingTimeZone ?? defaultWorkspaceTimeZone,
+        existing?.targetDate ?? null,
+      );
 
       const id = milestoneId ?? randomUUID();
 
@@ -362,8 +393,6 @@ export class ProjectsService {
       ];
 
       if (milestoneId) {
-        await this.requireMilestone(manager, projectId, milestoneId);
-
         await manager.query(
           `
             UPDATE project_milestones

@@ -1174,7 +1174,16 @@ export const uiMessages = {
   'Choose a member': ['Choisissez un membre', 'Elige un miembro'],
   Blocker: ['Blocage', 'Bloqueo'],
   'No blocker': ['Aucun blocage', 'Sin bloqueo'],
+  'Block task': ['Bloquer la tâche', 'Bloquear tarea'],
   'Unblock task': ['Débloquer la tâche', 'Desbloquear tarea'],
+  'Due date cannot be in the past.': [
+    'La date d’échéance ne peut pas être dans le passé.',
+    'La fecha de vencimiento no puede ser anterior a hoy.',
+  ],
+  'Target date cannot be in the past.': [
+    'La date cible ne peut pas être dans le passé.',
+    'La fecha objetivo no puede ser anterior a hoy.',
+  ],
   Reason: ['Motif', 'Motivo'],
   'e.g. Waiting for API access': [
     'Ex. : en attente d’un accès à l’API',

@@ -1,4 +1,9 @@
-import { assertWorkspaceWritable, defaultWorkspaceTimeZone } from '../../workspaces/workspace-policy';
+import {
+  assertDateNotBeforeToday,
+  assertWorkspaceWritable,
+  defaultWorkspaceTimeZone,
+  workspaceCalendarDate,
+} from '../../workspaces/workspace-policy';
 import {
   BadRequestException,
   ConflictException,
@@ -10,6 +15,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { DataSource, In, IsNull, Repository, EntityManager } from 'typeorm';
+import { Workspace } from '../../workspaces/entities/workspace.entity';
 
 import { notifyTask } from '../../notifications/notification-events';
 import { TaskStatus, UserStatus } from '../../../database/enums/database.enums';
@@ -69,7 +75,7 @@ export class TasksService {
 
     const now = new Date();
 
-    const dueAt = taskDeadline(
+    const dueAt = this.resolveDueAt(
       dto.dueDate,
       dto.dueAt,
       workspace.reportingTimeZone ?? defaultWorkspaceTimeZone,
@@ -96,38 +102,64 @@ export class TasksService {
       deletedAt: null,
     });
 
-    const assigneeId = dto.assigneeId;
-    const savedTask = assigneeId
-    ? await this.dataSource.transaction(async (manager) => {
-        await this.workspacesService.lockAssignmentMemberships(
+  const assigneeId = dto.assigneeId;
+    
+  const savedTask = await this.dataSource.transaction(async (manager) => {
+    const lockedWorkspace = await manager.getRepository(Workspace).findOne({
+      where: { id: workspaceId },
+      lock: { mode: 'pessimistic_write' },
+    });
+  
+    if (!lockedWorkspace) {
+      throw new NotFoundException('Workspace not found');
+    }
+  
+    assertWorkspaceWritable(lockedWorkspace);
+  
+    const tasksRepository = manager.getRepository(Task);
+  
+    const { max } = await tasksRepository
+      .createQueryBuilder('task')
+      .withDeleted()
+      .select('MAX(task.taskNumber)', 'max')
+      .where('task.workspaceId = :workspaceId', { workspaceId })
+      .getRawOne();
+  
+    task.taskNumber = Number(max ?? 0) + 1;
+  
+    if (assigneeId) {
+      await this.workspacesService.lockAssignmentMemberships(
+        manager,
+        workspaceId,
+        userId,
+        assigneeId,
+      );
+    }
+  
+    const saved = await tasksRepository.save(task);
+  
+    if (assigneeId) {
+      await this.createAssignment(
+        manager,
+        saved.id,
+        userId,
+        assigneeId,
+      );
+    
+      if (assigneeId !== userId) {
+        await notifyTask(
           manager,
-          workspaceId,
+          saved,
           userId,
-          assigneeId,
+          `create:${saved.id}`,
+          'assignments',
+          { assigneeId },
         );
-        const saved = await manager.getRepository(Task).save(task);
-
-        await this.createAssignment(
-          manager,
-          saved.id,
-          userId,
-          assigneeId,
-        );
-
-        if (assigneeId !== userId) {
-          await notifyTask(
-            manager,
-            saved,
-            userId,
-            `create:${saved.id}`,
-            'assignments',
-            { assigneeId },
-          );
-        }
-
-        return saved;
-      })
-    : await this.tasksRepository.save(task);
+      }
+    }
+  
+    return saved;
+  });
 
     await this.recordTaskActivity(
       workspaceId,
@@ -286,10 +318,11 @@ export class TasksService {
     }
 
     if (dto.dueDate !== undefined || dto.dueAt !== undefined) {
-      changes.dueAt = taskDeadline(
+      changes.dueAt = this.resolveDueAt(
         dto.dueDate,
         dto.dueAt,
         workspace.reportingTimeZone ?? defaultWorkspaceTimeZone,
+        task.dueAt,
       );
     }
 
@@ -352,6 +385,13 @@ export class TasksService {
       userId,
     ));
 
+    if (existingTask.isBlocked)
+    {
+      throw new BadRequestException(
+          `Task is blocked`,
+        );
+    }
+
     const settings =
       dto.toStatus === TaskStatus.IN_PROGRESS ||
       dto.toStatus === TaskStatus.REVIEW
@@ -384,6 +424,27 @@ export class TasksService {
         throw new BadRequestException(
           `Cannot move task from ${task.status} to ${dto.toStatus}`,
         );
+      }
+      if (
+        dto.toStatus === TaskStatus.REVIEW ||
+        dto.toStatus === TaskStatus.DONE
+      ) {
+        const dependencies = await manager.getRepository(TaskDependency).find({
+          where: { taskId },
+        });
+      
+        const hasUnfinishedDependency = dependencies.some(
+          (dependency) =>
+            workspaceTasks.find(
+              (item) => item.id === dependency.dependsOnTaskId,
+            )?.status !== TaskStatus.DONE,
+        );
+      
+        if (hasUnfinishedDependency) {
+          throw new BadRequestException(
+            'All task dependencies must be completed first',
+          );
+        }
       }
 
       if (
@@ -424,6 +485,57 @@ export class TasksService {
       }
 
       await tasksRepository.save(task);
+
+      if (dto.toStatus === TaskStatus.CANCELLED) {
+        await manager.getRepository(TaskDependency).delete({
+          dependsOnTaskId: taskId,
+        });
+      }
+
+      if (
+        previousStatus === TaskStatus.DONE &&
+        dto.toStatus === TaskStatus.REVIEW
+      ) {
+        const dependencies = await manager.getRepository(TaskDependency).find({
+          where: {
+            taskId: In(workspaceTasks.map((item) => item.id)),
+          },
+        });
+      
+        const toCheck = [taskId];
+        const affectedTasks: Task[] = [];
+      
+        while (toCheck.length > 0) {
+          const current = toCheck.pop()!;
+        
+          for (const dependency of dependencies) {
+            if (dependency.dependsOnTaskId !== current) {
+              continue;
+            }
+          
+            const dependentTask = workspaceTasks.find(
+              (item) => item.id === dependency.taskId,
+            );
+          
+            if (
+              dependentTask &&
+              (dependentTask.status === TaskStatus.REVIEW ||
+                dependentTask.status === TaskStatus.DONE)
+            ) {
+              dependentTask.status = TaskStatus.READY;
+              dependentTask.completedAt = null;
+              dependentTask.updatedAt = now;
+            
+              affectedTasks.push(dependentTask);
+              toCheck.push(dependentTask.id);
+            }
+          }
+        }
+      
+        if (affectedTasks.length > 0) {
+          await tasksRepository.save(affectedTasks);
+        }
+      }
 
       const history = manager.getRepository(TaskStatusHistory).create({
         id: randomUUID(),
@@ -473,17 +585,24 @@ export class TasksService {
 
     const now = new Date();
 
-    const result = await this.tasksRepository.update(
-      { id: taskId, deletedAt: IsNull() },
-      {
-        deletedAt: now,
-        updatedAt: now,
-      },
-    );
+    await this.dataSource.transaction(async (manager) => {
+      const result = await manager.getRepository(Task).update(
+        { id: taskId, deletedAt: IsNull() },
+        {
+          deletedAt: now,
+          updatedAt: now,
+        },
+      );
+    
+      if (!result.affected) {
+        throw new NotFoundException('Task not found');
+      }
+    
+      await manager.getRepository(TaskDependency).delete({
+        dependsOnTaskId: taskId,
+      });
+    });
 
-    if (!result.affected) {
-      throw new NotFoundException('Task not found');
-    }
     await this.recordTaskActivity(
       task.workspaceId,
       userId,
@@ -632,6 +751,12 @@ export class TasksService {
       if (!prerequisite) {
         throw new NotFoundException(
           'Dependency task not found in this workspace',
+        );
+      }
+
+      if (prerequisite.status === TaskStatus.CANCELLED) {
+        throw new BadRequestException(
+          'Cannot depend on a cancelled task',
         );
       }
 
@@ -1199,6 +1324,31 @@ export class TasksService {
     }
   }
   
+  private resolveDueAt(
+    dueDate: string | null | undefined,
+    dueAt: string | null | undefined,
+    timeZone: string,
+    existingDueAt: Date | null = null,
+  ): Date | null {
+    const resolved = taskDeadline(dueDate, dueAt, timeZone);
+    if (!resolved) {
+      return null;
+    }
+    if (Number.isNaN(resolved.getTime())) {
+      throw new BadRequestException('Due date is invalid.');
+    }
+    const existingDate = existingDueAt
+      ? workspaceCalendarDate(existingDueAt, timeZone)
+      : null;
+    assertDateNotBeforeToday(
+      workspaceCalendarDate(resolved, timeZone),
+      'Due date',
+      timeZone,
+      existingDate,
+    );
+    return resolved;
+  }
+
   private assertTaskMutable(task: Task): void {
     if (task.status === TaskStatus.CANCELLED) {
       throw new ConflictException('Cancelled tasks cannot be modified');
