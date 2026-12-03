@@ -1,9 +1,10 @@
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { RefreshCw } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface ResendCodeButtonProps {
   onResend: () => Promise<void>;
+  autoSend?: boolean;
   cooldownSeconds?: number;
   storageKey?: string;
   disabled?: boolean;
@@ -13,6 +14,7 @@ export interface ResendCodeButtonProps {
 
 export function ResendCodeButton({
   onResend,
+  autoSend = false,
   cooldownSeconds = 60,
   storageKey,
   disabled = false,
@@ -37,6 +39,23 @@ export function ResendCodeButton({
   });
 
   const [loading, setLoading] = useState(false);
+  const autoAttempted = useRef(false);
+  const sending = useRef(false);
+
+  useEffect(() => {
+    if (!autoSend || autoAttempted.current) return;
+    if (secondsLeft > 0) {
+      autoAttempted.current = true;
+      return;
+    }
+    if (disabled) return;
+    // Defer so StrictMode's first setup is cancelled instead of sending twice.
+    const timer = window.setTimeout(() => {
+      autoAttempted.current = true;
+      void handleClick();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [autoSend, disabled, secondsLeft]);
 
   useEffect(() => {
     if (secondsLeft <= 0) return;
@@ -61,7 +80,9 @@ export function ResendCodeButton({
   }, [secondsLeft, storageKey]);
 
   async function handleClick() {
-    if (secondsLeft > 0 || loading || disabled) return;
+    if (secondsLeft > 0 || sending.current || disabled) return;
+
+    sending.current = true;
 
     setLoading(true);
     setError('');
@@ -79,6 +100,7 @@ export function ResendCodeButton({
     } catch {
       setError('authResendFailed');
     } finally {
+      sending.current = false;
       setLoading(false);
     }
   }

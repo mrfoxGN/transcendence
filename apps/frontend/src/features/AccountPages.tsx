@@ -98,8 +98,14 @@ export interface EmailVerificationFormProps {
   token: string;
   onVerified: () => void;
   email?: string;
+  autoSend?: boolean;
 }
-export function EmailVerificationForm({ token, onVerified, email }: EmailVerificationFormProps) {
+export function EmailVerificationForm({
+  token,
+  onVerified,
+  email,
+  autoSend = false,
+}: EmailVerificationFormProps) {
   const { message, t, language } = useLanguage();
   const [code, setCode] = useState('');
   const [pending, setPending] = useState(false);
@@ -150,7 +156,7 @@ export function EmailVerificationForm({ token, onVerified, email }: EmailVerific
       {email && (
         <div className="auth-target-info">
           <Mail size={16} className="auth-target-icon" aria-hidden="true" />
-          <span>{t('authCodeSent', { email: email ?? '' })}</span>
+          <span>{t(codeSent ? 'authCodeSent' : 'authConfirmEmail', { email })}</span>
         </div>
       )}
 
@@ -188,8 +194,10 @@ export function EmailVerificationForm({ token, onVerified, email }: EmailVerific
 
       <div className="auth-actions-row">
         <ResendCodeButton
+          key={email ?? 'verification'}
           onResend={sendVerificationCode}
-          storageKey="devup_email_verify_cooldown"
+          autoSend={autoSend && !!email}
+          storageKey={'devup.email-verification.cooldown:' + encodeURIComponent(email ?? 'current')}
           disabled={pending}
           label={codeSent ? t('authResend') : t('authSendVerification')}
           resendLabel={t('authResend')}
@@ -352,6 +360,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
             <div className="auth-verify-wrap">
               <EmailVerificationForm
                 token={token}
+                autoSend
                 email={userProfile?.email}
                 onVerified={() => setComplete(true)}
               />
@@ -450,7 +459,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
             <form className="auth-form" onSubmit={handleConfirmReset} noValidate>
               <div className="auth-target-info">
                 <Mail size={16} className="auth-target-icon" aria-hidden="true" />
-                <span>{t('authCodeSent', { email: email ?? '' })}</span>
+                <span>{t('authCodeSent', { email })}</span>
                 <button
                   type="button"
                   className="auth-edit-link"
@@ -705,6 +714,7 @@ export function FirstRun({ step }: { step: 'avatar' | 'email' }) {
             {!profile.emailVerified && token && (
               <EmailVerificationForm
                 token={token}
+                autoSend
                 email={profile.email}
                 onVerified={() => setProfile({ ...profile, emailVerified: true })}
               />
