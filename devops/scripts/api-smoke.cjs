@@ -36,6 +36,7 @@ async function req(method, path, body, expected = 200, auth = true) {
   const t = `/tasks/${task.id}`;
   await req('GET',w+'/board'); await req('GET',t);
   await req('PATCH',t,{description:'Smoke test'});
+  await req('POST',t+'/transition',{toStatus:'TODO'},201);
   await req('POST',t+'/transition',{toStatus:'READY'},201);
   await req('POST',t+'/comments',{content:'Test comment'},201); await req('GET',t+'/comments');
   await req('POST',t+'/assignment',{userId:user.id},201); await req('GET',t+'/assignment');
@@ -65,6 +66,7 @@ async function req(method, path, body, expected = 200, auth = true) {
   await req('PATCH',w+'/kanban-settings',{activeWipLimit:1});
   await req('POST',t+'/transition',{toStatus:'IN_PROGRESS'},201);
   const task2=await req('POST',w+'/tasks',{title:'WIP check'},201);
+  await req('POST','/tasks/'+task2.id+'/transition',{toStatus:'TODO'},201);
   await req('POST','/tasks/'+task2.id+'/transition',{toStatus:'READY'},201);
   await req('POST','/tasks/'+task2.id+'/transition',{toStatus:'IN_PROGRESS'},409);
   const invitation=await req('POST',w+'/invitations',{invitedUserId:other.id},201);
