@@ -1,4 +1,22 @@
 export const uiMessages = {
+  'Review change': ['Vérifier les détails', 'Revisar cambio'],
+  'Change email': ['Changer d’adresse e-mail', 'Cambiar correo electrónico'],
+  'New email address': ['Nouvelle adresse e-mail', 'Nueva dirección de correo'],
+  'Current email': ['Adresse e-mail actuelle', 'Correo actual'],
+  'Confirm email change': ['Confirmer le changement d’adresse', 'Confirmar cambio de correo'],
+  'Confirm change': ['Confirmer le changement', 'Confirmar cambio'],
+  'Your login email changes immediately. Verify the new address next.': [
+    'Votre adresse de connexion change immédiatement. Vérifiez ensuite la nouvelle adresse.',
+    'Tu correo de acceso cambia de inmediato. Después, verifica la nueva dirección.',
+  ],
+  'Email already exists': [
+    'Cette adresse e-mail est déjà utilisée par un autre compte.',
+    'Otro usuario ya utiliza esta dirección de correo.',
+  ],
+  'Username or email already exists': [
+    'Ce nom d’utilisateur ou cette adresse e-mail est déjà utilisé.',
+    'El nombre de usuario o correo ya está en uso.',
+  ],
   'Use at most 255 characters, without slashes or control characters.': [
     'Utilisez au maximum 255 caractères, sans barres obliques ni caractères de contrôle.',
     'Usa un máximo de 255 caracteres, sin barras ni caracteres de control.',

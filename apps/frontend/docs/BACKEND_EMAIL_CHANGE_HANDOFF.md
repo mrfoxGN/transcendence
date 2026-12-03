@@ -7,7 +7,9 @@
 - `POST /api/auth/email-verification/confirm` accepts only `{ "code": "123456" }` and verifies the current email.
 - There is no pending-email-change API. These endpoints cannot preserve the original address until ownership of a replacement is confirmed.
 
-The frontend therefore keeps email read-only in both profile views. Do not emulate pending changes with browser storage or change the email before sending a verification code.
+The frontend uses the existing API for a simplified flow in both profile views: enter a replacement address, review and explicitly confirm the immediate login-email change, PATCH the profile, then request/confirm verification of the newly stored address. A failed PATCH keeps the old email. A failed or abandoned verification leaves the new address active and unverified. This behavior was explicitly accepted as the current API-compatible implementation.
+
+The pending-email contract below remains a future improvement: it is required to keep the original address active until ownership of the replacement is confirmed. Browser state cannot provide that guarantee.
 
 ## Proposed contract (not implemented endpoints)
 

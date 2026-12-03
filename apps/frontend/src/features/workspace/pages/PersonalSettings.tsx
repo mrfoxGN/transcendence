@@ -28,7 +28,7 @@ import { AvatarPicker, type AvatarSelection } from '../../AvatarPicker';
 import { accountRequest, authRoute } from '../../auth-routing';
 import { OtpCodeInput } from '../../auth/OtpCodeInput';
 import { ResendCodeButton } from '../../auth/ResendCodeButton';
-import { sessionKey } from '../../auth/session';
+import { assertCurrentSession, sessionKey } from '../../auth/session';
 import { Drawer } from '../WorkspaceControls';
 import { jsonRequest, workspaceRequest } from '../workspace-api';
 import { NotificationPreview, ThemePreview } from './SettingsVisuals';
@@ -49,7 +49,11 @@ export type PersonalProfile = {
 };
 
 type PersonalChange =
-  AvatarSelection | { avatarUrl: null } | { username: string } | { notificationBadge: boolean };
+  | AvatarSelection
+  | { avatarUrl: null }
+  | { username: string }
+  | { email: string }
+  | { notificationBadge: boolean };
 
 export function PersonalSettings({
   tab,
@@ -67,6 +71,7 @@ export function PersonalSettings({
   useLanguage();
 
   const [avatarOpen, setAvatarOpen] = useState(false);
+  const [verifyEmailOpen, setVerifyEmailOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -126,7 +131,9 @@ export function PersonalSettings({
         jsonRequest('PATCH', change),
       );
 
-      onProfile(await result.json());
+      const updated = await result.json();
+      assertCurrentSession(token);
+      onProfile(updated);
     }, 'Changes saved.');
   }
 
@@ -248,6 +255,26 @@ export function PersonalSettings({
         </div>
       )}
 
+      {verifyEmailOpen && token && (
+        <Drawer title={i18nText('Verify email')} onClose={() => setVerifyEmailOpen(false)}>
+          <EmailVerificationForm
+            key={profile.email}
+            token={token}
+            email={profile.email}
+            autoSend
+            onVerified={() => {
+              assertCurrentSession(token);
+              onProfile({ ...profile, emailVerified: true });
+              setVerifyEmailOpen(false);
+              setNotice('Email verified');
+            }}
+          />
+          <Button type="button" variant="secondary" onClick={() => setVerifyEmailOpen(false)}>
+            {i18nText('Back to profile')}
+          </Button>
+        </Drawer>
+      )}
+
       <div className="wu-settings-form">
         {tab === 'Profile' && (
           <>
@@ -257,6 +284,16 @@ export function PersonalSettings({
               usernameInput={usernameInput}
               onUsernameChange={setUsernameInput}
               onSubmit={handleUsernameSubmit}
+              onEmailEdit={() => {
+                setError('');
+                setNotice('');
+              }}
+              onChangeEmail={async (email) => {
+                const saved = await save({ email });
+                if (saved) setVerifyEmailOpen(true);
+                return saved;
+              }}
+              onVerifyEmail={() => setVerifyEmailOpen(true)}
               onChangeAvatar={() => {
                 setError('');
                 setAvatarOpen(true);
@@ -329,6 +366,8 @@ export function PersonalSettings({
                     )}{' '}
                   </p>
                   <EmailVerificationForm
+                    key={profile.email}
+                    email={profile.email}
                     token={token}
                     onVerified={() => onProfile({ ...profile, emailVerified: true })}
                   />

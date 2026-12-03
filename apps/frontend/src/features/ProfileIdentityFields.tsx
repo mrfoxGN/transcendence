@@ -1,5 +1,5 @@
 import { AlertCircle, Camera, Mail, ShieldCheck, Trash2, User } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { i18nText } from '../shared/i18n/ui';
 import { Button, Input } from '../shared/ui';
 import type { PersonalProfile } from './workspace/pages/PersonalSettings';
@@ -14,6 +14,8 @@ export function ProfileIdentityFields({
   onChangeAvatar,
   onRemoveAvatar,
   onVerifyEmail,
+  onChangeEmail,
+  onEmailEdit,
 }: {
   profile: PersonalProfile;
   busy: boolean;
@@ -23,7 +25,21 @@ export function ProfileIdentityFields({
   onChangeAvatar: () => void;
   onRemoveAvatar: () => void;
   onVerifyEmail?: () => void;
+  onChangeEmail?: (email: string) => Promise<boolean>;
+  onEmailEdit?: () => void;
 }) {
+  const [emailStep, setEmailStep] = useState<'view' | 'edit' | 'confirm'>('view');
+  const [nextEmail, setNextEmail] = useState('');
+  const emailId = useId();
+  const changeEmailButton = useRef<HTMLButtonElement>(null);
+
+  function cancelEmailChange() {
+    onEmailEdit?.();
+    setEmailStep('view');
+    setNextEmail('');
+    requestAnimationFrame(() => changeEmailButton.current?.focus());
+  }
+
   const isDirty = usernameInput.trim() !== profile.username && usernameInput.trim().length >= 3;
 
   return (
@@ -115,14 +131,136 @@ export function ProfileIdentityFields({
           </div>
         </form>
 
-        <div className="wu-readonly-field">
-          <span>{i18nText('Email address')}</span>
-          <strong>{profile.email}</strong>
-          {!profile.emailVerified && onVerifyEmail && (
-            <Button type="button" disabled={busy} onClick={onVerifyEmail}>
-              <ShieldCheck size={14} aria-hidden="true" />
-              {i18nText('Verify email')}
-            </Button>
+        <div className="wu-profile-email-field">
+          {emailStep === 'view' ? (
+            <div className="wu-readonly-field">
+              <span>{i18nText('Email address')}</span>
+              <strong>{profile.email}</strong>
+              <div className="wu-profile-email-actions">
+                {onChangeEmail && (
+                  <Button
+                    ref={changeEmailButton}
+                    type="button"
+                    variant="secondary"
+                    disabled={busy || !profile.id}
+                    onClick={() => {
+                      onEmailEdit?.();
+                      setNextEmail('');
+                      setEmailStep('edit');
+                    }}
+                  >
+                    <Mail size={14} aria-hidden="true" />
+                    {i18nText('Change email')}
+                  </Button>
+                )}
+                {!profile.emailVerified && onVerifyEmail && (
+                  <Button type="button" disabled={busy} onClick={onVerifyEmail}>
+                    <ShieldCheck size={14} aria-hidden="true" />
+                    {i18nText('Verify email')}
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : emailStep === 'edit' ? (
+            <form
+              className="wu-profile-email-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!busy && nextEmail.trim().toLowerCase() !== profile.email.toLowerCase())
+                  setEmailStep('confirm');
+              }}
+            >
+              <div className="wu-field-label">
+                <label htmlFor={emailId}>{i18nText('New email address')}</label>
+                <Input
+                  id={emailId}
+                  type="email"
+                  autoComplete="email"
+                  autoFocus
+                  required
+                  maxLength={320}
+                  value={nextEmail}
+                  disabled={busy}
+                  onChange={(event) => {
+                    onEmailEdit?.();
+                    setNextEmail(event.currentTarget.value);
+                  }}
+                />
+              </div>
+              <div className="wu-profile-email-actions">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={cancelEmailChange}
+                >
+                  {i18nText('Cancel')}
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={
+                    busy ||
+                    !nextEmail.trim() ||
+                    nextEmail.trim().toLowerCase() === profile.email.toLowerCase()
+                  }
+                >
+                  {i18nText('Review change')}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <section className="wu-profile-email-confirm" aria-labelledby={emailId + '-confirm'}>
+              <h4 id={emailId + '-confirm'}>{i18nText('Confirm email change')}</h4>
+              <dl>
+                <div>
+                  <dt>{i18nText('Current email')}</dt>
+                  <dd>{profile.email}</dd>
+                </div>
+                <div>
+                  <dt>{i18nText('New email address')}</dt>
+                  <dd>{nextEmail.trim()}</dd>
+                </div>
+              </dl>
+              <p className="wu-field-hint">
+                {i18nText('Your login email changes immediately. Verify the new address next.')}
+              </p>
+              <div className="wu-profile-email-actions">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={cancelEmailChange}
+                >
+                  {i18nText('Cancel')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    onEmailEdit?.();
+                    setEmailStep('edit');
+                  }}
+                >
+                  {i18nText('Edit')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={busy}
+                  autoFocus
+                  onClick={async () => {
+                    if (onChangeEmail && (await onChangeEmail(nextEmail.trim()))) {
+                      setEmailStep('view');
+                      setNextEmail('');
+                    }
+                  }}
+                >
+                  {busy ? i18nText('Saving…') : i18nText('Confirm change')}
+                </Button>
+              </div>
+            </section>
           )}
         </div>
       </div>

@@ -41,8 +41,10 @@ export function WorkspaceProfileDialog({
   const [error, setError] = useState('');
   const pending = useRef(false);
 
-  async function save(changes: { username: string } | AvatarSelection | { avatarUrl: null }) {
-    if (pending.current) return;
+  async function save(
+    changes: { username: string } | { email: string } | AvatarSelection | { avatarUrl: null },
+  ) {
+    if (pending.current) return false;
 
     pending.current = true;
     setBusy(true);
@@ -60,12 +62,15 @@ export function WorkspaceProfileDialog({
       onSaved(updated);
       setAvatarOpen(false);
       setNotice(ui('Changes saved.'));
+
+      return true;
     } catch (error) {
       if (error instanceof SessionExpired) signOut(true);
       else
         setError(
           error instanceof Error ? error.message : 'Something went wrong. Please try again.',
         );
+      return false;
     } finally {
       pending.current = false;
       setBusy(false);
@@ -89,6 +94,7 @@ export function WorkspaceProfileDialog({
       {verifyOpen ? (
         <div className="workspace-profile-verification">
           <EmailVerificationForm
+            key={profile.email}
             token={token}
             email={profile.email}
             autoSend
@@ -119,6 +125,15 @@ export function WorkspaceProfileDialog({
           onChangeAvatar={() => {
             setError('');
             setAvatarOpen(true);
+          }}
+          onEmailEdit={() => {
+            setError('');
+            setNotice('');
+          }}
+          onChangeEmail={async (email) => {
+            const saved = await save({ email });
+            if (saved) setVerifyOpen(true);
+            return saved;
           }}
           onVerifyEmail={() => {
             setError('');
