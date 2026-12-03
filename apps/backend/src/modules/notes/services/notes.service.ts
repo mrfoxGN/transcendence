@@ -13,6 +13,7 @@ import {
   recordActivity,
 } from '../../activities/services/activities.service';
 import { WorkspacesService } from '../../workspaces/services/workspaces.service';
+import { assertWorkspaceWritable } from '../../workspaces/workspace-policy';
 import { CreateNoteDto } from '../dto/create-note.dto';
 import { ListNotesDto } from '../dto/list-notes.dto';
 import { NoteResponseDto } from '../dto/note-response.dto';
@@ -34,7 +35,11 @@ export class NotesService {
     userId: string,
     dto: CreateNoteDto,
   ): Promise<NoteResponseDto> {
-    await this.workspacesService.findOneForUser(workspaceId, userId);
+    const workspace = await this.workspacesService.findOneForUser(
+      workspaceId,
+      userId,
+    );
+    assertWorkspaceWritable(workspace);
 
     const title = dto.title.trim();
 
@@ -131,6 +136,7 @@ export class NotesService {
       workspaceId,
       userId,
     );
+    assertWorkspaceWritable(workspace);
 
     const note = await this.notesRepository.findOne({
       where: { id: noteId, workspaceId, deletedAt: IsNull() },
@@ -207,6 +213,7 @@ export class NotesService {
       workspaceId,
       userId,
     );
+    assertWorkspaceWritable(workspace);
 
     const note = await this.notesRepository.findOne({
       where: { id: noteId, workspaceId, deletedAt: IsNull() },
