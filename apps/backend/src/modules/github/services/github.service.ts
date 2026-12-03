@@ -466,7 +466,7 @@ export class GitHubService {
       return [];
     }
 
-    const shas = [...new Set(branches.map(branch => branch.sha))];
+    const shas = [...new Set(branches.map((branch) => branch.sha))];
 
     const storedCommits = await this.repositoryCommits
       .createQueryBuilder('commit')
@@ -477,13 +477,10 @@ export class GitHubService {
       .getMany();
 
     const datesBySha = new Map(
-      storedCommits.map(commit => [
-        commit.sha,
-        commit.committedAt,
-      ]),
+      storedCommits.map((commit) => [commit.sha, commit.committedAt]),
     );
 
-    return branches.map(branch => ({
+    return branches.map((branch) => ({
       ...branch,
       lastCommittedAt: datesBySha.get(branch.sha) ?? null,
     }));

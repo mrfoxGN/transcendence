@@ -553,7 +553,9 @@ describe('TasksController HTTP', () => {
     );
 
     it('accepts a calendar deadline without converting it to a timestamp', async () => {
-      await send('patch', `/tasks/${taskId}`, { dueDate: '2026-12-01' }).expect(200);
+      await send('patch', `/tasks/${taskId}`, { dueDate: '2026-12-01' }).expect(
+        200,
+      );
       expect(tasksService.update).toHaveBeenCalledWith(
         taskId,
         userId,

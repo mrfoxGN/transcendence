@@ -34,7 +34,7 @@ export class SocialController {
 
   @Get('unread-count')
   async unreadCount(
-    @Req() request: AuthenticatedRequest
+    @Req() request: AuthenticatedRequest,
   ): Promise<{ count: number }> {
     return { count: await this.socialService.unreadCount(request.user.id) };
   }

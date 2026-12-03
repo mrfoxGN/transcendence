@@ -27,7 +27,7 @@ interface AuthenticatedRequest extends Request {
 
 class NotificationPreferenceDto {
   @IsIn(configurableCategories)
-  category!: typeof configurableCategories[number];
+  category!: (typeof configurableCategories)[number];
 
   @IsBoolean()
   enabled!: boolean;
@@ -56,8 +56,15 @@ export class NotificationsController {
   }
 
   @Patch('preferences')
-  setPreference(@Req() request: AuthenticatedRequest, @Body() dto: NotificationPreferenceDto) {
-    return this.notificationsService.setPreference(request.user.id, dto.category, dto.enabled);
+  setPreference(
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: NotificationPreferenceDto,
+  ) {
+    return this.notificationsService.setPreference(
+      request.user.id,
+      dto.category,
+      dto.enabled,
+    );
   }
 
   @Get('unread-count')

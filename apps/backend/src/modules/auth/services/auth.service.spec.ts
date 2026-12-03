@@ -30,11 +30,7 @@ describe('AuthService', () => {
     secret: 'test-only-secret',
     signOptions: { expiresIn: '1h' },
   });
-  const service = new AuthService(
-    users as never,
-    jwt,
-    workspace as never,
-  );
+  const service = new AuthService(users as never, jwt, workspace as never);
   let passwordHash: string;
 
   beforeAll(async () => {

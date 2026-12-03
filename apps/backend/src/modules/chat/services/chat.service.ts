@@ -8,10 +8,14 @@ import {
   MoreThanOrEqual,
 } from 'typeorm';
 
-
 import { WorkspaceMembership } from '../../workspaces/entities/workspace-membership.entity';
 import { assertWorkspaceWritable } from '../../workspaces/workspace-policy';
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { IsNull, Repository } from 'typeorm';
@@ -33,15 +37,12 @@ export class ChatService {
     private readonly workspaceChatGateway: WorkspaceChatGateway,
   ) {}
 
-  async unreadCount(
-    workspaceId: string,
-    userId: string,
-  ): Promise<number> {
+  async unreadCount(workspaceId: string, userId: string): Promise<number> {
     await this.workspacesService.findOneForUser(workspaceId, userId);
 
     const membership = await this.chatMessagesRepository.manager.findOne(
       WorkspaceMembership,
-      { where: { workspaceId, userId }, },
+      { where: { workspaceId, userId } },
     );
 
     if (!membership) {
@@ -67,16 +68,17 @@ export class ChatService {
       createdAt: And(conditions.createdAt, MoreThan(lastReadAt)),
     };
 
-    const where = lastReadId === null
-      ? [newerMessages]
-      : [
-          newerMessages,
-          {
-            ...conditions,
-            createdAt: And(conditions.createdAt, Equal(lastReadAt)),
-            id: MoreThan(lastReadId),
-          },
-        ];
+    const where =
+      lastReadId === null
+        ? [newerMessages]
+        : [
+            newerMessages,
+            {
+              ...conditions,
+              createdAt: And(conditions.createdAt, Equal(lastReadAt)),
+              id: MoreThan(lastReadId),
+            },
+          ];
 
     return this.chatMessagesRepository.count({ where });
   }
@@ -126,7 +128,7 @@ export class ChatService {
     }
   }
 
-async listMessages(
+  async listMessages(
     workspaceId: string,
     userId: string,
     query: ListChatMessagesDto,
@@ -157,11 +159,9 @@ async listMessages(
       take: limit,
     });
 
-    return messages.reverse().map((message) =>
-      this.toMessageResponse(message),
-    );
+    return messages.reverse().map((message) => this.toMessageResponse(message));
   }
-  
+
   async sendMessage(
     workspaceId: string,
     senderId: string,
@@ -184,10 +184,7 @@ async listMessages(
           throw new NotFoundException('Workspace not found');
         }
 
-        await this.workspacesService.findOneForUser(
-          workspaceId,
-          senderId,
-        );
+        await this.workspacesService.findOneForUser(workspaceId, senderId);
         assertWorkspaceWritable(workspace);
 
         if (dto.requestId) {
@@ -255,18 +252,13 @@ async listMessages(
     );
 
     if (!result.replay) {
-      this.workspaceChatGateway.emitMessageCreated(
-        workspaceId,
-        result.message,
-      );
+      this.workspaceChatGateway.emitMessageCreated(workspaceId, result.message);
     }
 
     return result.message;
   }
 
-  private toMessageResponse(
-    message: ChatMessage,
-  ): ChatMessageResponseDto {
+  private toMessageResponse(message: ChatMessage): ChatMessageResponseDto {
     const replyTo = message.replyTo;
 
     return {
@@ -279,16 +271,12 @@ async listMessages(
         ? {
             reply: {
               id: message.replyToId,
-              senderId:
-                replyTo && !replyTo.deletedAt
-                  ? replyTo.senderId
-                  : null,
+              senderId: replyTo && !replyTo.deletedAt ? replyTo.senderId : null,
               preview:
                 replyTo && !replyTo.deletedAt
                   ? replyTo.content.slice(0, 100)
                   : '',
-              unavailable:
-                !replyTo || replyTo.deletedAt !== null,
+              unavailable: !replyTo || replyTo.deletedAt !== null,
             },
           }
         : {}),

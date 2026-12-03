@@ -128,7 +128,9 @@ export class SocialService {
 
     const messages = await this.messagesRepository.find({
       where: {
-        conversationId: In(conversations.map((conversation) => conversation.id)),
+        conversationId: In(
+          conversations.map((conversation) => conversation.id),
+        ),
         senderId: Not(userId),
         deletedAt: IsNull(),
       },
@@ -141,13 +143,9 @@ export class SocialService {
     return conversations.map((conversation) => {
       const isUserA = conversation.userAId === userId;
 
-      const otherUserId = isUserA
-        ? conversation.userBId
-        : conversation.userAId;
+      const otherUserId = isUserA ? conversation.userBId : conversation.userAId;
 
-      const otherUser = isUserA
-        ? conversation.userB
-        : conversation.userA;
+      const otherUser = isUserA ? conversation.userB : conversation.userA;
 
       const lastReadAt = isUserA
         ? conversation.userALastReadAt
@@ -186,8 +184,7 @@ export class SocialService {
         { id: conversationId },
         { userALastReadAt: now, updatedAt: now },
       );
-    }
-    else{
+    } else {
       await this.conversationsRepository.update(
         { id: conversationId },
         { userBLastReadAt: now, updatedAt: now },
@@ -198,10 +195,7 @@ export class SocialService {
 
   async unreadCount(userId: string): Promise<number> {
     const conversations = await this.conversationsRepository.find({
-      where: [
-        { userAId: userId },
-        { userBId: userId },
-      ],
+      where: [{ userAId: userId }, { userBId: userId }],
     });
 
     if (conversations.length === 0) {
@@ -210,7 +204,9 @@ export class SocialService {
 
     const messages = await this.messagesRepository.find({
       where: {
-        conversationId: In(conversations.map((conversation) => conversation.id)),
+        conversationId: In(
+          conversations.map((conversation) => conversation.id),
+        ),
         senderId: Not(userId),
         deletedAt: IsNull(),
       },
@@ -265,9 +261,9 @@ export class SocialService {
 
         if (dto.requestId) {
           const previous = await manager.findOne(DirectMessage, {
-          where: { id: dto.requestId },
-          relations: { replyTo: true },
-        });
+            where: { id: dto.requestId },
+            relations: { replyTo: true },
+          });
 
           if (previous) {
             if (
@@ -277,9 +273,11 @@ export class SocialService {
               previous.content !== content ||
               previous.replyToId !== (dto.replyToId ?? null)
             ) {
-              throw new ConflictException('Message request ID is already in use');
+              throw new ConflictException(
+                'Message request ID is already in use',
+              );
             }
-          
+
             return {
               replay: true as const,
               userAId: conversation.userAId,
@@ -288,7 +286,7 @@ export class SocialService {
             };
           }
         }
-        
+
         let replyTo: DirectMessage | null = null;
 
         if (dto.replyToId) {
@@ -299,7 +297,7 @@ export class SocialService {
               deletedAt: IsNull(),
             },
           });
-        
+
           if (!replyTo) {
             throw new BadRequestException('Invalid reply message');
           }
@@ -417,9 +415,7 @@ export class SocialService {
       take: limit,
     });
 
-    return messages.reverse().map((message) =>
-      this.toMessageResponse(message),
-    );
+    return messages.reverse().map((message) => this.toMessageResponse(message));
   }
 
   private toConversationResponse(
@@ -434,9 +430,7 @@ export class SocialService {
     };
   }
 
-  private toMessageResponse(
-    message: DirectMessage,
-  ): DirectMessageResponseDto {
+  private toMessageResponse(message: DirectMessage): DirectMessageResponseDto {
     const replyTo = message.replyTo;
 
     return {
@@ -449,8 +443,7 @@ export class SocialService {
         ? {
             reply: {
               id: message.replyToId,
-              senderId:
-                replyTo && !replyTo.deletedAt ? replyTo.senderId : null,
+              senderId: replyTo && !replyTo.deletedAt ? replyTo.senderId : null,
               preview:
                 replyTo && !replyTo.deletedAt
                   ? replyTo.content.slice(0, 100)

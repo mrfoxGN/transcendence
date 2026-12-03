@@ -190,8 +190,13 @@ describe('SocialController endpoints', () => {
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
 
-      expect(socialService.openConversation).toHaveBeenCalledWith(userId, otherUserId);
-      expect(response.body).toEqual(expect.objectContaining({ id: conversationId }));
+      expect(socialService.openConversation).toHaveBeenCalledWith(
+        userId,
+        otherUserId,
+      );
+      expect(response.body).toEqual(
+        expect.objectContaining({ id: conversationId }),
+      );
     });
   });
 
@@ -203,10 +208,16 @@ describe('SocialController endpoints', () => {
         .send({ content: 'Hello friend!' })
         .expect(201);
 
-      expect(socialService.sendMessage).toHaveBeenCalledWith(userId, conversationId, {
-        content: 'Hello friend!',
-      });
-      expect(response.body).toEqual(expect.objectContaining({ id: messageId, content: 'Hello friend!' }));
+      expect(socialService.sendMessage).toHaveBeenCalledWith(
+        userId,
+        conversationId,
+        {
+          content: 'Hello friend!',
+        },
+      );
+      expect(response.body).toEqual(
+        expect.objectContaining({ id: messageId, content: 'Hello friend!' }),
+      );
     });
 
     it('sends direct message with replyToId and requestId', async () => {
@@ -223,11 +234,15 @@ describe('SocialController endpoints', () => {
         })
         .expect(201);
 
-      expect(socialService.sendMessage).toHaveBeenCalledWith(userId, conversationId, {
-        content: 'Replying',
-        replyToId,
-        requestId,
-      });
+      expect(socialService.sendMessage).toHaveBeenCalledWith(
+        userId,
+        conversationId,
+        {
+          content: 'Replying',
+          replyToId,
+          requestId,
+        },
+      );
     });
 
     it('rejects empty content', async () => {
@@ -258,7 +273,11 @@ describe('SocialController endpoints', () => {
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
 
-      expect(socialService.listMessages).toHaveBeenCalledWith(userId, conversationId, {});
+      expect(socialService.listMessages).toHaveBeenCalledWith(
+        userId,
+        conversationId,
+        {},
+      );
       expect(response.body).toHaveLength(1);
     });
 
@@ -268,10 +287,14 @@ describe('SocialController endpoints', () => {
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
 
-      expect(socialService.listMessages).toHaveBeenCalledWith(userId, conversationId, {
-        page: 3,
-        limit: 25,
-      });
+      expect(socialService.listMessages).toHaveBeenCalledWith(
+        userId,
+        conversationId,
+        {
+          page: 3,
+          limit: 25,
+        },
+      );
     });
 
     it('rejects invalid limit', async () => {
@@ -291,7 +314,10 @@ describe('SocialController endpoints', () => {
         .set('Authorization', `Bearer ${token}`)
         .expect(204);
 
-      expect(socialService.markRead).toHaveBeenCalledWith(userId, conversationId);
+      expect(socialService.markRead).toHaveBeenCalledWith(
+        userId,
+        conversationId,
+      );
     });
   });
 });

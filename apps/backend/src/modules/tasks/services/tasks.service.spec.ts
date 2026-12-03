@@ -156,10 +156,13 @@ describe('TasksService', () => {
       ReturnType<typeof makeRepository>
     >([
       [Task, transactionTasks],
-      [Workspace, {
-        ...makeRepository(),
-        findOne: jest.fn().mockResolvedValue({ id: workspaceId }),
-      }],
+      [
+        Workspace,
+        {
+          ...makeRepository(),
+          findOne: jest.fn().mockResolvedValue({ id: workspaceId }),
+        },
+      ],
       [TaskAssignment, assignments],
       [TaskComment, comments],
       [TaskDependency, dependencies],
@@ -755,17 +758,38 @@ describe('TasksService', () => {
 
   describe('assignment', () => {
     it('creates and assigns a task in the same transaction', async () => {
-      transactionTasks.save.mockImplementation(value => Promise.resolve({ ...value, taskNumber: 42 }));
+      transactionTasks.save.mockImplementation((value) =>
+        Promise.resolve({ ...value, taskNumber: 42 }),
+      );
       const result = await service.create(workspaceId, userId, {
-        title: 'Assigned task', assigneeId: otherUserId, priority: TaskPriority.HIGH, dueDate: '2099-12-01',
+        title: 'Assigned task',
+        assigneeId: otherUserId,
+        priority: TaskPriority.HIGH,
+        dueDate: '2099-12-01',
       });
-      expect(result).toMatchObject({ taskKey: 'TASK-42', priority: TaskPriority.HIGH, dueAt: expect.any(Date) });
-      expect(assignments.save).toHaveBeenCalledWith(expect.objectContaining({ taskId: result.id, userId: otherUserId, assignedById: userId }));
+      expect(result).toMatchObject({
+        taskKey: 'TASK-42',
+        priority: TaskPriority.HIGH,
+        dueAt: expect.any(Date),
+      });
+      expect(assignments.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          taskId: result.id,
+          userId: otherUserId,
+          assignedById: userId,
+        }),
+      );
       expect(tasks.save).not.toHaveBeenCalled();
     });
 
     it('rejects assigning a task that is already assigned', async () => {
-      const existing = { id: 'assignment-id', taskId, userId, assignedById: userId, assignedAt: date };
+      const existing = {
+        id: 'assignment-id',
+        taskId,
+        userId,
+        assignedById: userId,
+        assignedAt: date,
+      };
       assignments.findOne.mockResolvedValue(existing);
       await expect(
         service.assign(taskId, userId, { userId: otherUserId }),

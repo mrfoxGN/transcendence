@@ -84,10 +84,7 @@ export class ProjectsService {
     private readonly workspaces: WorkspacesService,
   ) {}
 
-  async list(
-    workspaceId: string,
-    userId: string,
-  ): Promise<Project[]> {
+  async list(workspaceId: string, userId: string): Promise<Project[]> {
     await this.workspaces.findOneForUser(workspaceId, userId);
 
     return this.dataSource.transaction(async (manager) => {
@@ -229,7 +226,9 @@ export class ProjectsService {
     workspaceId: string,
     projectId: string,
   ): Promise<{ targetDate: string | null }> {
-    const rows = await manager.query<{ id: string; targetDate: string | null }[]>(
+    const rows = await manager.query<
+      { id: string; targetDate: string | null }[]
+    >(
       `
         SELECT
           id,
@@ -252,7 +251,9 @@ export class ProjectsService {
     projectId: string,
     milestoneId: string,
   ): Promise<{ targetDate: string | null }> {
-    const rows = await manager.query<{ id: string; targetDate: string | null }[]>(
+    const rows = await manager.query<
+      { id: string; targetDate: string | null }[]
+    >(
       `
         SELECT
           id,
@@ -264,9 +265,7 @@ export class ProjectsService {
     );
 
     if (!rows.length) {
-      throw new NotFoundException(
-        'Milestone not found in this project.',
-      );
+      throw new NotFoundException('Milestone not found in this project.');
     }
 
     return rows[0];
@@ -387,10 +386,7 @@ export class ProjectsService {
 
       const id = milestoneId ?? randomUUID();
 
-      const values = [
-        dto.name.trim(),
-        dto.targetDate ?? null,
-      ];
+      const values = [dto.name.trim(), dto.targetDate ?? null];
 
       if (milestoneId) {
         await manager.query(
@@ -492,18 +488,10 @@ export class ProjectsService {
         return;
       }
 
-      await this.requireProject(
-        manager,
-        workspaceId,
-        dto.projectId,
-      );
+      await this.requireProject(manager, workspaceId, dto.projectId);
 
       if (dto.milestoneId) {
-        await this.requireMilestone(
-          manager,
-          dto.projectId,
-          dto.milestoneId,
-        );
+        await this.requireMilestone(manager, dto.projectId, dto.milestoneId);
       }
 
       if (dto.onlyUngrouped) {

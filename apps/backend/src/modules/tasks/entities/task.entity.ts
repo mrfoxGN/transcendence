@@ -27,7 +27,6 @@ import { Workspace } from '../../workspaces/entities/workspace.entity';
 @Index('uq_tasks_workspace_task_number', ['workspaceId', 'taskNumber'], {
   unique: true,
 })
-
 export class Task {
   @PrimaryColumn({
     type: 'char',

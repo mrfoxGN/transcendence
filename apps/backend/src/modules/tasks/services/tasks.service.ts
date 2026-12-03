@@ -69,9 +69,13 @@ export class TasksService {
       throw new BadRequestException('Task title is required');
     }
 
-    const workspace = await this.workspacesService.findOneForUser(workspaceId, userId);
+    const workspace = await this.workspacesService.findOneForUser(
+      workspaceId,
+      userId,
+    );
     assertWorkspaceWritable(workspace);
-    if (dto.assigneeId) await this.validateAssignee(workspaceId, dto.assigneeId);
+    if (dto.assigneeId)
+      await this.validateAssignee(workspaceId, dto.assigneeId);
 
     const now = new Date();
 
@@ -102,64 +106,59 @@ export class TasksService {
       deletedAt: null,
     });
 
-  const assigneeId = dto.assigneeId;
-    
-  const savedTask = await this.dataSource.transaction(async (manager) => {
-    const lockedWorkspace = await manager.getRepository(Workspace).findOne({
-      where: { id: workspaceId },
-      lock: { mode: 'pessimistic_write' },
-    });
-  
-    if (!lockedWorkspace) {
-      throw new NotFoundException('Workspace not found');
-    }
-  
-    assertWorkspaceWritable(lockedWorkspace);
-  
-    const tasksRepository = manager.getRepository(Task);
-  
-    const { max } = await tasksRepository
-      .createQueryBuilder('task')
-      .withDeleted()
-      .select('MAX(task.taskNumber)', 'max')
-      .where('task.workspaceId = :workspaceId', { workspaceId })
-      .getRawOne();
-  
-    task.taskNumber = Number(max ?? 0) + 1;
-  
-    if (assigneeId) {
-      await this.workspacesService.lockAssignmentMemberships(
-        manager,
-        workspaceId,
-        userId,
-        assigneeId,
-      );
-    }
-  
-    const saved = await tasksRepository.save(task);
-  
-    if (assigneeId) {
-      await this.createAssignment(
-        manager,
-        saved.id,
-        userId,
-        assigneeId,
-      );
-    
-      if (assigneeId !== userId) {
-        await notifyTask(
+    const assigneeId = dto.assigneeId;
+
+    const savedTask = await this.dataSource.transaction(async (manager) => {
+      const lockedWorkspace = await manager.getRepository(Workspace).findOne({
+        where: { id: workspaceId },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!lockedWorkspace) {
+        throw new NotFoundException('Workspace not found');
+      }
+
+      assertWorkspaceWritable(lockedWorkspace);
+
+      const tasksRepository = manager.getRepository(Task);
+
+      const { max } = await tasksRepository
+        .createQueryBuilder('task')
+        .withDeleted()
+        .select('MAX(task.taskNumber)', 'max')
+        .where('task.workspaceId = :workspaceId', { workspaceId })
+        .getRawOne();
+
+      task.taskNumber = Number(max ?? 0) + 1;
+
+      if (assigneeId) {
+        await this.workspacesService.lockAssignmentMemberships(
           manager,
-          saved,
+          workspaceId,
           userId,
-          `create:${saved.id}`,
-          'assignments',
-          { assigneeId },
+          assigneeId,
         );
       }
-    }
-  
-    return saved;
-  });
+
+      const saved = await tasksRepository.save(task);
+
+      if (assigneeId) {
+        await this.createAssignment(manager, saved.id, userId, assigneeId);
+
+        if (assigneeId !== userId) {
+          await notifyTask(
+            manager,
+            saved,
+            userId,
+            `create:${saved.id}`,
+            'assignments',
+            { assigneeId },
+          );
+        }
+      }
+
+      return saved;
+    });
 
     await this.recordTaskActivity(
       workspaceId,
@@ -271,10 +270,7 @@ export class TasksService {
       throw new BadRequestException('No changes provided');
     }
 
-    if (
-      dto.title === null ||
-      (dto.title !== undefined && !dto.title.trim())
-    ) {
+    if (dto.title === null || (dto.title !== undefined && !dto.title.trim())) {
       throw new BadRequestException('Task title is required');
     }
 
@@ -352,7 +348,7 @@ export class TasksService {
     if (!updatedTask) {
       throw new NotFoundException('Task not found');
     }
-  
+
     await this.recordTaskActivity(
       task.workspaceId,
       userId,
@@ -380,16 +376,15 @@ export class TasksService {
       throw new NotFoundException('Task not found');
     }
 
-    assertWorkspaceWritable(await this.workspacesService.findOneForUser(
-      existingTask.workspaceId,
-      userId,
-    ));
+    assertWorkspaceWritable(
+      await this.workspacesService.findOneForUser(
+        existingTask.workspaceId,
+        userId,
+      ),
+    );
 
-    if (existingTask.isBlocked)
-    {
-      throw new BadRequestException(
-          `Task is blocked`,
-        );
+    if (existingTask.isBlocked) {
+      throw new BadRequestException(`Task is blocked`);
     }
 
     const settings =
@@ -420,7 +415,7 @@ export class TasksService {
         throw new NotFoundException('Task not found');
       }
 
-      if (!this.isAllowedTransition(task.status, dto.toStatus)){
+      if (!this.isAllowedTransition(task.status, dto.toStatus)) {
         throw new BadRequestException(
           `Cannot move task from ${task.status} to ${dto.toStatus}`,
         );
@@ -432,14 +427,14 @@ export class TasksService {
         const dependencies = await manager.getRepository(TaskDependency).find({
           where: { taskId },
         });
-      
+
         const hasUnfinishedDependency = dependencies.some(
           (dependency) =>
             workspaceTasks.find(
               (item) => item.id === dependency.dependsOnTaskId,
             )?.status !== TaskStatus.DONE,
         );
-      
+
         if (hasUnfinishedDependency) {
           throw new BadRequestException(
             'All task dependencies must be completed first',
@@ -448,10 +443,9 @@ export class TasksService {
       }
 
       if (
-          (task.status === TaskStatus.READY &&
-            dto.toStatus === TaskStatus.IN_PROGRESS) ||
-          (task.status === TaskStatus.DONE &&
-            dto.toStatus === TaskStatus.REVIEW)
+        (task.status === TaskStatus.READY &&
+          dto.toStatus === TaskStatus.IN_PROGRESS) ||
+        (task.status === TaskStatus.DONE && dto.toStatus === TaskStatus.REVIEW)
       ) {
         const activeCount = await tasksRepository.count({
           where: {
@@ -503,23 +497,23 @@ export class TasksService {
             taskId: In(workspaceTasks.map((item) => item.id)),
           },
         });
-      
+
         const toCheck = [taskId];
         const affectedTasks: Task[] = [];
         const affectedHistory: TaskStatusHistory[] = [];
-      
+
         while (toCheck.length > 0) {
           const current = toCheck.pop()!;
-        
+
           for (const dependency of dependencies) {
             if (dependency.dependsOnTaskId !== current) {
               continue;
             }
-          
+
             const dependentTask = workspaceTasks.find(
               (item) => item.id === dependency.taskId,
             );
-          
+
             if (
               dependentTask &&
               (dependentTask.status === TaskStatus.REVIEW ||
@@ -539,13 +533,13 @@ export class TasksService {
               dependentTask.status = TaskStatus.READY;
               dependentTask.completedAt = null;
               dependentTask.updatedAt = now;
-            
+
               affectedTasks.push(dependentTask);
               toCheck.push(dependentTask.id);
             }
           }
         }
-      
+
         if (affectedTasks.length > 0) {
           await tasksRepository.save(affectedTasks);
           await historyRepository.save(affectedHistory);
@@ -596,7 +590,9 @@ export class TasksService {
       throw new NotFoundException('Task not found');
     }
 
-    assertWorkspaceWritable(await this.workspacesService.findOneForUser(task.workspaceId, userId));
+    assertWorkspaceWritable(
+      await this.workspacesService.findOneForUser(task.workspaceId, userId),
+    );
 
     const now = new Date();
 
@@ -608,11 +604,11 @@ export class TasksService {
           updatedAt: now,
         },
       );
-    
+
       if (!result.affected) {
         throw new NotFoundException('Task not found');
       }
-    
+
       await manager.getRepository(TaskDependency).delete({
         dependsOnTaskId: taskId,
       });
@@ -729,10 +725,12 @@ export class TasksService {
       throw new NotFoundException('Task not found');
     }
 
-    assertWorkspaceWritable(await this.workspacesService.findOneForUser(
-      existingTask.workspaceId,
-      userId,
-    ));
+    assertWorkspaceWritable(
+      await this.workspacesService.findOneForUser(
+        existingTask.workspaceId,
+        userId,
+      ),
+    );
     this.assertTaskMutable(existingTask);
 
     return this.dataSource.transaction(async (manager) => {
@@ -770,9 +768,7 @@ export class TasksService {
       }
 
       if (prerequisite.status === TaskStatus.CANCELLED) {
-        throw new BadRequestException(
-          'Cannot depend on a cancelled task',
-        );
+        throw new BadRequestException('Cannot depend on a cancelled task');
       }
 
       const dependenciesRepository = manager.getRepository(TaskDependency);
@@ -888,7 +884,6 @@ export class TasksService {
     }
   }
 
-  
   async block(
     taskId: string,
     userId: string,
@@ -943,11 +938,8 @@ export class TasksService {
 
     return this.findById(taskId, userId);
   }
-  
-  async unblock(
-    taskId: string,
-    userId: string,
-  ): Promise<TaskResponseDto> {
+
+  async unblock(taskId: string, userId: string): Promise<TaskResponseDto> {
     const task = await this.tasksRepository.findOne({
       where: { id: taskId, deletedAt: IsNull() },
     });
@@ -990,23 +982,35 @@ export class TasksService {
     return this.findById(taskId, userId);
   }
 
-  async getWatch(taskId: string, userId: string): Promise<{ watching: boolean }> {
+  async getWatch(
+    taskId: string,
+    userId: string,
+  ): Promise<{ watching: boolean }> {
     await this.findById(taskId, userId);
     const rows: unknown[] = await this.dataSource.query(
-      'SELECT 1 FROM task_watchers WHERE task_id = ? AND user_id = ?', [taskId, userId],
+      'SELECT 1 FROM task_watchers WHERE task_id = ? AND user_id = ?',
+      [taskId, userId],
     );
     return { watching: rows.length > 0 };
   }
 
-  async setWatch(taskId: string, userId: string, watching: boolean): Promise<{ watching: boolean }> {
+  async setWatch(
+    taskId: string,
+    userId: string,
+    watching: boolean,
+  ): Promise<{ watching: boolean }> {
     await this.findById(taskId, userId);
     if (watching) {
       await this.dataSource.query(
         `INSERT INTO task_watchers (task_id, user_id) VALUES (?, ?)
-         ON DUPLICATE KEY UPDATE user_id = task_watchers.user_id`, [taskId, userId],
+         ON DUPLICATE KEY UPDATE user_id = task_watchers.user_id`,
+        [taskId, userId],
       );
     } else {
-      await this.dataSource.query('DELETE FROM task_watchers WHERE task_id = ? AND user_id = ?', [taskId, userId]);
+      await this.dataSource.query(
+        'DELETE FROM task_watchers WHERE task_id = ? AND user_id = ?',
+        [taskId, userId],
+      );
     }
     return { watching };
   }
@@ -1031,7 +1035,7 @@ export class TasksService {
 
     return assignment ? TaskAssignmentMapper.toResponse(assignment) : null;
   }
-  
+
   async unassign(taskId: string, userId: string): Promise<void> {
     const existingTask = await this.tasksRepository.findOne({
       where: { id: taskId, deletedAt: IsNull() },
@@ -1169,10 +1173,12 @@ export class TasksService {
       throw new NotFoundException('Task not found');
     }
 
-    assertWorkspaceWritable(await this.workspacesService.findOneForUser(
-      existingTask.workspaceId,
-      userId,
-    ));
+    assertWorkspaceWritable(
+      await this.workspacesService.findOneForUser(
+        existingTask.workspaceId,
+        userId,
+      ),
+    );
     this.assertTaskMutable(existingTask);
 
     return this.dataSource.transaction(async (manager) => {
@@ -1259,10 +1265,12 @@ export class TasksService {
       throw new NotFoundException('Task not found');
     }
 
-    assertWorkspaceWritable(await this.workspacesService.findOneForUser(
-      existingTask.workspaceId,
-      userId,
-    ));
+    assertWorkspaceWritable(
+      await this.workspacesService.findOneForUser(
+        existingTask.workspaceId,
+        userId,
+      ),
+    );
     this.assertTaskMutable(existingTask);
 
     await this.dataSource.transaction(async (manager) => {
@@ -1338,7 +1346,7 @@ export class TasksService {
       throw error;
     }
   }
-  
+
   private resolveDueAt(
     dueDate: string | null | undefined,
     dueAt: string | null | undefined,
@@ -1375,13 +1383,13 @@ export class TasksService {
       return to === TaskStatus.TODO || to === TaskStatus.CANCELLED;
     }
 
-      if (from === TaskStatus.TODO) {
-        return (
-          to === TaskStatus.READY ||
-          to === TaskStatus.BACKLOG ||
-          to === TaskStatus.CANCELLED
-        );
-      }
+    if (from === TaskStatus.TODO) {
+      return (
+        to === TaskStatus.READY ||
+        to === TaskStatus.BACKLOG ||
+        to === TaskStatus.CANCELLED
+      );
+    }
 
     if (from === TaskStatus.READY) {
       return (
@@ -1392,7 +1400,11 @@ export class TasksService {
     }
 
     if (from === TaskStatus.IN_PROGRESS) {
-      return to === TaskStatus.REVIEW || to === TaskStatus.CANCELLED || to === TaskStatus.READY;
+      return (
+        to === TaskStatus.REVIEW ||
+        to === TaskStatus.CANCELLED ||
+        to === TaskStatus.READY
+      );
     }
 
     if (from === TaskStatus.REVIEW) {
@@ -1406,8 +1418,8 @@ export class TasksService {
       return to === TaskStatus.REVIEW;
     }
     return false;
-  }  
-  
+  }
+
   private async recordTaskActivity(
     workspaceId: string,
     actorId: string,
