@@ -447,35 +447,61 @@ Because of its technical complexity, practical value, and direct relevance to De
 
 ## Individual Contributions
 
-### anguenda — Tech Lead / Backend
+### khhihi (Product Owner)
 
-- Established the local MySQL and backend foundation and organized NestJS code by domain (`93647cf`, `317f22c`).
-- Built workspace access and invitation workflows, workspace chat, files, activity history and notifications (`ad40fd9`, `d6a8b27`, `a35572b`, `1aa241a`, `1d1e7d2`, `3aabca2`).
-- Implemented GitHub repository authorization, manual synchronization and GitHub dashboard improvements (`966cc97`, `1451898`). The sync needed to handle concurrent requests and keep stored commits and sync metadata consistent.
+- Defined product requirements, priorities, and expected functionality.
+- Developed backend features using NestJS and TypeORM.
+- Implemented authentication, email verification, password recovery, and two-factor authentication (2FA).
+- Contributed to task management, task dependencies, notes, and direct messaging.
 
-### khhihi — Product Owner / Backend
+**Challenges and how they were solved**
 
-- Implemented task workflows, dependency and blocker logic, and workspace notes (`4a77700`, `33dfa64`, `79f1d01`, `cd8ee42`).
-- Built direct conversations and live messaging, friendship management, and account recovery and verification flows (`f102634`, `797ee3f`, `6a877a7`, `8cdfa2b`). Added two-factor flows and logout revocation with chat disconnection (`0b47157`).
-- Updated backend specifications and lint checks as these workflows changed (`49b6504`, `7a6b539`).
+- *Session security.* Ensured that invalidated sessions could no longer access protected endpoints or continue using existing WebSocket connections through token-version verification and session disconnection.
 
-### mbenjbar — Developer / Backend
+### elkharti (Project Manager)
 
-- Extended task creation, assignment and board updates, including task numbers and date handling (`210ba80`, `88996d3`).
-- Simplified Kanban transitions and calendar behavior, and updated task service tests (`88996d3`, `8bd9428`).
-- Implemented direct-message replies and unread counts, and refined gateway behavior (`184afe3`, `cb3be33`). Also contributed file filters and an avatar upload fix (`d401454`, `539a0e0`).
+- Planned and coordinated the team's work and followed development progress.
+- Designed the Docker and Docker Compose architecture.
+- Configured Nginx as a reverse proxy with HTTPS.
+- Implemented the database migration startup process.
+- Built the monitoring system using Prometheus, Grafana, Node Exporter, and cAdvisor.
+- Configured the Gatus status page.
+- Implemented automated database and file backups, restore procedures, and disaster recovery.
 
-### elkharti — Project Manager / DevOps
+**Challenges and how they were solved**
 
-- Built and organized the deployment stack, including container builds, migrations, TLS and the Nginx proxy (`40e5232`, `df0ae7f`).
-- Set up the Grafana dashboard, Prometheus metrics and alerts, and the Gatus health page. The final status page runs on its own HTTPS port (`e0213f2`).
-- Added scheduled MySQL snapshots and uploaded-file backups with restore procedures (`1323a6a`, `bfb8e03`). The recovery workflow had to preserve both file records and their stored contents.
+- *Service startup dependencies.* Configured Docker Compose to wait for MySQL to become healthy and migrations to finish successfully before starting the backend.
+- *Data persistence.* Used Docker volumes and automated backups to preserve database records and uploaded files.
 
-### ntahadou — Developer / Frontend
+### anguenda (Tech Lead)
 
-- Built the DevUP landing and workspace UI and integrated it with backend APIs. Refined the landing page and workspace preview in the current deployment (`fa48cde`, `a909887`, `512225d`, `899a281`).
-- Delivered board placement, saved backlog views, onboarding, projects and milestones, charts, notification UI, and chat improvements. Some workflows required matching contract changes in the backend (`ba129ab`, `f00f537`, `9305e9d`, `26018bf`, `0cdf054`, `a8759d5`, `9a1165f`).
-- Consolidated reusable controls, completed the three-language UI, and added repeatable accessibility checks (`a6a5523`, `d9937c8`, `2141c0a`).
+- Designed the database schema, entity relationships, and migrations.
+- Implemented workspace management, membership, invitations, and ownership management.
+- Built the GitHub integration, including OAuth 2.0, PKCE, access token encryption, repository management, and commit synchronization.
+- Coordinated technical decisions and backend integration.
+
+**Challenges and how they were solved**
+
+- *GitHub credential security.* Used AES-256-GCM encryption and bound encrypted access tokens to their repository IDs to prevent unauthorized modifications and credential swapping.
+- *Concurrent synchronization.* Implemented a shared Promise mechanism to prevent multiple synchronization requests from executing simultaneously for the same workspace within one backend instance.
+- *Database consistency.* Used transactions, pessimistic locking, and unique constraints to prevent conflicting operations and duplicate records.
+
+### mbenjbar (Developer)
+
+- Designed the backend architecture using NestJS, TypeORM, and MySQL.
+- Developed and integrated chat and social features.
+- Contributed to task management, Kanban workflows, and calendar functionality.
+- Improved file management, account workflows, and avatar handling.
+- Resolved backend and frontend integration issues and contributed to application stability.
+
+### ntahadou (Developer)
+
+- Built the frontend using React, TypeScript, and Vite.
+- Developed the custom design system and reusable UI components.
+- Implemented workspace interfaces, task management, Kanban boards, projects, and analytics dashboards.
+- Developed the interfaces for authentication, chat, notifications, files, notes, and GitHub integration.
+- Implemented responsive layouts, light and dark themes, and multilingual support.
+- Integrated backend APIs and real-time communication into the frontend.
 
 ## Resources
 
