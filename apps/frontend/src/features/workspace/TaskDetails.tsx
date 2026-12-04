@@ -143,6 +143,7 @@ export function TaskDetails({
   const locked = readOnly || isCancelled;
   const canEditTask =
     !locked && (canDelete || !task.assigneeId || task.assigneeId === profileId);
+  const canMoveTask = !locked && (!task.assigneeId || task.assigneeId === profileId);
 
   function clearFailedEdit(key: string) {
     setFailedEdits((current) => {
@@ -538,7 +539,7 @@ export function TaskDetails({
             </p>
           </section>
         )}
-        {!locked && !!destinations.length && (
+        {canMoveTask && !!destinations.length && (
           <section className="wu-drawer-section">
             <h3>{i18nText('Move task')}</h3>
             <label className="wu-field-label">

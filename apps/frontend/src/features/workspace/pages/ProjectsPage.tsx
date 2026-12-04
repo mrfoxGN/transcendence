@@ -323,22 +323,18 @@ export function ProjectsPage({
                             disabled: busy,
                             run: () => edit({ kind: 'project', item: project }),
                           },
-                          ...(workspaceOwner
-                            ? [
-                                {
-                                  get label() {
-                                    return i18nText('Delete project');
-                                  },
-                                  disabled: busy,
-                                  run: () =>
-                                    remove({
-                                      name: project.name,
-                                      path: path + '/' + project.id,
-                                      project: true,
-                                    }),
-                                },
-                              ]
-                            : []),
+                          {
+                            get label() {
+                              return i18nText('Delete project');
+                            },
+                            disabled: busy,
+                            run: () =>
+                              remove({
+                                name: project.name,
+                                path: path + '/' + project.id,
+                                project: true,
+                              }),
+                          },
                         ]}
                       />
                     )}
@@ -352,7 +348,7 @@ export function ProjectsPage({
                   {i18nText('Progress counts linked tasks and excludes cancelled tasks.')}{' '}
                 </p>
               </Panel>
-              {!readOnly && !!available.length && (
+              {canManageProject && !!available.length && (
                 <Panel className="wu-project-panel">
                   <h2>{i18nText('Link a task')}</h2>
                   <form

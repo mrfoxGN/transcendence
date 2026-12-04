@@ -397,12 +397,11 @@ export class TasksService {
         : null;
 
     const result = await this.dataSource.transaction(async (manager) => {
-      const workspace =
-        await this.workspacesService.lockWritableWorkspaceForMember(
-          manager,
-          existingTask.workspaceId,
-          userId,
-        );
+      await this.workspacesService.lockWritableWorkspaceForMember(
+        manager,
+        existingTask.workspaceId,
+        userId,
+      );
       const tasksRepository = manager.getRepository(Task);
 
       const workspaceTasks = await tasksRepository
@@ -421,12 +420,7 @@ export class TasksService {
         throw new NotFoundException('Task not found');
       }
 
-      await this.assertCanControlTask(
-        manager,
-        taskId,
-        workspace.ownerId,
-        userId,
-      );
+      await this.assertCanControlTask(manager, taskId, null, userId);
 
       if (task.isBlocked) {
         throw new BadRequestException(`Task is blocked`);
@@ -1382,7 +1376,7 @@ export class TasksService {
   private async assertCanControlTask(
     manager: EntityManager,
     taskId: string,
-    ownerId: string,
+    ownerId: string | null,
     userId: string,
   ): Promise<void> {
     if (ownerId === userId) return;
@@ -1393,7 +1387,9 @@ export class TasksService {
 
     if (assignment && assignment.userId !== userId) {
       throw new ForbiddenException(
-        'Only the assignee or workspace owner can change this task',
+        ownerId === null
+          ? 'Only the assignee can change this task status'
+          : 'Only the assignee or workspace owner can change this task',
       );
     }
   }

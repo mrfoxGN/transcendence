@@ -1468,6 +1468,8 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
               retry={projects.retry}
               path={projectsPath}
               token={token}
+              profileId={profileId}
+              workspaceOwner={workspace.ownerId === profileId}
               readOnly={archived || statusCodes[selectedTask.status] === 'CANCELLED'}
               openProject={(id) => navigate('projects', 'project-' + id)}
             />

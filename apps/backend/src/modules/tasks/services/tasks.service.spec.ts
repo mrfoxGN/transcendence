@@ -678,6 +678,17 @@ describe('TasksService', () => {
   });
 
   describe('status transitions', () => {
+    it('rejects the workspace owner moving a task assigned to someone else', async () => {
+      task.status = TaskStatus.TODO;
+      assignments.findOne.mockResolvedValue({ taskId, userId: otherUserId });
+
+      await expect(
+        service.transition(taskId, userId, { toStatus: TaskStatus.READY }),
+      ).rejects.toThrow('Only the assignee can change this task status');
+      expect(transactionTasks.save).not.toHaveBeenCalled();
+      expect(history.save).not.toHaveBeenCalled();
+    });
+
     it('rejects a task blocked after the initial read and before the write lock', async () => {
       task.status = TaskStatus.TODO;
       query.getMany.mockResolvedValue([{ ...task, isBlocked: true }]);

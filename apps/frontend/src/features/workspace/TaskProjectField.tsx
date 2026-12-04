@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 import { i18nError, i18nText } from '../../shared/i18n/ui';
 import { useLanguage } from '../../shared/i18n/LanguageProvider';
 import { useRef, useState } from 'react';
@@ -11,6 +12,8 @@ export function TaskProjectField({
   retry,
   path,
   token,
+  profileId,
+  workspaceOwner,
   readOnly,
   openProject,
 }: {
@@ -20,19 +23,29 @@ export function TaskProjectField({
   retry: () => void;
   path: string;
   token: string | null;
+  profileId: string;
+  workspaceOwner: boolean;
   readOnly: boolean;
   openProject: (id: string) => void;
 }) {
   useLanguage();
 
   const project = projects?.find((item) => item.tasks.some((task) => task.id === taskId));
+  const manageableProjects = projects?.filter(
+    (item) => workspaceOwner || item.ownerId === profileId,
+  );
+  const canLink =
+    !readOnly &&
+    !!manageableProjects?.length &&
+    (!project || workspaceOwner || project.ownerId === profileId);
   const milestoneId = project?.tasks.find((task) => task.id === taskId)?.milestoneId ?? null;
+  const milestone = project?.milestones.find((item) => item.id === milestoneId);
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState('');
   const saving = useRef(false);
 
   async function save(projectId: string | null, milestoneId: string | null = null) {
-    if (saving.current || readOnly) return;
+    if (saving.current || !canLink) return;
 
     saving.current = true;
     setBusy(true);
@@ -61,9 +74,28 @@ export function TaskProjectField({
         </p>
       ) : !projects ? (
         <p role="status">{i18nText('Loading projects…')}</p>
+      ) : project && !canLink ? (
+        <dl className="wu-task-summary">
+          <div>
+            <dt>{i18nText('Linked project')}</dt>
+            <dd>
+              <button
+                className="wu-text-button"
+                type="button"
+                onClick={() => openProject(project.id)}
+              >
+                {project.name} <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </dd>
+          </div>
+          <div>
+            <dt>{i18nText('Milestone')}</dt>
+            <dd>{milestone?.name ?? i18nText('No milestone')}</dd>
+          </div>
+        </dl>
       ) : (
         <>
-          {!readOnly && !!projects.length && (
+          {canLink && (
             <label className="wu-field-label">
               {i18nText('Linked project')}{' '}
               <Select
@@ -72,7 +104,7 @@ export function TaskProjectField({
                 onChange={(event) => void save(event.target.value || null)}
               >
                 <option value="">{i18nText('No project')}</option>
-                {projects.map((item) => (
+                {manageableProjects?.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}
                   </option>
@@ -80,12 +112,12 @@ export function TaskProjectField({
               </Select>
             </label>
           )}
-          {!project && (readOnly || !projects.length) && (
+          {!project && !canLink && (
             <p className="wu-muted">{i18nText('No linked project.')}</p>
           )}
           {project && (
             <>
-              {!readOnly && !!project.milestones.length && (
+              {canLink && !!project.milestones.length && (
                 <label className="wu-field-label">
                   {i18nText('Milestone')}{' '}
                   <Select
@@ -101,9 +133,6 @@ export function TaskProjectField({
                     ))}
                   </Select>
                 </label>
-              )}
-              {readOnly && milestoneId && (
-                <p>{project.milestones.find((item) => item.id === milestoneId)?.name}</p>
               )}
               <button
                 className="wu-text-button"

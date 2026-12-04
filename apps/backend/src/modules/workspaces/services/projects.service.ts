@@ -379,12 +379,12 @@ export class ProjectsService {
     projectId: string,
   ): Promise<void> {
     return this.write(workspaceId, userId, async (manager, workspace) => {
-      await this.requireProject(manager, workspaceId, projectId);
-      if (workspace.ownerId !== userId) {
-        throw new ForbiddenException(
-          'Only the workspace owner can delete projects.',
-        );
-      }
+      const project = await this.requireProject(
+        manager,
+        workspaceId,
+        projectId,
+      );
+      this.assertCanManageProject(workspace, project, userId);
 
       await manager.query(
         `
@@ -487,7 +487,7 @@ export class ProjectsService {
     taskId: string,
     dto: TaskProjectDto,
   ): Promise<void> {
-    return this.write(workspaceId, userId, async (manager) => {
+    return this.write(workspaceId, userId, async (manager, workspace) => {
       const task = await manager.getRepository(Task).findOne({
         where: {
           id: taskId,
@@ -513,12 +513,36 @@ export class ProjectsService {
         );
       }
 
+      const [existing] = await manager.query<
+        { projectId: string; milestoneId: string | null }[]
+      >(
+        `
+          SELECT
+            project_id AS projectId,
+            milestone_id AS milestoneId
+          FROM project_task_links
+          WHERE task_id = ?
+        `,
+        [taskId],
+      );
+
+      if (existing && existing.projectId !== dto.projectId) {
+        const current = await this.requireProject(
+          manager,
+          workspaceId,
+          existing.projectId,
+        );
+        this.assertCanManageProject(workspace, current, userId);
+      }
+
       if (!dto.projectId) {
         if (dto.milestoneId) {
           throw new BadRequestException(
             'Choose a project before adding a milestone.',
           );
         }
+
+        if (!existing) return;
 
         await manager.query(
           `
@@ -531,29 +555,18 @@ export class ProjectsService {
         return;
       }
 
-      await this.requireProject(manager, workspaceId, dto.projectId);
+      const project = await this.requireProject(
+        manager,
+        workspaceId,
+        dto.projectId,
+      );
+      this.assertCanManageProject(workspace, project, userId);
 
       if (dto.milestoneId) {
         await this.requireMilestone(manager, dto.projectId, dto.milestoneId);
       }
 
       if (dto.onlyUngrouped) {
-        const [existing] = await manager.query<
-          {
-            projectId: string;
-            milestoneId: string | null;
-          }[]
-        >(
-          `
-            SELECT
-              project_id AS projectId,
-              milestone_id AS milestoneId
-            FROM project_task_links
-            WHERE task_id = ?
-          `,
-          [taskId],
-        );
-
         if (
           existing?.projectId === dto.projectId &&
           existing.milestoneId === (dto.milestoneId ?? null)

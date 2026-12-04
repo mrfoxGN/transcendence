@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import type { DataSource } from 'typeorm';
+import { TaskStatus } from '../../../database/enums/database.enums';
 
 jest.mock('./workspaces.service', () => ({
   WorkspacesService: class WorkspacesService {},
@@ -46,6 +47,70 @@ describe('ProjectsService', () => {
   });
 
   const project = { name: 'Release', status: 'planned' } as const;
+
+  describe('task linking', () => {
+    const taskId = 'task-id';
+    const targetProjectId = 'target-project-id';
+    const currentLink = { projectId, milestoneId: null };
+
+    beforeEach(() => {
+      manager.getRepository.mockReturnValue({
+        findOne: jest.fn().mockResolvedValue({ status: TaskStatus.READY }),
+      });
+    });
+
+    it('allows the destination project owner to link an ungrouped task', async () => {
+      manager.query
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ ownerId: userId }]);
+
+      await service.linkTask(workspaceId, userId, taskId, { projectId });
+
+      expect(manager.query).toHaveBeenLastCalledWith(
+        expect.stringContaining('INSERT INTO project_task_links'),
+        [taskId, projectId, null, projectId, null],
+      );
+    });
+
+    it('rejects linking an ungrouped task to a project the member does not own', async () => {
+      manager.query
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ ownerId: workspaceOwnerId }]);
+
+      await expect(
+        service.linkTask(workspaceId, userId, taskId, { projectId }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(manager.query).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([null, targetProjectId])(
+      'rejects leaving a project the member does not own for %s',
+      async (projectId) => {
+        manager.query
+          .mockResolvedValueOnce([currentLink])
+          .mockResolvedValueOnce([{ ownerId: workspaceOwnerId }]);
+
+        await expect(
+          service.linkTask(workspaceId, userId, taskId, { projectId }),
+        ).rejects.toThrow(ForbiddenException);
+        expect(manager.query).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it('checks destination ownership when moving a link out of an owned project', async () => {
+      manager.query
+        .mockResolvedValueOnce([currentLink])
+        .mockResolvedValueOnce([{ ownerId: userId }])
+        .mockResolvedValueOnce([{ ownerId: workspaceOwnerId }]);
+
+      await expect(
+        service.linkTask(workspaceId, userId, taskId, {
+          projectId: targetProjectId,
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(manager.query).toHaveBeenCalledTimes(3);
+    });
+  });
 
   it('lets a member create a project with themselves as owner', async () => {
     const findOneBy = jest.fn().mockResolvedValue({ id: 'membership-id' });
@@ -133,7 +198,7 @@ describe('ProjectsService', () => {
     expect(manager.query).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects a project owner transferring ownership or deleting the project', async () => {
+  it('rejects a project owner transferring ownership', async () => {
     manager.query.mockResolvedValue([{ ownerId: userId, targetDate: null }]);
 
     await expect(
@@ -144,10 +209,34 @@ describe('ProjectsService', () => {
         projectId,
       ),
     ).rejects.toThrow(ForbiddenException);
+    expect(manager.query).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([userId, workspaceOwnerId])(
+    'lets owner %s delete the project',
+    async (actorId) => {
+      manager.query.mockResolvedValueOnce([
+        { ownerId: userId, targetDate: null },
+      ]);
+
+      await service.removeProject(workspaceId, actorId, projectId);
+
+      expect(manager.query).toHaveBeenLastCalledWith(
+        expect.stringContaining('DELETE FROM workspace_projects'),
+        [projectId],
+      );
+    },
+  );
+
+  it('rejects deleting a project owned by someone else', async () => {
+    manager.query.mockResolvedValueOnce([
+      { ownerId: workspaceOwnerId, targetDate: null },
+    ]);
+
     await expect(
       service.removeProject(workspaceId, userId, projectId),
     ).rejects.toThrow(ForbiddenException);
-    expect(manager.query).toHaveBeenCalledTimes(2);
+    expect(manager.query).toHaveBeenCalledTimes(1);
   });
 
   it('rejects a regular member managing an ownerless project or its milestones', async () => {
