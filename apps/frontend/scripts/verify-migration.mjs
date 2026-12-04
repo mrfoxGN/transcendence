@@ -1387,6 +1387,13 @@ try {
         path: `/tmp/devup-migration-artifacts/member-friendship-${language}-mobile.png`,
       });
     }
+    await page.setViewportSize({ width: 375, height: 480 });
+    const scrolling = await drawer.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+      return { top: element.scrollTop, scrollbar: getComputedStyle(element).scrollbarWidth };
+    });
+    assert.equal(scrolling.scrollbar, 'none', 'Profile scrollbar is hidden');
+    assert.ok(scrolling.top > 0, 'Short-screen profile remains scrollable');
     assert.deepEqual(errors, []);
     assert.deepEqual(unknown, []);
     console.log(
