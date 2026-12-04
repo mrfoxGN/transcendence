@@ -185,6 +185,18 @@ const kanban = {
   definitionOfReady: 'Clear scope',
   definitionOfDone: 'Reviewed',
 };
+let syncMessages = [];
+let syncFailure = false;
+let syncHold = false;
+let syncStarted;
+const syncReleases = [];
+const syncPages = [];
+const syncOlder = Array.from({ length: 30 }, (_, index) => ({
+  id: 'older-' + index,
+  senderId: 'u2',
+  content: 'Older history ' + index,
+  createdAt: new Date(Date.parse(stamp) - (30 - index) * 60000).toISOString(),
+}));
 const chatMessages = Array.from({ length: 18 }, (_, i) => ({
   id: 'message-' + i,
   senderId: i % 4 < 2 ? 'u2' : uid,
@@ -767,7 +779,7 @@ const apiFixture = async (route) => {
   }
   if (path === 'direct-conversations')
     return json(
-      process.env.CHAT_ONLY
+      process.env.CHAT_ONLY || process.env.CHAT_SYNC_ONLY
         ? [
             {
               id: 'dm1',
@@ -779,6 +791,26 @@ const apiFixture = async (route) => {
           ]
         : [],
     );
+  if (process.env.CHAT_SYNC_ONLY && path.endsWith('/messages') && method === 'GET') {
+    const number = Number(new URL(route.request().url()).searchParams.get('page') || 1);
+    syncPages.push(number);
+    const items = path.startsWith('direct-')
+      ? []
+      : number === 1
+        ? [...syncMessages]
+        : number === 2
+          ? syncOlder
+          : [];
+    const failure = syncFailure;
+    if (syncHold && number === 1) {
+      await new Promise((resolve) => {
+        syncReleases.push(resolve);
+        syncStarted?.();
+      });
+    }
+    if (failure) return route.fulfill({ status: 503, json: { message: 'Temporary chat failure' } });
+    return json(items);
+  }
   if (path.endsWith('/messages')) {
     if (
       !process.env.CHAT_ONLY &&
@@ -803,7 +835,8 @@ const apiFixture = async (route) => {
     (process.env.CHAT_ONLY ||
       process.env.TOAST_ONLY ||
       process.env.MOBILE_LAYOUT_ONLY ||
-      process.env.MEMBER_PROFILE_ONLY) &&
+      process.env.MEMBER_PROFILE_ONLY ||
+      process.env.CHAT_SYNC_ONLY) &&
     path.endsWith('/read')
   )
     return json({});
@@ -968,6 +1001,180 @@ const root =
   (process.env.DEVUP_APP_URL || 'http://localhost:5182') + '/workspaces/' + wid + '?page=';
 await fs.mkdir('/tmp/devup-migration-artifacts', { recursive: true });
 try {
+  if (process.env.CHAT_SYNC_ONLY === '1') {
+    await page.clock.install();
+    syncFailure = true;
+    await page.goto(root + 'chat');
+    await page.locator('.wu-messages [role=alert]').waitFor();
+    assert.equal(
+      await page.getByText('Loading messages…', { exact: true }).count(),
+      0,
+      'Initial failure stops loading and allows retry',
+    );
+    syncFailure = false;
+    await page.getByRole('button', { name: 'Try again', exact: true }).click();
+    const empty = page.locator('.wu-chat-empty-conversation');
+    await empty.waitFor();
+    await page.evaluate(() => {
+      window.initialEmpty = document.querySelector('.wu-chat-empty-conversation');
+    });
+    async function beginRefresh() {
+      syncHold = true;
+      const started = new Promise((resolve) => {
+        syncStarted = resolve;
+      });
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await started;
+    }
+    async function finishRefresh() {
+      const response = page.waitForResponse((response) =>
+        response.url().includes('/messages?page=1'),
+      );
+      syncHold = false;
+      for (const release of syncReleases.splice(0)) release();
+      await response;
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+    }
+    function expectNoLoading() {
+      return page
+        .getByText('Loading messages…', { exact: true })
+        .count()
+        .then((count) => assert.equal(count, 0));
+    }
+    await beginRefresh();
+    await expectNoLoading();
+    assert.ok(
+      await page.evaluate(
+        () => window.initialEmpty === document.querySelector('.wu-chat-empty-conversation'),
+      ),
+      'Loaded empty state stays mounted during refresh',
+    );
+    await finishRefresh();
+    assert.ok(
+      await page.evaluate(
+        () => window.initialEmpty === document.querySelector('.wu-chat-empty-conversation'),
+      ),
+    );
+    syncFailure = true;
+    await beginRefresh();
+    await finishRefresh();
+    await page
+      .getByText('Could not refresh messages. Your conversation is still available.', {
+        exact: true,
+      })
+      .waitFor();
+    assert.ok(
+      await page.evaluate(
+        () => window.initialEmpty === document.querySelector('.wu-chat-empty-conversation'),
+      ),
+      'Background failure preserves empty state',
+    );
+    syncFailure = false;
+    syncMessages = Array.from({ length: 30 }, (_, index) => ({
+      id: 'sync-' + index,
+      senderId: 'u2',
+      content: 'Synchronized message ' + index,
+      createdAt: new Date(Date.parse(stamp) + index * 60000).toISOString(),
+    }));
+    await beginRefresh();
+    await finishRefresh();
+    await page.waitForFunction(() => document.querySelectorAll('.wu-message').length === 30);
+    await page.getByRole('button', { name: 'Load older messages', exact: true }).click();
+    await page.waitForFunction(() => document.querySelectorAll('.wu-message').length === 60);
+    await page.locator('.wu-messages').evaluate((list) => {
+      list.scrollTop = 120;
+      list.dispatchEvent(new Event('scroll'));
+    });
+    const scrollBefore = await page.locator('.wu-messages').evaluate((list) => list.scrollTop);
+    await page.evaluate(() => {
+      window.historyNode = document.querySelector('[data-message-id="older-0"]');
+    });
+    const newest = {
+      id: 'sync-new',
+      senderId: 'u2',
+      content: 'New catch-up message',
+      createdAt: new Date(Date.parse(stamp) + 31 * 60000).toISOString(),
+    };
+    syncMessages = [...syncMessages.slice(1), newest];
+    await beginRefresh();
+    await expectNoLoading();
+    await finishRefresh();
+    await page.waitForFunction(() => document.querySelectorAll('.wu-message').length === 61);
+    assert.equal(
+      await page.locator('[data-message-id="sync-new"]').count(),
+      1,
+      'ID merge avoids duplicates',
+    );
+    assert.ok(
+      await page.evaluate(
+        () => window.historyNode === document.querySelector('[data-message-id="older-0"]'),
+      ),
+      'Older history remains mounted',
+    );
+    assert.ok(
+      Math.abs(
+        (await page.locator('.wu-messages').evaluate((list) => list.scrollTop)) - scrollBefore,
+      ) < 2,
+      'Background append preserves reading position',
+    );
+    // A short newest page must not discard the older-page cursor or hasOlder flag.
+    syncMessages = [newest];
+    await beginRefresh();
+    await finishRefresh();
+    await page.getByRole('button', { name: 'Load older messages', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Load older messages', exact: true })
+      .waitFor({ state: 'detached' });
+    assert.equal(syncPages.at(-1), 3, 'Catch-up does not reset pagination to page two');
+    syncFailure = true;
+    await beginRefresh();
+    await finishRefresh();
+    await page
+      .getByText('Could not refresh messages. Your conversation is still available.', {
+        exact: true,
+      })
+      .waitFor();
+    assert.equal(
+      await page.locator('.wu-message').count(),
+      61,
+      'Background error preserves populated history',
+    );
+    syncFailure = false;
+    await beginRefresh();
+    await page.locator('.wu-chat-conversations .wu-conversation').nth(1).click();
+    // Let the direct conversation's independent initial request complete too.
+    syncHold = false;
+    for (const release of syncReleases.splice(0)) release();
+    await empty.waitFor();
+    assert.equal(
+      await page.locator('.wu-message').count(),
+      0,
+      'Late team response cannot enter direct conversation',
+    );
+    await page.locator('.wu-chat-conversations .wu-conversation').first().click();
+    await page.waitForFunction(() => document.querySelectorAll('.wu-message').length === 61);
+    await expectNoLoading();
+    // Exercise the actual recovery interval without waiting 30 wall-clock seconds.
+    syncHold = true;
+    const polled = new Promise((resolve) => {
+      syncStarted = resolve;
+    });
+    await page.clock.fastForward(30_100);
+    await polled;
+    await expectNoLoading();
+    assert.equal(await page.locator('.wu-message').count(), 61, 'Polling is visually silent');
+    syncHold = false;
+    for (const release of syncReleases.splice(0)) release();
+    await page.clock.resume();
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Chat synchronization passed: loaded empty state remains mounted, silent polling/visibility refresh, background errors/recovery, ID merging, retained history/pagination, scroll anchoring and late conversation responses.',
+    );
+    process.exit(0);
+  }
   if (process.env.MEMBER_PROFILE_ONLY === '1') {
     await page.goto(root + 'team');
     for (const language of ['en', 'fr', 'es']) {

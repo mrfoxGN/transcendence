@@ -446,6 +446,7 @@ export function ChatPage({
 
       setDrafts((current) => ({ ...current, [thread.id]: { ...draft, requestId } }));
       await chat.send(thread.id, body, requestId, draft.reply?.id);
+      if (view.current?.thread === thread.id) view.current = { thread: thread.id, atLatest: true };
       setDrafts((current) =>
         current[thread.id]?.requestId === requestId
           ? { ...current, [thread.id]: { text: '' } }
@@ -935,6 +936,18 @@ export function ChatPage({
               )}
             </div>
           )}
+          {chat.backgroundError && (
+            <div className="wu-chat-connection" role="status">
+              <span>
+                {chat.backgroundError === 'Could not load messages.'
+                  ? i18nText('Could not refresh messages. Your conversation is still available.')
+                  : i18nError(chat.backgroundError)}
+              </span>
+              <button className="wu-text-button" type="button" onClick={chat.retry}>
+                {i18nText('Try again')}
+              </button>
+            </div>
+          )}
           <div
             ref={messageList}
             onScroll={recordPosition}
@@ -946,6 +959,7 @@ export function ChatPage({
             aria-label={thread.title + i18nText(' messages')}
             tabIndex={0}
           >
+            {chat.loading && <p role="status">{i18nText('Loading messages…')}</p>}
             {chat.error && (
               <p role="alert">
                 {i18nError(chat.error)}{' '}
@@ -966,7 +980,7 @@ export function ChatPage({
                   : i18nText('Load older messages')}
               </button>
             )}
-            {!chat.loading && !chat.error && !thread.messages.length && (
+            {chat.loaded && !thread.messages.length && (
               <div className="wu-chat-empty-conversation">
                 <IllustratedEmptyState
                   kind="messages"

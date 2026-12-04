@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { jsonRequest, workspaceRequest } from './workspace-api';
 
@@ -48,8 +48,50 @@ export function useWorkspaceChat(
   );
   const olderRequest = useRef<AbortController | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  // A successful empty response is loaded too. Socket arrivals alone do not
+  // establish that the initial REST history has been fetched.
+  const [loadedThreads, setLoadedThreads] = useState<Record<string, boolean>>({});
+  const [threadErrors, setThreadErrors] = useState<Record<string, string>>({});
+  const [conversationError, setConversationError] = useState('');
+  const scope = JSON.stringify([workspaceId, profileId, token]);
+  const scopeRef = useRef(scope);
+  const [cacheScope, setCacheScope] = useState(scope);
+  const pagesRef = useRef(pages);
+  scopeRef.current = scope;
+  pagesRef.current = pages;
+  const isCurrentScope = () => scopeRef.current === scope;
+  const currentCache = cacheScope === scope;
+  const loaded = !!(currentCache && selected && loadedThreads[selected]);
+  const threadError = currentCache && selected ? (threadErrors[selected] ?? '') : '';
+  const loading = !!(token && selected && !loaded && !threadError);
+  const error = loaded ? '' : threadError;
+
+  useLayoutEffect(() => {
+    scopeRef.current = scope;
+    return () => {
+      scopeRef.current = '';
+    };
+  }, [scope]);
+
+  useLayoutEffect(() => {
+    if (cacheScope === scope) return;
+
+    // Never expose one account/workspace's cache while the next scope loads.
+    olderRequest.current?.abort();
+    olderRequest.current = null;
+    setMessages({});
+    setConversations([]);
+    setLoadedThreads({});
+    setThreadErrors({});
+    setConversationError('');
+    setPages({});
+    setHasOlder({});
+    setNotices([]);
+    setWorkspaceUnread(0);
+    setDirectUnread(0);
+    setLoadingOlder(false);
+    setCacheScope(scope);
+  }, [scope, cacheScope]);
   const [attempt, setAttempt] = useState(0);
   const activeThread = useRef(selected);
   const socketRef = useRef<ReturnType<typeof io> | null>(null);
@@ -63,6 +105,7 @@ export function useWorkspaceChat(
       : 'direct-conversations/' + id + '/messages';
 
   function merge(id: string, incoming: ServerMessage[]) {
+    if (!isCurrentScope()) return;
     setMessages((current) => {
       // REST catch-up and live socket events can contain the same message.
       const byId = new Map((current[id] ?? []).map((message) => [message.id, message]));
@@ -83,15 +126,20 @@ export function useWorkspaceChat(
       await workspaceRequest('direct-conversations?limit=100', token, { signal })
     ).json();
 
-    if (!signal?.aborted) setConversations(result);
+    if (!signal?.aborted && isCurrentScope()) {
+      setConversations(result);
+      setConversationError('');
+    }
   }
 
   function refreshUnread() {
+    if (!isCurrentScope()) return;
     setUnreadAttempt((value) => value + 1);
   }
 
   function markRead(id: string, messageId?: string) {
-    if (activeThread.current !== id || document.visibilityState !== 'visible') return;
+    if (!isCurrentScope() || activeThread.current !== id || document.visibilityState !== 'visible')
+      return;
 
     const isDirect = id !== 'team';
 
@@ -119,13 +167,13 @@ export function useWorkspaceChat(
     void workspaceRequest(path('team') + '/unread-count', token, options)
       .then((response) => response.json() as Promise<{ count: number }>)
       .then(({ count }) => {
-        if (!controller.signal.aborted) setWorkspaceUnread(count);
+        if (!controller.signal.aborted && isCurrentScope()) setWorkspaceUnread(count);
       })
       .catch(() => {});
     void workspaceRequest('direct-conversations/unread-count', token, options)
       .then((response) => response.json() as Promise<{ count: number }>)
       .then(({ count }) => {
-        if (!controller.signal.aborted) setDirectUnread(count);
+        if (!controller.signal.aborted && isCurrentScope()) setDirectUnread(count);
       })
       .catch(() => {});
 
@@ -138,19 +186,17 @@ export function useWorkspaceChat(
     const controller = new AbortController();
 
     void refreshConversations(controller.signal).catch(() => {
-      if (!controller.signal.aborted) setError('Could not load direct conversations.');
+      if (!controller.signal.aborted && isCurrentScope())
+        setConversationError('Could not load direct conversations.');
     });
 
     return () => controller.abort();
-  }, [token, selected, attempt, unreadAttempt]);
+  }, [workspaceId, token, profileId, selected, attempt, unreadAttempt]);
 
   useEffect(() => {
     if (!token || !selected) return;
 
     const controller = new AbortController();
-
-    setLoading(true);
-    setError('');
 
     async function catchUp(id: string) {
       const items: ServerMessage[] = await (
@@ -159,11 +205,15 @@ export function useWorkspaceChat(
         })
       ).json();
 
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || !isCurrentScope()) return;
 
       merge(id, items);
-      setPages((current) => ({ ...current, [id]: 1 }));
-      setHasOlder((current) => ({ ...current, [id]: items.length === pageSize }));
+      setLoadedThreads((current) => ({ ...current, [id]: true }));
+      setThreadErrors((current) => ({ ...current, [id]: '' }));
+      setPages((current) => ({ ...current, [id]: current[id] ?? 1 }));
+      // Catch-up refreshes the newest page without resetting loaded history.
+      if ((pagesRef.current[id] ?? 1) === 1)
+        setHasOlder((current) => ({ ...current, [id]: items.length === pageSize }));
 
       const latest = items.at(-1);
 
@@ -174,16 +224,13 @@ export function useWorkspaceChat(
       }
     }
 
-    void catchUp(selected)
-      .catch(() => {
-        if (!controller.signal.aborted) setError('Could not load messages.');
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
+    void catchUp(selected).catch(() => {
+      if (!controller.signal.aborted && isCurrentScope())
+        setThreadErrors((current) => ({ ...current, [selected]: 'Could not load messages.' }));
+    });
 
     return () => controller.abort();
-  }, [workspaceId, token, selected, attempt]);
+  }, [workspaceId, token, profileId, selected, attempt]);
 
   useEffect(() => {
     if (!token || !profileId) return;
@@ -203,7 +250,7 @@ export function useWorkspaceChat(
     socketRef.current = socket;
 
     function incoming(id: string, message: ServerMessage) {
-      if (seen.has(message.id)) return;
+      if (!isCurrentScope() || seen.has(message.id)) return;
 
       seen.add(message.id);
 
@@ -338,6 +385,7 @@ export function useWorkspaceChat(
       await workspaceRequest('direct-conversations/' + userId, token, { method: 'POST' })
     ).json();
 
+    if (!isCurrentScope()) throw new DOMException('Chat scope changed', 'AbortError');
     setConversations((current) => {
       const existing = current.find((item) => item.id === result.id);
       const enriched: Conversation = {
@@ -364,6 +412,7 @@ export function useWorkspaceChat(
     const options = jsonRequest('POST', payload);
     const message: ServerMessage = await (await workspaceRequest(path(id), token, options)).json();
 
+    if (!isCurrentScope()) throw new DOMException('Chat scope changed', 'AbortError');
     merge(id, [message]);
 
     if (id !== 'team') {
@@ -396,7 +445,7 @@ export function useWorkspaceChat(
 
     olderRequest.current = controller;
     setLoadingOlder(true);
-    setError('');
+    setThreadErrors((current) => (selected ? { ...current, [selected]: '' } : current));
 
     try {
       const items: ServerMessage[] = await (
@@ -405,13 +454,17 @@ export function useWorkspaceChat(
         })
       ).json();
 
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || !isCurrentScope()) return;
 
       merge(selected, items);
       setPages((current) => ({ ...current, [selected]: nextPage }));
       setHasOlder((current) => ({ ...current, [selected]: items.length === pageSize }));
     } catch {
-      if (!controller.signal.aborted) setError('Could not load older messages.');
+      if (!controller.signal.aborted && isCurrentScope())
+        setThreadErrors((current) => ({
+          ...current,
+          [selected]: 'Could not load older messages.',
+        }));
     } finally {
       if (olderRequest.current === controller) {
         olderRequest.current = null;
@@ -421,11 +474,11 @@ export function useWorkspaceChat(
   }
 
   return {
-    notices: notices.filter((item) => item.workspaceId === workspaceId),
+    notices: currentCache ? notices.filter((item) => item.workspaceId === workspaceId) : [],
     dismissNotice: (messageId: string) =>
       setNotices((current) => current.filter((item) => item.message.id !== messageId)),
-    conversations,
-    messages,
+    conversations: currentCache ? conversations : [],
+    messages: currentCache ? messages : {},
     search: async (
       id: string,
       query: string,
@@ -445,18 +498,20 @@ export function useWorkspaceChat(
     downloadAttachment: async () => {
       throw new Error('Attachments are not supported in conversations.');
     },
-    workspaceUnread,
-    unreadTotal: workspaceUnread + directUnread,
+    workspaceUnread: currentCache ? workspaceUnread : 0,
+    unreadTotal: currentCache ? workspaceUnread + directUnread : 0,
     loading,
     loadingOlder,
     error,
+    backgroundError: currentCache ? (loaded ? threadError : '') || conversationError : '',
+    loaded,
     connection,
-    hasOlder: !!(selected && hasOlder[selected]),
+    hasOlder: !!(currentCache && selected && hasOlder[selected]),
     openConversation,
     send,
     loadOlder,
     retry: () => {
-      setError('');
+      setThreadErrors((current) => (selected ? { ...current, [selected]: '' } : current));
       setAttempt((value) => value + 1);
     },
     reconnect: () => {
