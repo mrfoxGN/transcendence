@@ -89,3 +89,14 @@
 .devup-design .wu-member-profile-confirm p {
   margin: 0 0 12px;
 }
+
+/* Hide the scrollbar track without disabling wheel, touch, or keyboard scrolling. */
+.devup-design .wu-member-profile,
+.devup-design .wu-member-profile > .wu-drawer-body {
+  scrollbar-width: none;
+}
+
+.devup-design .wu-member-profile::-webkit-scrollbar,
+.devup-design .wu-member-profile > .wu-drawer-body::-webkit-scrollbar {
+  display: none;
+}
