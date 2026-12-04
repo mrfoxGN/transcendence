@@ -171,14 +171,24 @@ The browser talks to Nginx over HTTPS. Nginx serves the React build and forwards
 
 ```mermaid
 flowchart LR
-    Browser -->|HTTPS| Nginx
-    Nginx --> UI["React app"]
-    Nginx -->|REST and Socket.IO| API["NestJS"]
-    API --> DB[("MySQL 8.4")]
-    API --> Files[("Uploaded files")]
-    API --> GitHub["GitHub OAuth and REST API"]
-    API --> Resend["Resend email API"]
-    Migrate["Migration job"] --> DB
+    Browser["Browser<br/>React runs here"]
+    Nginx["Nginx<br/>HTTPS reverse proxy"]
+    Frontend["Built frontend files<br/>HTML, CSS and JavaScript"]
+    Backend["NestJS backend"]
+    MySQL[("MySQL 8.4")]
+    Uploads[("Uploaded files<br/>Persistent Docker volume")]
+    Migration["TypeORM migration job"]
+    GitHub["GitHub OAuth<br/>and REST API"]
+    Resend["Resend email API"]
+
+    Browser <-->|HTTPS: frontend, API and Socket.IO| Nginx
+    Frontend -->|Static files served by Nginx| Nginx
+    Nginx <-->|Internal HTTP and Socket.IO| Backend
+    Backend <-->|Read and write application data| MySQL
+    Backend <-->|Read and write files| Uploads
+    Migration -->|Apply pending schema migrations| MySQL
+    Backend <-->|HTTPS| GitHub
+    Backend -->|HTTPS: send account emails| Resend
 ```
 
 **Monitoring and recovery**
