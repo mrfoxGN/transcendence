@@ -65,3 +65,38 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+.devup-design .wu-member-profile-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.devup-design .wu-member-profile-actions > button {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.devup-design .wu-member-profile-confirm {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--wu-line);
+  border-radius: 12px;
+  background: var(--wu-surface-soft);
+}
+
+.devup-design .wu-member-profile-confirm p {
+  margin: 0 0 12px;
+}
+
+/* Hide the scrollbar track without disabling wheel, touch, or keyboard scrolling. */
+.devup-design .wu-member-profile,
+.devup-design .wu-member-profile > .wu-drawer-body {
+  scrollbar-width: none;
+}
+
+.devup-design .wu-member-profile::-webkit-scrollbar,
+.devup-design .wu-member-profile > .wu-drawer-body::-webkit-scrollbar {
+  display: none;
+}

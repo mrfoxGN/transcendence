@@ -76,7 +76,7 @@ function resetFriendships() {
   }));
   friendConversations = [];
 }
-if (process.env.FRIENDSHIPS_ONLY || process.env.A11Y_ONLY) {
+if (process.env.FRIENDSHIPS_ONLY || process.env.A11Y_ONLY || process.env.MEMBER_FRIENDSHIP_ONLY) {
   members.push(
     ...['add', 'incoming', 'decline'].map((key) => ({
       userId: friendPeople[key].id,
@@ -87,6 +87,17 @@ if (process.env.FRIENDSHIPS_ONLY || process.env.A11Y_ONLY) {
     })),
   );
   resetFriendships();
+}
+if (process.env.MEMBER_FRIENDSHIP_ONLY) {
+  members.push(
+    ...['sent', 'remove'].map((key) => ({
+      userId: friendPeople[key].id,
+      username: friendPeople[key].username,
+      isOwner: false,
+      avatarUrl: null,
+      joinedAt: stamp,
+    })),
+  );
 }
 const statuses = ['BACKLOG', 'TODO', 'READY', 'IN_PROGRESS', 'REVIEW', 'DONE', 'CANCELLED'];
 const tasks = statuses.slice(0, 6).map((status, i) => ({
@@ -345,6 +356,8 @@ const apiFixture = async (route) => {
     !process.env.FRIENDSHIPS_ONLY &&
     !process.env.UNIFIED_NOTIFICATIONS_ONLY &&
     !process.env.A11Y_ONLY &&
+    !process.env.MEMBER_PROFILE_ONLY &&
+    !process.env.MEMBER_FRIENDSHIP_ONLY &&
     path === 'friendships/requests' &&
     method === 'GET'
   )
@@ -352,7 +365,9 @@ const apiFixture = async (route) => {
   if (
     (process.env.FRIENDSHIPS_ONLY ||
       process.env.UNIFIED_NOTIFICATIONS_ONLY ||
-      process.env.A11Y_ONLY) &&
+      process.env.A11Y_ONLY ||
+      process.env.MEMBER_PROFILE_ONLY ||
+      process.env.MEMBER_FRIENDSHIP_ONLY) &&
     path.startsWith('friendships')
   ) {
     assert.equal(request.headers().authorization, 'Bearer test-contract-token');
@@ -1248,6 +1263,141 @@ try {
     assert.deepEqual(unknown, []);
     console.log(
       'Chat synchronization passed: loaded empty state remains mounted, silent polling/visibility refresh, background errors/recovery, ID merging, retained history/pagination, scroll anchoring and late conversation responses.',
+    );
+    process.exit(0);
+  }
+  if (process.env.MEMBER_FRIENDSHIP_ONLY === '1') {
+    await page.goto(root + 'team');
+    await page.evaluate(() => {
+      localStorage.setItem('devup.language', 'en');
+      localStorage.setItem('devup.device-theme', 'light');
+    });
+    await page.reload();
+    const drawer = page.locator('.wu-member-profile');
+    async function openProfile(name) {
+      if (await drawer.count()) {
+        await page.keyboard.press('Escape');
+        await drawer.waitFor({ state: 'detached' });
+      }
+      await page
+        .locator('.wu-team-table .wu-member-profile-trigger')
+        .filter({ hasText: name })
+        .click();
+      await drawer.waitFor();
+    }
+    await openProfile('Alex Morgan');
+    assert.equal(
+      await drawer.locator('.wu-member-profile-actions').count(),
+      0,
+      'No self friendship controls',
+    );
+    await openProfile('Maya Chen');
+    friendshipMutationDelay = 500;
+    await drawer.getByRole('button', { name: 'Add friend', exact: true }).click();
+    assert.equal(
+      await drawer.getByRole('button', { name: 'Message', exact: true }).isDisabled(),
+      true,
+      'Message cannot interrupt an in-flight mutation',
+    );
+    await drawer.getByRole('button', { name: 'Request sent', exact: true }).waitFor();
+    friendshipMutationDelay = 0;
+    await drawer.getByRole('button', { name: 'Request sent', exact: true }).click();
+    await drawer
+      .locator('.wu-member-profile-confirm')
+      .getByRole('button', { name: 'Cancel request', exact: true })
+      .click();
+    await drawer.getByRole('button', { name: 'Add friend', exact: true }).waitFor();
+    await openProfile('Noah Reed');
+    await drawer.getByRole('button', { name: 'Accept', exact: true }).click();
+    await drawer.getByRole('button', { name: 'Friends', exact: true }).waitFor();
+    await drawer.getByRole('button', { name: 'Friends', exact: true }).click();
+    await drawer
+      .locator('.wu-member-profile-confirm')
+      .getByRole('button', { name: 'Cancel', exact: true })
+      .click();
+    assert.equal(
+      await drawer.locator('.wu-member-profile-confirm').count(),
+      0,
+      'Removal can be cancelled',
+    );
+    await drawer.getByRole('button', { name: 'Friends', exact: true }).click();
+    await drawer
+      .locator('.wu-member-profile-confirm')
+      .getByRole('button', { name: 'Remove friend', exact: true })
+      .click();
+    await drawer.getByRole('button', { name: 'Add friend', exact: true }).waitFor();
+    await openProfile('Iris Lee');
+    await drawer.getByRole('button', { name: 'Decline', exact: true }).click();
+    await drawer.getByRole('button', { name: 'Add friend', exact: true }).waitFor();
+    await openProfile('Sam Patel');
+    await drawer.getByRole('button', { name: 'Request sent', exact: true }).click();
+    await drawer
+      .locator('.wu-member-profile-confirm')
+      .getByRole('button', { name: 'Cancel request', exact: true })
+      .click();
+    await drawer.getByRole('button', { name: 'Add friend', exact: true }).waitFor();
+    await openProfile('Riley Jones');
+    await drawer.getByRole('button', { name: 'Friends', exact: true }).waitFor();
+    friendshipFailure = 'load';
+    await openProfile('Maya Chen');
+    await drawer
+      .locator('p[role=alert]')
+      .filter({ hasText: 'Could not load friendships.' })
+      .waitFor();
+    assert.equal(
+      await drawer.getByRole('button', { name: 'Add friend', exact: true }).count(),
+      0,
+      'Unknown status is not treated as no friendship',
+    );
+    friendshipFailure = '';
+    await drawer.getByRole('button', { name: 'Try again', exact: true }).click();
+    await drawer.getByRole('button', { name: 'Add friend', exact: true }).waitFor();
+    friendshipFailure = 'server';
+    await drawer.getByRole('button', { name: 'Add friend', exact: true }).click();
+    await drawer.locator('p[role=alert]').waitFor();
+    await drawer.getByRole('button', { name: 'Add friend', exact: true }).click();
+    await drawer.getByRole('button', { name: 'Request sent', exact: true }).waitFor();
+    for (const language of ['en', 'fr', 'es']) {
+      resetFriendships();
+      await page.setViewportSize({ width: 375, height: 850 });
+      await page.evaluate((language) => {
+        localStorage.setItem('devup.language', language);
+        localStorage.setItem('devup.device-theme', 'dark');
+      }, language);
+      await page.goto(root + 'team');
+      await openProfile('Noah Reed');
+      await drawer.locator('.wu-member-profile-actions button').nth(2).waitFor();
+      assert.equal(
+        await drawer.locator('.wu-member-profile-actions button').count(),
+        3,
+        'Message, accept and decline are available',
+      );
+      await drawer.evaluate((element) =>
+        Promise.all(
+          element
+            .getAnimations({ subtree: true })
+            .map((animation) => animation.finished.catch(() => {})),
+        ),
+      );
+      const bounds = await drawer
+        .locator('.wu-member-profile-actions')
+        .evaluate((element) => ({ scroll: element.scrollWidth, width: element.clientWidth }));
+      assert.ok(bounds.scroll <= bounds.width + 1, 'Actions wrap on mobile in each language');
+      await page.screenshot({
+        path: `/tmp/devup-migration-artifacts/member-friendship-${language}-mobile.png`,
+      });
+    }
+    await page.setViewportSize({ width: 375, height: 480 });
+    const scrolling = await drawer.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+      return { top: element.scrollTop, scrollbar: getComputedStyle(element).scrollbarWidth };
+    });
+    assert.equal(scrolling.scrollbar, 'none', 'Profile scrollbar is hidden');
+    assert.ok(scrolling.top > 0, 'Short-screen profile remains scrollable');
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unknown, []);
+    console.log(
+      'Member friendship actions passed: self suppression, request/cancel, accept/decline, friend/removal confirmation, pending protection, load/mutation failures and retry, mobile wrapping and three languages.',
     );
     process.exit(0);
   }
@@ -3949,7 +4099,7 @@ try {
       assert.equal(await drawer.locator(`[data-person-id="${uid}"]`).count(), 0);
       friendshipFailure = 'conflict';
       await row('add').getByRole('button', { name: l.add, exact: true }).click();
-      await drawer.getByRole('alert').waitFor();
+      await drawer.locator('p[role=alert]').waitFor();
       await row('add').getByRole('button', { name: l.add, exact: true }).click();
       await row('add').getByRole('button', { name: l.cancel, exact: true }).waitFor();
       await tab('friends').click();
@@ -3972,7 +4122,7 @@ try {
       await openPeople();
       friendshipFailure = 'load';
       await drawer.getByRole('button', { name: l.refresh, exact: true }).click();
-      await drawer.getByRole('alert').waitFor();
+      await drawer.locator('p[role=alert]').waitFor();
       friendshipFailure = '';
       await drawer.getByRole('button', { name: l.retry, exact: true }).click();
       await drawer.getByRole('alert').filter({ hasText: /.+/ }).waitFor({ state: 'hidden' });

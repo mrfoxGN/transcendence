@@ -39,7 +39,7 @@ export function performFriendshipAction(
   });
 }
 
-/** Account-wide relationships, fetched only while the People drawer is mounted. */
+/** Account-wide relationships, fetched while a people or member profile view is mounted. */
 export function useFriendships(token: string) {
   const [data, setData] = useState<Snapshot>();
   const [loading, setLoading] = useState(true);
