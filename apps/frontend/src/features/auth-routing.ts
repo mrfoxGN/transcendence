@@ -1,4 +1,4 @@
-import { assertCurrentSession, sessionKey } from './auth/session-identity';
+import { assertCurrentSession, explicitLogoutKey, sessionKey } from './auth/session-identity';
 
 export function safeWorkspaceDestination(value: string | null) {
   if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\'))
@@ -17,11 +17,19 @@ export function authRoute(path: string, destination: string) {
 }
 
 export function requestedWorkspace() {
+  if (sessionStorage.getItem(explicitLogoutKey)) return '/workspaces';
+
   return safeWorkspaceDestination(new URLSearchParams(location.search).get('next'));
 }
 
 /** Validate a return URL against the account signing in, not the previous account. */
 export async function resolveWorkspaceDestination(value: string, token: string) {
+  // Consume only after authentication succeeds; failed sign-ins keep this intent.
+  if (sessionStorage.getItem(explicitLogoutKey)) {
+    sessionStorage.removeItem(explicitLogoutKey);
+    return '/workspaces';
+  }
+
   const destination = safeWorkspaceDestination(value);
   const workspaceId = new URL(destination, location.origin).pathname.split('/')[2];
 

@@ -1,4 +1,5 @@
 export const sessionKey = 'devup.access-token';
+export const explicitLogoutKey = 'devup.explicit-logout';
 
 export function isCurrentSession(token: string | null | undefined) {
   return token === sessionStorage.getItem(sessionKey);
