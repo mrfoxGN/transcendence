@@ -344,35 +344,35 @@ File storage keys are unique. A file can optionally reference a task.
 
 The proposal follows Chapter IV of the ft_transcendence subject. A Major is worth 2 points and a Minor is worth 1 point.
 
-| # | Module | Type | Points |
-|---:|---|---|---:|
-| 1 | Frontend framework — React | Minor | 1 |
-| 2 | Backend framework — NestJS | Minor | 1 |
-| 3 | Real-time features — WebSockets | Major | 2 |
-| 4 | User interaction — Chat, profiles, friends | Major | 2 |
-| 5 | ORM — TypeORM | Minor | 1 |
-| 6 | Complete notification system | Minor | 1 |
-| 7 | Real-time collaborative features | Minor | 1 |
-| 8 | Custom-made design system | Minor | 1 |
-| 9 | Advanced search functionality | Minor | 1 |
-| 10 | File upload and management system | Minor | 1 |
-| 11 | Accessibility compliance — WCAG 2.1 AA | Major | 2 |
-| 12 | Multiple languages | Minor | 1 |
-| 13 | Additional browser support | Minor | 1 |
-| 14 | OAuth 2.0 remote authentication | Minor | 1 |
-| 15 | Advanced permissions system | Major | 2 |
-| 16 | Organization system | Major | 2 |
-| 17 | Two-factor authentication (2FA) | Minor | 1 |
-| 18 | User activity analytics | Minor | 1 |
-| 19 | Prometheus and Grafana monitoring | Major | 2 |
-| 20 | Health checks, backups and disaster recovery | Minor | 1 |
-| 21 | Custom Major module — GitHub integration | Major | 2 |
+| # | Module | Type | Points | Justification | Implementation | Contributors |
+|---:|---|---|---:|---|---|---|
+| 1 | Frontend framework — React | Minor | 1 | Build reusable screens for workspace workflows. | React components and shared controls render the landing page and workspace UI. | ntahadou |
+| 2 | Backend framework — NestJS | Minor | 1 | Organize the API by domain and centralize validation. | NestJS domain modules use controllers, services, guards, and validated DTOs. | anguenda, khhihi, mbenjbar |
+| 3 | Real-time features — WebSockets | Major | 2 | Deliver messages and events as they happen. | Authenticated Socket.IO gateways broadcast to scoped rooms. Clients recover message history after reconnecting. | anguenda, khhihi, mbenjbar, ntahadou |
+| 4 | User interaction — Chat, profiles, friends | Major | 2 | Let users find teammates and communicate directly. | Profiles and friendship flows support requests and removal. Direct conversations support messages, replies, and unread counts. | anguenda, khhihi, mbenjbar, ntahadou |
+| 5 | ORM — TypeORM | Minor | 1 | Keep relational updates consistent and evolve the schema safely. | TypeORM maps entities to MySQL and provides repositories, transactions, and versioned migrations. | anguenda, khhihi, mbenjbar |
+| 6 | Complete notification system | Minor | 1 | Help users keep up with relevant workspace changes. | The notification inbox stores read state and supports category preferences and task watching. | anguenda, khhihi, ntahadou |
+| 7 | Real-time collaborative features | Minor | 1 | Let teammates coordinate while working in the same workspace. | Workspace chat delivers messages live to members through authenticated workspace rooms. | anguenda, ntahadou |
+| 8 | Custom-made design system | Minor | 1 | Keep controls and visual styles consistent across screens. | Shared design tokens, typography, icons, and reusable controls support the workspace UI. | ntahadou |
+| 9 | Advanced search functionality | Minor | 1 | Help users find files and notes in busy workspaces. | Files support text search, type and uploader filters, sorting, and pagination. Notes support search, sorting, and pagination. | ntahadou, mbenjbar |
+| 10 | File upload and management system | Minor | 1 | Keep project attachments accessible to workspace members. | Workspace-scoped uploads, previews, and deletion use server-side size and access checks. Format validation remains pending. | anguenda, mbenjbar |
+| 11 | Accessibility compliance — WCAG 2.1 AA | Major | 2 | Make workspace workflows usable with keyboards and assistive technology. | Shared semantics, focus management, reflow, and contrast improvements are covered by repeatable accessibility checks. Full WCAG 2.1 AA conformance remains unverified. | ntahadou |
+| 12 | Multiple languages | Minor | 1 | Support teams that work in different languages. | A language switcher uses shared English, French, and Spanish dictionaries and localized dates and numbers. | ntahadou |
+| 13 | Additional browser support | Minor | 1 | Let teammates use their preferred browsers. | Cross-browser implementation and verification are pending confirmation. | Pending confirmation |
+| 14 | OAuth 2.0 remote authentication | Minor | 1 | Let workspace owners authorize GitHub access securely. | GitHub OAuth uses PKCE and state validation to grant repository access for existing DevUP accounts. Remote sign-in remains unverified. | anguenda, ntahadou (GitHub integration) |
+| 15 | Advanced permissions system | Major | 2 | Protect workspace resources and management actions. | Backend checks enforce workspace ownership and membership and scope access to workspace files and operations. | anguenda |
+| 16 | Organization system | Major | 2 | Group teammates and project work under a shared workspace. | Workspaces support creation and management, invitations, and member removal. | anguenda, ntahadou |
+| 17 | Two-factor authentication (2FA) | Minor | 1 | Add a second verification step at sign-in. | Optional email-code challenges support enrollment, confirmation, resend, and disabling. | khhihi, anguenda, ntahadou |
+| 18 | User activity analytics | Minor | 1 | Help teams review workload and delivery trends. | Task history powers workload, completed work, cumulative flow, and time-in-stage charts. Export remains pending. | ntahadou |
+| 19 | Prometheus and Grafana monitoring | Major | 2 | Expose resource usage and detect operational problems. | Prometheus collects Node Exporter and cAdvisor metrics and evaluates resource alert rules. Grafana serves an authenticated custom dashboard. | elkharti |
+| 20 | Health checks, backups and disaster recovery | Minor | 1 | Detect service failures and recover workspace data. | Gatus checks services over internal Docker networks. Scheduled MySQL and upload backups can be restored through Make. | elkharti |
+| 21 | Custom Major module — GitHub integration | Major | 2 | Show development activity alongside project work. | The workspace owner connects a public repository. The integration encrypts credentials, synchronizes and deduplicates commits, and displays repository activity. | anguenda, ntahadou |
 
 **Proposed total** is 7 Majors × 2 + 14 Minors × 1 = **28 points**, including the GitHub custom Major proposed for evaluation under IV.10.
 
 ### Justification and implementation
 
-**Application foundation.** React provides reusable views and NestJS organizes backend domains and validation. The framework Major covers both layers. TypeORM is the separate persistence module, with repositories, transactions and explicit MySQL migrations.
+**Application foundation.** React provides reusable views and NestJS organizes backend domains and validation. Each framework is listed as a separate Minor module. TypeORM is the separate persistence module, with repositories, transactions and explicit MySQL migrations.
 
 **Real-time delivery and user interaction.** The real-time module covers authenticated gateway connections, targeted room broadcasts, disconnect handling and history retrieval after reconnect. The user-interaction module covers participant-facing workflows: profiles, friend requests, a friends list, removal and direct conversations.
 
