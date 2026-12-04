@@ -1,6 +1,6 @@
-import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
+import { i18nText } from '../../../shared/i18n/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
-import { Bell, Check, ShieldCheck, UsersRound } from 'lucide-react';
+import { Bell, ShieldCheck, UsersRound } from 'lucide-react';
 import type { Theme } from './PersonalSettings';
 
 function MiniScreen({ dark = false }: { dark?: boolean }) {
@@ -88,31 +88,6 @@ export function NotificationPreview({ badge }: { badge: boolean }) {
         {badge
           ? i18nText('Unread counts appear on the bell.')
           : i18nText('The bell appears without an unread count.')}
-      </p>
-    </figure>
-  );
-}
-
-export function BoardSettingsPreview({ limit }: { limit: number }) {
-  useLanguage();
-
-  return (
-    <figure className="wu-settings-board-preview">
-      <figcaption>
-        {i18nText('How your board works')} <span>{i18nText('Example')}</span>
-      </figcaption>
-      <div className="wu-settings-mini-board">
-        {['Ready', 'In progress', 'Review'].map((name, index) => (
-          <div key={name} data-active={index > 0}>
-            <span>{i18nLabel(name)}</span>
-            <i />
-            <i className="wu-mini-task-short" />
-          </div>
-        ))}
-      </div>
-      <p>
-        <Check size={13} aria-hidden="true" />
-        {i18nText('In progress and Review share your limit of')} {limit}.
       </p>
     </figure>
   );

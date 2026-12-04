@@ -24,7 +24,7 @@ import { Drawer } from '../WorkspaceControls';
 import { PersonalSettings, type PersonalProfile, type Theme } from './PersonalSettings';
 import './settings-design.css';
 import './settings.css';
-import { AccessPreview, BoardSettingsPreview } from './SettingsVisuals';
+import { AccessPreview } from './SettingsVisuals';
 
 export type WorkspaceProfile = {
   name: string;
@@ -397,7 +397,6 @@ export function SettingsPage({
               {tab === 'Board settings' && (
                 <>
                   <h2>{i18nText('Board settings')}</h2>
-                  {settings && <BoardSettingsPreview limit={settings.activeWipLimit} />}
                   {settingsError ? (
                     <p role="alert">
                       {i18nError(settingsError)}{' '}
