@@ -194,15 +194,40 @@ flowchart LR
 **Monitoring and recovery**
 
 ```mermaid
-flowchart LR
-    Exporters["Node Exporter and cAdvisor"] --> Prometheus
-    Grafana -->|Queries| Prometheus
-    Nginx --> Grafana
-    Nginx --> Gatus
-    Gatus -.->|Checks| Services["Application and infrastructure"]
-    Backup["Backup worker"] -->|Dumps| DB[("MySQL")]
-    Backup -->|Copies| Files[("Uploaded files")]
-    Backup -->|Writes| Snapshots[("Local snapshots")]
+flowchart TB
+    subgraph Monitoring["Monitoring"]
+        Browser["Browser"]
+        Nginx["Nginx"]
+        Grafana["Grafana<br/>Authenticated dashboard"]
+        Gatus["Gatus<br/>Status page"]
+        Prometheus["Prometheus<br/>Metrics storage and alert rules"]
+        Node["Node Exporter<br/>Host metrics"]
+        Cadvisor["cAdvisor<br/>Container metrics"]
+        Services["Application and infrastructure services"]
+
+        Browser <-->|HTTPS| Nginx
+        Nginx <-->|Proxy dashboard requests| Grafana
+        Nginx <-->|Proxy status-page requests| Gatus
+        Grafana -->|Query metrics| Prometheus
+        Node -->|Metrics scraped by Prometheus| Prometheus
+        Cadvisor -->|Metrics scraped by Prometheus| Prometheus
+        Gatus -.->|Periodic HTTP and TCP checks| Services
+    end
+
+    subgraph Recovery["Backup and recovery"]
+        MySQL[("MySQL")]
+        Uploads[("Uploaded files")]
+        Backup["Backup worker<br/>At startup and every 24 hours"]
+        Snapshots[("Local backup folder<br/>mysql.tgz and files/<br/>7-day retention")]
+        Restore["Manual restore<br/>make restore BACKUP=folder"]
+
+        MySQL -->|Database dump| Backup
+        Uploads -->|Copy uploaded files| Backup
+        Backup -->|Save both under one timestamp| Snapshots
+        Snapshots -->|Read selected backup| Restore
+        Restore -->|Import database| MySQL
+        Restore -->|Copy files back| Uploads
+    end
 ```
 
 ## Project Structure
