@@ -141,9 +141,8 @@ export function TaskDetails({
   const pending = useRef(0);
   const isCancelled = statusCodes[task.status] === 'CANCELLED';
   const locked = readOnly || isCancelled;
-  const canEditTask =
+  const canControlTask =
     !locked && (canDelete || !task.assigneeId || task.assigneeId === profileId);
-  const canMoveTask = !locked && (!task.assigneeId || task.assigneeId === profileId);
 
   function clearFailedEdit(key: string) {
     setFailedEdits((current) => {
@@ -434,7 +433,7 @@ export function TaskDetails({
         {(busy || (notice && !hasFailedEdits)) && (
           <p role="status">{busy ? i18nText('Saving changes…') : notice}</p>
         )}
-        {editingTask && canEditTask ? (
+        {editingTask && canControlTask ? (
           <section className="wu-column-form wu-task-editor">
             <div className="wu-panel-heading">
               <h3>{i18nText('Edit task')}</h3>
@@ -522,7 +521,7 @@ export function TaskDetails({
           <section className="wu-drawer-section">
             <div className="wu-panel-heading">
               <h3>{i18nText('Description')}</h3>
-              {canEditTask && (
+              {canControlTask && (
                 <button
                   className="wu-text-button"
                   type="button"
@@ -539,7 +538,7 @@ export function TaskDetails({
             </p>
           </section>
         )}
-        {canMoveTask && !!destinations.length && (
+        {canControlTask && !!destinations.length && (
           <section className="wu-drawer-section">
             <h3>{i18nText('Move task')}</h3>
             <label className="wu-field-label">

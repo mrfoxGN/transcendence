@@ -678,15 +678,16 @@ describe('TasksService', () => {
   });
 
   describe('status transitions', () => {
-    it('rejects the workspace owner moving a task assigned to someone else', async () => {
+    it('lets the workspace owner move a task assigned to someone else', async () => {
       task.status = TaskStatus.TODO;
       assignments.findOne.mockResolvedValue({ taskId, userId: otherUserId });
 
-      await expect(
-        service.transition(taskId, userId, { toStatus: TaskStatus.READY }),
-      ).rejects.toThrow('Only the assignee can change this task status');
-      expect(transactionTasks.save).not.toHaveBeenCalled();
-      expect(history.save).not.toHaveBeenCalled();
+      const result = await service.transition(taskId, userId, {
+        toStatus: TaskStatus.READY,
+      });
+
+      expect(result.status).toBe(TaskStatus.READY);
+      expect(history.save).toHaveBeenCalledTimes(1);
     });
 
     it('rejects a task blocked after the initial read and before the write lock', async () => {
