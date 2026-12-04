@@ -38,6 +38,12 @@ try {
         },
         { theme },
       );
+      await page.route('**/avatar-portrait.svg', (route) =>
+        route.fulfill({
+          contentType: 'image/svg+xml',
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="200"><rect width="80" height="200" fill="#7052bd"/></svg>',
+        }),
+      );
       await page.route('**/avatar-broken.png', (route) => route.fulfill({ status: 404, body: '' }));
       await page.route('**/api/**', (route) => {
         const path = new URL(route.request().url()).pathname;
@@ -55,7 +61,12 @@ try {
         if (path === '/api/workspaces') return json([workspace]);
         if (path.endsWith('/members'))
           return json([
-            { userId: uid, username: 'Alex Morgan', avatarUrl: '/devup.svg', isOwner: true },
+            {
+              userId: uid,
+              username: 'Alex Morgan',
+              avatarUrl: '/avatar-portrait.svg',
+              isOwner: true,
+            },
             { userId: 'missing-photo', username: 'No Photo', avatarUrl: null },
             { userId: 'broken-photo', username: 'Broken Photo', avatarUrl: '/avatar-broken.png' },
           ]);
@@ -82,11 +93,9 @@ try {
         await page.locator('.workspace-app[data-theme="' + theme + '"]').waitFor();
         const row = (priority) =>
           view === 'backlog'
-            ? page
-                .locator('.wu-task-list-row')
-                .filter({
-                  has: page.getByRole('button', { name: 'BACKLOG ' + priority, exact: true }),
-                })
+            ? page.locator('.wu-task-list-row').filter({
+                has: page.getByRole('button', { name: 'BACKLOG ' + priority, exact: true }),
+              })
             : page
                 .locator('.wu-task-card')
                 .filter({ has: page.getByText('TODO ' + priority, { exact: true }) });
@@ -98,7 +107,22 @@ try {
         );
         assert.equal(
           await row('LOW').locator('.wu-avatar-image').getAttribute('src'),
-          '/devup.svg',
+          '/avatar-portrait.svg',
+        );
+        const photoBounds = await row('LOW')
+          .locator('.wu-avatar-image')
+          .evaluate((img) => {
+            const image = img.getBoundingClientRect();
+            const avatar = img.parentElement.getBoundingClientRect();
+            return (
+              Math.abs(image.width - image.height) < 1 &&
+              Math.abs(image.height - avatar.height) < 1 &&
+              getComputedStyle(img).objectFit === 'cover'
+            );
+          });
+        assert.ok(
+          photoBounds,
+          'Portrait source is cropped into a square avatar without stretching',
         );
         await row('HIGH').locator('.wu-avatar').getByText('BR', { exact: true }).waitFor();
         assert.equal(
