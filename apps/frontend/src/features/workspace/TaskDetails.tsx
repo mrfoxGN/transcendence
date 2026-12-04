@@ -434,6 +434,13 @@ export function TaskDetails({
             {i18nText('Back to previous task')}{' '}
           </button>
         )}
+        {isCancelled && (
+          <p className="wu-task-readonly-notice">
+            {i18nText(
+              'Cancelled tasks are read-only. Existing details and comments remain available.',
+            )}
+          </p>
+        )}
         <dl className="wu-task-summary">
           <div>
             <dt>{i18nText('Column')}</dt>
@@ -693,6 +700,8 @@ export function TaskDetails({
             </p>
           ) : !dependencies.items ? (
             <p role="status">{i18nText('Loading dependencies…')}</p>
+          ) : !dependencies.items.length ? (
+            <p className="wu-muted">{i18nText('No dependencies.')}</p>
           ) : (
             dependencies.items.map((item) => {
               const related = tasks.find((candidate) => candidate.id === item.dependsOnTaskId);
@@ -922,7 +931,7 @@ export function TaskDetails({
           )}
         </section>
         {canDelete &&
-          !readOnly &&
+          !locked &&
           (confirmDelete ? (
             <section className="wu-drawer-section" aria-label={i18nText('Confirm deletion')}>
               <h3>
