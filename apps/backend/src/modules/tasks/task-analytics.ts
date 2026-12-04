@@ -185,7 +185,7 @@ export function buildAnalytics(
       id: task.id,
       taskKey: 'TASK-' + task.taskNumber,
       title: task.title,
-      deleted: task.deletedAt !== null,
+      deleted: deletedAt <= window.end,
     };
     const timeline = buildTaskTimeline(task, historyByTask.get(task.id) ?? []);
 

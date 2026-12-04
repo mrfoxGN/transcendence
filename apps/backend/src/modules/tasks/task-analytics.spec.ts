@@ -37,6 +37,52 @@ const move = (
 });
 
 describe('task analytics', () => {
+  it('keeps tasks visible without a deletion label before they were deleted', () => {
+    const window = analyticsWindow(date('2026-11-12T12:00:00Z'), 7, 'UTC');
+    const report = buildAnalytics(
+      [
+        task('1', {
+          status: Status.DONE,
+          deletedAt: date('2026-11-13T00:00:00Z'),
+        }),
+      ],
+      [move('1', Status.REVIEW, Status.DONE, '2026-11-11T12:00:00Z')],
+      window,
+      window.today,
+    );
+
+    expect(report.flowTasks[0]).toMatchObject({
+      status: Status.DONE,
+      deleted: false,
+    });
+    expect(report.completions[0]).toMatchObject({ id: '1', deleted: false });
+    expect(report.durations[0]).toMatchObject({ id: '1', deleted: false });
+  });
+
+  it('counts a dependent in Ready after its prerequisite is reopened', () => {
+    const window = analyticsWindow(date('2026-11-12T12:00:00Z'), 7, 'UTC');
+    const history = [
+      move('2', Status.REVIEW, Status.DONE, '2026-11-10T12:00:00Z'),
+      move('1', Status.REVIEW, Status.DONE, '2026-11-11T12:00:00Z'),
+      move('1', Status.DONE, Status.READY, '2026-11-12T10:00:00Z'),
+      move('2', Status.DONE, Status.REVIEW, '2026-11-12T10:00:00Z'),
+    ];
+    const report = buildAnalytics(
+      [task('1', { status: Status.READY }), task('2', { status: Status.REVIEW })],
+      history,
+      window,
+      window.today,
+    );
+
+    expect(report.rows.at(-2)?.counts.DONE).toBe(2);
+    expect(report.rows.at(-1)?.counts).toMatchObject({
+      DONE: 0,
+      READY: 1,
+      REVIEW: 1,
+    });
+    expect(report.completions.map(({ id }) => id)).toEqual(['1', '2']);
+  });
+
   it('reconciles duration, repeat completions, cancellation, and deleted resources', () => {
     const window = analyticsWindow(date('2026-11-12T12:00:00Z'), 7, 'UTC');
     const history = [
