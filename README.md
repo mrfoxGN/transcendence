@@ -14,6 +14,7 @@
 - [Team Information](#team-information)
 - [Project Management](#project-management)
 - [Technical Stack](#technical-stack)
+  - [Infrastructure and DevOps](#infrastructure-and-devops)
 - [Architecture](#architecture)
 - [Project Structure](#project-structure)
 - [Database Schema](#database-schema)
@@ -135,6 +136,16 @@ Restore operates in place. Make stops the backend and scheduled backup worker, i
 | Email service | **Resend** | Handles email verification, password recovery, and two-factor authentication. |
 | Reverse proxy | **Nginx** | Serves the frontend, manages HTTPS, and routes requests to the backend. |
 | Containers | **Docker, Docker Compose** | Packages application services into containers and manages their dependencies. |
+
+### Infrastructure and DevOps
+
+- **Docker and Docker Compose:** services run in containers, and `make up` builds and starts the deployment.
+- **Nginx and HTTPS:** Nginx serves the frontend, forwards API and Socket.IO requests to the backend, and provides HTTPS using a self-signed localhost certificate.
+- **Prometheus and Grafana:** Prometheus collects host and container metrics through Node Exporter and cAdvisor. Grafana provides an authenticated custom dashboard. Alerting rules monitor CPU, memory, and disk usage.
+- **Gatus:** provides a status page and checks application and infrastructure service availability through internal Docker networks.
+- **Persistent storage:** Docker volumes preserve MySQL data and uploaded files when containers are recreated.
+- **Automated backups and recovery:** a dedicated container backs up MySQL and uploaded files at startup and every 24 hours, with seven-day local retention. Manual backup and restore commands are available through Make and were tested in an isolated deployment.
+- **Container logs:** backend, Nginx, and MySQL logs use rotation limits to control disk usage.
 
 ## Architecture
 
@@ -333,22 +344,31 @@ File storage keys are unique. A file can optionally reference a task.
 
 The proposal follows Chapter IV of the ft_transcendence subject. A Major is worth 2 points and a Minor is worth 1 point.
 
-| Module | Type | Points | Implementation | Contributors |
-|---|---|---:|---|---|
-| IV.1 Frontend and backend frameworks | Major | 2 | React UI and NestJS API. | ntahadou, anguenda |
-| IV.1 Real-time features | Major | 2 | Authenticated Socket.IO rooms, live delivery and history recovery. | anguenda, khhihi, mbenjbar, ntahadou |
-| IV.1 User interaction | Major | 2 | Direct messages, profiles and a friends list with request and removal flows. | anguenda, khhihi, mbenjbar, ntahadou |
-| IV.1 ORM | Minor | 1 | TypeORM entities, repositories, transactions and migrations. | anguenda, khhihi, mbenjbar |
-| IV.1 Custom design system | Minor | 1 | Shared tokens, icons, typography and more than ten reusable controls. | ntahadou |
-| IV.1 Advanced search | Minor | 1 | The Files view combines text search, type and uploader filters, sorting and pagination. | ntahadou, mbenjbar |
-| IV.2 Multiple languages | Minor | 1 | English, French and Spanish UI dictionaries and a language switcher. | ntahadou |
-| IV.3 Organization system | Major | 2 | Workspace lifecycle, invitations, member removal and workspace-scoped operations. | anguenda, ntahadou |
-| IV.3 Two-factor authentication | Minor | 1 | Optional email-code enrollment and sign-in challenges with resend and disable flows. | khhihi, anguenda, ntahadou |
-| IV.7 Monitoring with Prometheus and Grafana | Major | 2 | Exporters, custom dashboard, alert rules and authenticated Grafana. | elkharti |
-| IV.7 Health, status, backups and recovery | Minor | 1 | Health checks, Gatus, scheduled MySQL and file backups, and recovery runbooks. | elkharti |
-| IV.10 GitHub repository integration | Major | 2 | Secure repository connection, commit synchronization and local statistics. | anguenda, ntahadou |
+| # | Module | Type | Points |
+|---:|---|---|---:|
+| 1 | Frontend framework — React | Minor | 1 |
+| 2 | Backend framework — NestJS | Minor | 1 |
+| 3 | Real-time features — WebSockets | Major | 2 |
+| 4 | User interaction — Chat, profiles, friends | Major | 2 |
+| 5 | ORM — TypeORM | Minor | 1 |
+| 6 | Complete notification system | Minor | 1 |
+| 7 | Real-time collaborative features | Minor | 1 |
+| 8 | Custom-made design system | Minor | 1 |
+| 9 | Advanced search functionality | Minor | 1 |
+| 10 | File upload and management system | Minor | 1 |
+| 11 | Accessibility compliance — WCAG 2.1 AA | Major | 2 |
+| 12 | Multiple languages | Minor | 1 |
+| 13 | Additional browser support | Minor | 1 |
+| 14 | OAuth 2.0 remote authentication | Minor | 1 |
+| 15 | Advanced permissions system | Major | 2 |
+| 16 | Organization system | Major | 2 |
+| 17 | Two-factor authentication (2FA) | Minor | 1 |
+| 18 | User activity analytics | Minor | 1 |
+| 19 | Prometheus and Grafana monitoring | Major | 2 |
+| 20 | Health checks, backups and disaster recovery | Minor | 1 |
+| 21 | Custom Major module — GitHub integration | Major | 2 |
 
-**Proposed total** is 6 Majors × 2 + 6 Minors × 1 = **18 points**, including the GitHub custom Major proposed for evaluation under IV.10.
+**Proposed total** is 7 Majors × 2 + 14 Minors × 1 = **28 points**, including the GitHub custom Major proposed for evaluation under IV.10.
 
 ### Justification and implementation
 
