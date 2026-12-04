@@ -132,6 +132,7 @@ export class TasksService {
       task.taskNumber = Number(taskNumberResult?.max ?? 0) + 1;
 
       if (assigneeId) {
+        this.assertCanAssign(lockedWorkspace.ownerId, userId, assigneeId);
         await this.workspacesService.lockAssignmentMemberships(
           manager,
           workspaceId,
@@ -258,15 +259,15 @@ export class TasksService {
     userId: string,
     dto: UpdateTaskDto,
   ): Promise<TaskResponseDto> {
-    if (
-      dto.title === undefined &&
-      dto.description === undefined &&
-      dto.acceptanceCriteria === undefined &&
-      dto.priority === undefined &&
-      dto.dueAt === undefined &&
-      dto.dueDate === undefined &&
-      dto.position === undefined
-    ) {
+    const editsDetails =
+      dto.title !== undefined ||
+      dto.description !== undefined ||
+      dto.acceptanceCriteria !== undefined ||
+      dto.priority !== undefined ||
+      dto.dueAt !== undefined ||
+      dto.dueDate !== undefined;
+
+    if (!editsDetails && dto.position === undefined) {
       throw new BadRequestException('No changes provided');
     }
 
@@ -326,13 +327,16 @@ export class TasksService {
       changes.position = dto.position;
     }
 
-    const result = await this.tasksRepository.update(
-      {
-        id: taskId,
-        deletedAt: IsNull(),
-      },
-      changes,
-    );
+    const result = await this.dataSource.transaction(async (manager) => {
+      if (editsDetails) {
+        await this.lockTaskForControl(manager, task, userId);
+      }
+
+      return manager.getRepository(Task).update(
+        { id: taskId, deletedAt: IsNull() },
+        changes,
+      );
+    });
 
     if (!result.affected) {
       throw new NotFoundException('Task not found');
@@ -393,6 +397,12 @@ export class TasksService {
         : null;
 
     const result = await this.dataSource.transaction(async (manager) => {
+      const workspace =
+        await this.workspacesService.lockWritableWorkspaceForMember(
+          manager,
+          existingTask.workspaceId,
+          userId,
+        );
       const tasksRepository = manager.getRepository(Task);
 
       const workspaceTasks = await tasksRepository
@@ -410,6 +420,13 @@ export class TasksService {
       if (!task) {
         throw new NotFoundException('Task not found');
       }
+
+      await this.assertCanControlTask(
+        manager,
+        taskId,
+        workspace.ownerId,
+        userId,
+      );
 
       if (task.isBlocked) {
         throw new BadRequestException(`Task is blocked`);
@@ -597,6 +614,19 @@ export class TasksService {
     const now = new Date();
 
     await this.dataSource.transaction(async (manager) => {
+      const workspace =
+        await this.workspacesService.lockWritableWorkspaceForMember(
+          manager,
+          task.workspaceId,
+          userId,
+        );
+
+      if (workspace.ownerId !== userId) {
+        throw new ForbiddenException(
+          'Only the workspace owner can delete tasks',
+        );
+      }
+
       const result = await manager.getRepository(Task).update(
         { id: taskId, deletedAt: IsNull() },
         {
@@ -649,12 +679,15 @@ export class TasksService {
     await this.validateAssignee(existingTask.workspaceId, dto.userId);
 
     const result = await this.dataSource.transaction(async (manager) => {
-      await this.workspacesService.lockAssignmentMemberships(
-        manager,
-        existingTask.workspaceId,
-        actorId,
-        dto.userId,
-      );
+      const lockedWorkspace =
+        await this.workspacesService.lockAssignmentMemberships(
+          manager,
+          existingTask.workspaceId,
+          actorId,
+          dto.userId,
+        );
+
+      this.assertCanAssign(lockedWorkspace.ownerId, actorId, dto.userId);
 
       const task = await manager.getRepository(Task).findOne({
         where: { id: taskId, deletedAt: IsNull() },
@@ -674,7 +707,15 @@ export class TasksService {
       });
 
       if (existingAssignment) {
-        throw new ConflictException('Task already assigned');
+        if (lockedWorkspace.ownerId !== actorId) {
+          throw new ForbiddenException(
+            'Only the workspace owner can reassign this task',
+          );
+        }
+        if (existingAssignment.userId === dto.userId) {
+          throw new ConflictException('Task already assigned');
+        }
+        await assignmentsRepository.delete({ taskId });
       }
 
       const savedAssignment = await this.createAssignment(
@@ -734,6 +775,12 @@ export class TasksService {
     this.assertTaskMutable(existingTask);
 
     return this.dataSource.transaction(async (manager) => {
+      const workspace =
+        await this.workspacesService.lockWritableWorkspaceForMember(
+          manager,
+          existingTask.workspaceId,
+          userId,
+        );
       const workspaceTasks = await manager
         .getRepository(Task)
         .createQueryBuilder('task')
@@ -752,6 +799,12 @@ export class TasksService {
       }
 
       this.assertTaskMutable(task);
+      await this.assertCanControlTask(
+        manager,
+        taskId,
+        workspace.ownerId,
+        userId,
+      );
 
       if (taskId === dto.dependsOnTaskId) {
         throw new BadRequestException('A task cannot depend on itself');
@@ -875,13 +928,17 @@ export class TasksService {
 
     assertWorkspaceWritable(workspace);
     this.assertTaskMutable(task);
-    const result = await this.dataSource
-      .getRepository(TaskDependency)
-      .delete({ id: dependencyId, taskId });
+    await this.dataSource.transaction(async (manager) => {
+      await this.lockTaskForControl(manager, task, userId);
 
-    if (!result.affected) {
-      throw new NotFoundException('Task dependency not found');
-    }
+      const result = await manager
+        .getRepository(TaskDependency)
+        .delete({ id: dependencyId, taskId });
+
+      if (!result.affected) {
+        throw new NotFoundException('Task dependency not found');
+      }
+    });
   }
 
   async block(
@@ -913,20 +970,23 @@ export class TasksService {
 
     const now = new Date();
 
-    const result = await this.tasksRepository.update(
-      { id: taskId, deletedAt: IsNull(), isBlocked: false },
-      {
-        isBlocked: true,
-        blockedReason: reason,
-        blockedAt: now,
-        updatedAt: now,
-      },
-    );
+    await this.dataSource.transaction(async (manager) => {
+      await this.lockTaskForControl(manager, task, userId);
 
-    if (!result.affected) {
-      await this.findById(taskId, userId);
-      throw new ConflictException('Task is already blocked');
-    }
+      const result = await manager.getRepository(Task).update(
+        { id: taskId, deletedAt: IsNull(), isBlocked: false },
+        {
+          isBlocked: true,
+          blockedReason: reason,
+          blockedAt: now,
+          updatedAt: now,
+        },
+      );
+
+      if (!result.affected) {
+        throw new ConflictException('Task is already blocked');
+      }
+    });
 
     await this.recordTaskActivity(
       task.workspaceId,
@@ -956,20 +1016,23 @@ export class TasksService {
     assertWorkspaceWritable(workspace);
     this.assertTaskMutable(task);
 
-    const result = await this.tasksRepository.update(
-      { id: taskId, deletedAt: IsNull(), isBlocked: true },
-      {
-        isBlocked: false,
-        blockedReason: null,
-        blockedAt: null,
-        updatedAt: new Date(),
-      },
-    );
+    await this.dataSource.transaction(async (manager) => {
+      await this.lockTaskForControl(manager, task, userId);
 
-    if (!result.affected) {
-      await this.findById(taskId, userId);
-      throw new ConflictException('Task is not blocked');
-    }
+      const result = await manager.getRepository(Task).update(
+        { id: taskId, deletedAt: IsNull(), isBlocked: true },
+        {
+          isBlocked: false,
+          blockedReason: null,
+          blockedAt: null,
+          updatedAt: new Date(),
+        },
+      );
+
+      if (!result.affected) {
+        throw new ConflictException('Task is not blocked');
+      }
+    });
 
     await this.recordTaskActivity(
       task.workspaceId,
@@ -1054,16 +1117,7 @@ export class TasksService {
     this.assertTaskMutable(existingTask);
 
     await this.dataSource.transaction(async (manager) => {
-      const task = await manager.getRepository(Task).findOne({
-        where: { id: taskId, deletedAt: IsNull() },
-        lock: { mode: 'pessimistic_write' },
-      });
-
-      if (!task) {
-        throw new NotFoundException('Task not found');
-      }
-
-      this.assertTaskMutable(task);
+      await this.lockTaskForControl(manager, existingTask, userId);
 
       const result = await manager
         .getRepository(TaskAssignment)
@@ -1311,6 +1365,66 @@ export class TasksService {
 
       await commentsRepository.save(comment);
     });
+  }
+
+  private assertCanAssign(
+    ownerId: string,
+    actorId: string,
+    assigneeId: string,
+  ): void {
+    if (actorId !== ownerId && actorId !== assigneeId) {
+      throw new ForbiddenException(
+        'Only the workspace owner can assign tasks to others',
+      );
+    }
+  }
+
+  private async assertCanControlTask(
+    manager: EntityManager,
+    taskId: string,
+    ownerId: string,
+    userId: string,
+  ): Promise<void> {
+    if (ownerId === userId) return;
+
+    const assignment = await manager.getRepository(TaskAssignment).findOne({
+      where: { taskId },
+    });
+
+    if (assignment && assignment.userId !== userId) {
+      throw new ForbiddenException(
+        'Only the assignee or workspace owner can change this task',
+      );
+    }
+  }
+
+  private async lockTaskForControl(
+    manager: EntityManager,
+    existingTask: Task,
+    userId: string,
+  ): Promise<void> {
+    const workspace =
+      await this.workspacesService.lockWritableWorkspaceForMember(
+        manager,
+        existingTask.workspaceId,
+        userId,
+      );
+    const task = await manager.getRepository(Task).findOne({
+      where: { id: existingTask.id, deletedAt: IsNull() },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    if (!task) {
+      throw new NotFoundException('Task not found');
+    }
+
+    this.assertTaskMutable(task);
+    await this.assertCanControlTask(
+      manager,
+      task.id,
+      workspace.ownerId,
+      userId,
+    );
   }
 
   private async createAssignment(

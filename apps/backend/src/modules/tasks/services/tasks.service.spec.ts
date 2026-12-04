@@ -95,6 +95,7 @@ describe('TasksService', () => {
   let workspaces: {
     findOneForUser: jest.Mock;
     lockAssignmentMemberships: jest.Mock;
+    lockWritableWorkspaceForMember: jest.Mock;
     getKanbanSettings: jest.Mock;
   };
   let users: { findById: jest.Mock };
@@ -137,7 +138,12 @@ describe('TasksService', () => {
 
     workspaces = {
       findOneForUser: jest.fn().mockResolvedValue({ id: workspaceId }),
-      lockAssignmentMemberships: jest.fn().mockResolvedValue(undefined),
+      lockAssignmentMemberships: jest
+        .fn()
+        .mockResolvedValue({ ownerId: userId }),
+      lockWritableWorkspaceForMember: jest
+        .fn()
+        .mockResolvedValue({ ownerId: userId }),
       getKanbanSettings: jest.fn().mockResolvedValue({ activeWipLimit: 3 }),
     };
     users = {
@@ -161,7 +167,9 @@ describe('TasksService', () => {
         Workspace,
         {
           ...makeRepository(),
-          findOne: jest.fn().mockResolvedValue({ id: workspaceId }),
+          findOne: jest
+            .fn()
+            .mockResolvedValue({ id: workspaceId, ownerId: userId }),
         },
       ],
       [TaskAssignment, assignments],
@@ -374,20 +382,46 @@ describe('TasksService', () => {
       await expect(service.update(taskId, userId, {})).rejects.toThrow(
         'No changes provided',
       );
-      expect(tasks.update).not.toHaveBeenCalled();
+      expect(transactionTasks.update).not.toHaveBeenCalled();
     });
 
     it('rejects a spaces-only updated title', async () => {
       await expect(
         service.update(taskId, userId, { title: '   ' }),
       ).rejects.toThrow('Task title is required');
-      expect(tasks.update).not.toHaveBeenCalled();
+      expect(transactionTasks.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects editing the title of a task assigned to another member', async () => {
+      workspaces.lockWritableWorkspaceForMember.mockResolvedValue({
+        ownerId: otherUserId,
+      });
+      assignments.findOne.mockResolvedValue({ taskId, userId: otherUserId });
+
+      await expect(
+        service.update(taskId, userId, { title: 'Updated', position: 1 }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(transactionTasks.update).not.toHaveBeenCalled();
+    });
+
+    it('lets the assignee edit the task title', async () => {
+      workspaces.lockWritableWorkspaceForMember.mockResolvedValue({
+        ownerId: otherUserId,
+      });
+      assignments.findOne.mockResolvedValue({ taskId, userId });
+
+      await service.update(taskId, userId, { title: 'Updated' });
+
+      expect(transactionTasks.update).toHaveBeenCalledWith(
+        expect.objectContaining({ id: taskId }),
+        expect.objectContaining({ title: 'Updated' }),
+      );
     });
 
     it('trims the title, converts the due date, and preserves omitted fields', async () => {
       const dueAt = '2099-12-01T10:00:00.000Z';
       await service.update(taskId, userId, { title: '  Updated  ', dueAt });
-      const changes = (tasks.update.mock.calls as unknown[][])[0][1];
+      const changes = (transactionTasks.update.mock.calls as unknown[][])[0][1];
       expect(changes).toEqual({
         title: 'Updated',
         dueAt: new Date(dueAt),
@@ -397,7 +431,7 @@ describe('TasksService', () => {
 
     it('stores a calendar deadline independently of the legacy timestamp', async () => {
       await service.update(taskId, userId, { dueDate: '2099-03-23' });
-      expect(tasks.update).toHaveBeenCalledWith(expect.anything() as unknown, {
+      expect(transactionTasks.update).toHaveBeenCalledWith(expect.anything() as unknown, {
         dueAt: expect.any(Date) as unknown,
         updatedAt: expect.any(Date) as unknown,
       });
@@ -425,7 +459,7 @@ describe('TasksService', () => {
       await expect(
         service.update(taskId, userId, { dueAt: '1990-01-01T10:00:00.000Z' }),
       ).rejects.toThrow(BadRequestException);
-      expect(tasks.update).not.toHaveBeenCalled();
+      expect(transactionTasks.update).not.toHaveBeenCalled();
     });
 
     it('allows keeping an existing past due date or clearing it', async () => {
@@ -434,7 +468,7 @@ describe('TasksService', () => {
       );
       await service.update(taskId, userId, { dueDate: '1990-01-01' });
       await service.update(taskId, userId, { dueDate: null });
-      expect(tasks.update).toHaveBeenCalledTimes(2);
+      expect(transactionTasks.update).toHaveBeenCalledTimes(2);
     });
 
     it('allows nullable task fields to be cleared', async () => {
@@ -444,7 +478,7 @@ describe('TasksService', () => {
         priority: null,
         dueAt: null,
       });
-      expect(tasks.update).toHaveBeenCalledWith(expect.anything() as unknown, {
+      expect(transactionTasks.update).toHaveBeenCalledWith(expect.anything() as unknown, {
         description: null,
         acceptanceCriteria: null,
         priority: null,
@@ -455,7 +489,7 @@ describe('TasksService', () => {
 
     it('updates task priority', async () => {
       await service.update(taskId, userId, { priority: TaskPriority.HIGH });
-      expect(tasks.update).toHaveBeenCalledWith(
+      expect(transactionTasks.update).toHaveBeenCalledWith(
         expect.anything() as unknown,
         expect.objectContaining({ priority: TaskPriority.HIGH }),
       );
@@ -464,11 +498,15 @@ describe('TasksService', () => {
     it.each([0, 2])(
       'accepts a position-only update with position %i',
       async (position) => {
+        workspaces.lockWritableWorkspaceForMember.mockResolvedValue({
+          ownerId: otherUserId,
+        });
+        assignments.findOne.mockResolvedValue({ taskId, userId: otherUserId });
         tasks.findOne
           .mockResolvedValueOnce(task)
           .mockResolvedValueOnce(makeTask({ position }));
         const result = await service.update(taskId, userId, { position });
-        expect(tasks.update).toHaveBeenCalledWith(
+        expect(transactionTasks.update).toHaveBeenCalledWith(
           expect.anything() as unknown,
           {
             position,
@@ -480,7 +518,7 @@ describe('TasksService', () => {
     );
 
     it('returns 404 if the task disappears before the update', async () => {
-      tasks.update.mockResolvedValue({ affected: 0 });
+      transactionTasks.update.mockResolvedValue({ affected: 0 });
       await expect(
         service.update(taskId, userId, { title: 'Updated' }),
       ).rejects.toThrow(NotFoundException);
@@ -495,13 +533,26 @@ describe('TasksService', () => {
 
     it('propagates unexpected database errors', async () => {
       const error = new Error('Database unavailable');
-      tasks.update.mockRejectedValue(error);
+      transactionTasks.update.mockRejectedValue(error);
       await expect(
         service.update(taskId, userId, { title: 'Updated' }),
       ).rejects.toBe(error);
     });
 
-    it('soft-deletes a task instead of physically deleting it', async () => {
+    it('rejects task deletion by a workspace member who is not the owner', async () => {
+      workspaces.lockWritableWorkspaceForMember.mockResolvedValue({
+        ownerId: otherUserId,
+      });
+
+      await expect(service.remove(taskId, userId)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(transactionTasks.update).not.toHaveBeenCalled();
+      expect(dependencies.delete).not.toHaveBeenCalled();
+      expect(activities.create).not.toHaveBeenCalled();
+    });
+
+    it('lets the workspace owner soft-delete a task', async () => {
       await service.remove(taskId, userId);
       expect(transactionTasks.update).toHaveBeenCalledWith(
         expect.objectContaining({ id: taskId }),
@@ -568,6 +619,61 @@ describe('TasksService', () => {
         ForbiddenException,
       );
       expect(tasks.find).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('assigned task permissions', () => {
+    const operations: Array<[string, () => Promise<unknown>]> = [
+      [
+        'transition',
+        () =>
+          service.transition(taskId, userId, { toStatus: TaskStatus.READY }),
+      ],
+      [
+        'block',
+        () => service.block(taskId, userId, { reason: 'Waiting for access' }),
+      ],
+      ['unblock', () => service.unblock(taskId, userId)],
+      [
+        'add dependency',
+        () =>
+          service.addDependency(taskId, userId, {
+            dependsOnTaskId: otherTaskId,
+          }),
+      ],
+      [
+        'remove dependency',
+        () => service.removeDependency(taskId, userId, dependencyId),
+      ],
+      ['unassign', () => service.unassign(taskId, userId)],
+    ];
+
+    it.each(operations)(
+      'denies %s by a member who is not the assignee',
+      async (_, run) => {
+        workspaces.lockWritableWorkspaceForMember.mockResolvedValue({
+          ownerId: otherUserId,
+        });
+        assignments.findOne.mockResolvedValue({ taskId, userId: otherUserId });
+
+        await expect(run()).rejects.toThrow(ForbiddenException);
+        expect(transactionTasks.save).not.toHaveBeenCalled();
+        expect(transactionTasks.update).not.toHaveBeenCalled();
+        expect(dependencies.save).not.toHaveBeenCalled();
+        expect(dependencies.delete).not.toHaveBeenCalled();
+        expect(assignments.delete).not.toHaveBeenCalled();
+      },
+    );
+
+    it('lets the assignee release the task', async () => {
+      workspaces.lockWritableWorkspaceForMember.mockResolvedValue({
+        ownerId: otherUserId,
+      });
+      assignments.findOne.mockResolvedValue({ taskId, userId });
+
+      await service.unassign(taskId, userId);
+
+      expect(assignments.delete).toHaveBeenCalledWith({ taskId });
     });
   });
 
@@ -811,18 +917,49 @@ describe('TasksService', () => {
       expect(tasks.save).not.toHaveBeenCalled();
     });
 
-    it('rejects assigning a task that is already assigned', async () => {
-      const existing = {
-        id: 'assignment-id',
-        taskId,
-        userId,
-        assignedById: userId,
-        assignedAt: date,
-      };
-      assignments.findOne.mockResolvedValue(existing);
+    it('lets the workspace owner replace an existing assignment', async () => {
+      assignments.findOne.mockResolvedValue({ taskId, userId });
+
+      const result = await service.assign(taskId, userId, {
+        userId: otherUserId,
+      });
+
+      expect(assignments.delete).toHaveBeenCalledWith({ taskId });
+      expect(result.userId).toBe(otherUserId);
+    });
+
+    it('lets a member claim an unassigned task', async () => {
+      workspaces.lockAssignmentMemberships.mockResolvedValue({
+        ownerId: otherUserId,
+      });
+
+      const result = await service.assign(taskId, userId, { userId });
+
+      expect(result.userId).toBe(userId);
+      expect(assignments.delete).not.toHaveBeenCalled();
+    });
+
+    it('denies members assigning a task to someone else', async () => {
+      workspaces.lockAssignmentMemberships.mockResolvedValue({
+        ownerId: otherUserId,
+      });
+
       await expect(
         service.assign(taskId, userId, { userId: otherUserId }),
-      ).rejects.toThrow(ConflictException);
+      ).rejects.toThrow(ForbiddenException);
+      expect(assignments.save).not.toHaveBeenCalled();
+    });
+
+    it('denies a member claiming a task that already has an assignee', async () => {
+      workspaces.lockAssignmentMemberships.mockResolvedValue({
+        ownerId: otherUserId,
+      });
+      assignments.findOne.mockResolvedValue({ taskId, userId: otherUserId });
+
+      await expect(service.assign(taskId, userId, { userId })).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(assignments.delete).not.toHaveBeenCalled();
       expect(assignments.save).not.toHaveBeenCalled();
     });
 
@@ -871,11 +1008,11 @@ describe('TasksService', () => {
       expect(assignments.save).not.toHaveBeenCalled();
     });
 
-    it('rejects a second assignment', async () => {
+    it('rejects assigning a task to the same assignee again', async () => {
       assignments.findOne.mockResolvedValue({ taskId, userId });
-      await expect(
-        service.assign(taskId, userId, { userId: otherUserId }),
-      ).rejects.toThrow(ConflictException);
+      await expect(service.assign(taskId, userId, { userId })).rejects.toThrow(
+        ConflictException,
+      );
       expect(assignments.save).not.toHaveBeenCalled();
     });
 
@@ -1156,7 +1293,9 @@ describe('TasksService', () => {
       const result = await service.block(taskId, userId, {
         reason: '  Waiting for access  ',
       });
-      const [criteria, changes] = (tasks.update.mock.calls as unknown[][])[0];
+      const [criteria, changes] = (
+        transactionTasks.update.mock.calls as unknown[][]
+      )[0];
       expect(criteria).toEqual(
         expect.objectContaining({
           id: taskId,
@@ -1178,20 +1317,19 @@ describe('TasksService', () => {
       await expect(
         service.block(taskId, userId, { reason: '   ' }),
       ).rejects.toThrow(BadRequestException);
-      expect(tasks.update).not.toHaveBeenCalled();
+      expect(transactionTasks.update).not.toHaveBeenCalled();
     });
 
     it('returns 409 when the task is already blocked', async () => {
       tasks.findOne.mockResolvedValue(makeTask({ isBlocked: true }));
-      tasks.update.mockResolvedValue({ affected: 0 });
+      transactionTasks.update.mockResolvedValue({ affected: 0 });
       await expect(
         service.block(taskId, userId, { reason: 'Another reason' }),
       ).rejects.toThrow('Task is already blocked');
     });
 
     it('returns 404 if the task is deleted before the block update', async () => {
-      tasks.findOne.mockResolvedValueOnce(task).mockResolvedValueOnce(null);
-      tasks.update.mockResolvedValue({ affected: 0 });
+      transactionTasks.findOne.mockResolvedValue(null);
       await expect(
         service.block(taskId, userId, { reason: 'Waiting' }),
       ).rejects.toThrow(NotFoundException);
@@ -1209,7 +1347,7 @@ describe('TasksService', () => {
         )
         .mockResolvedValueOnce(makeTask({ status: TaskStatus.IN_PROGRESS }));
       const result = await service.unblock(taskId, userId);
-      expect(tasks.update).toHaveBeenCalledWith(
+      expect(transactionTasks.update).toHaveBeenCalledWith(
         expect.objectContaining({ id: taskId, isBlocked: true }),
         {
           isBlocked: false,
@@ -1225,15 +1363,14 @@ describe('TasksService', () => {
     });
 
     it('returns 409 when the task is already unblocked', async () => {
-      tasks.update.mockResolvedValue({ affected: 0 });
+      transactionTasks.update.mockResolvedValue({ affected: 0 });
       await expect(service.unblock(taskId, userId)).rejects.toThrow(
         'Task is not blocked',
       );
     });
 
     it('returns 404 if the task is deleted before the unblock update', async () => {
-      tasks.findOne.mockResolvedValueOnce(task).mockResolvedValueOnce(null);
-      tasks.update.mockResolvedValue({ affected: 0 });
+      transactionTasks.findOne.mockResolvedValue(null);
       await expect(service.unblock(taskId, userId)).rejects.toThrow(
         NotFoundException,
       );

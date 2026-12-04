@@ -1458,6 +1458,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
           tasks={allTasks}
           members={members.items ?? []}
           readOnly={archived}
+          canDelete={workspace.ownerId === profileId}
           projectSection={
             <TaskProjectField
               taskId={selectedTask.id}

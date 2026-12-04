@@ -106,7 +106,7 @@ export class WorkspacesService {
     workspaceId: string,
     actorId: string,
     assigneeId: string,
-  ): Promise<void> {
+  ): Promise<Workspace> {
     const workspace = await this.lockWorkspace(manager, workspaceId);
     assertWorkspaceWritable(workspace);
 
@@ -131,6 +131,8 @@ export class WorkspacesService {
         throw new BadRequestException('Assignee must belong to the workspace');
       }
     }
+
+    return workspace;
   }
 
   async leaveWorkspace(workspaceId: string, userId: string): Promise<void> {

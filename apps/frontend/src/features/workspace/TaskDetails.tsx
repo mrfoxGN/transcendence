@@ -48,6 +48,7 @@ export function TaskDetails({
   projectSection,
   today = calendarDate(new Date(), 'Africa/Casablanca'),
   readOnly = false,
+  canDelete,
 }: {
   task: Task;
   tasks: Task[];
@@ -63,6 +64,7 @@ export function TaskDetails({
   projectSection?: ReactNode;
   today?: string;
   readOnly?: boolean;
+  canDelete: boolean;
 }) {
   useLanguage();
 
@@ -128,9 +130,10 @@ export function TaskDetails({
 
   const [editingTask, setEditingTask] = useState(false);
   const [assigneeDraft, setAssigneeDraft] = useState<string>();
-  const [failedEdits, setFailedEdits] = useState<
-    Record<string, { edit: TaskEdit; message: string }>
-  >({});
+  const [failedEdits, setFailedEdits] = useState<Record<string, TaskEdit>>({});
+
+  useEffect(() => setAssigneeDraft(undefined), [task.id, task.assigneeId]);
+
   const [linkToCopy, setLinkToCopy] = useState('');
   const [linkCopied, setLinkCopied] = useState(false);
   const latestEdits = useRef<Record<string, TaskEdit>>({});
@@ -138,6 +141,20 @@ export function TaskDetails({
   const pending = useRef(0);
   const isCancelled = statusCodes[task.status] === 'CANCELLED';
   const locked = readOnly || isCancelled;
+  const canEditTask =
+    !locked && (canDelete || !task.assigneeId || task.assigneeId === profileId);
+
+  function clearFailedEdit(key: string) {
+    setFailedEdits((current) => {
+      if (!current[key]) return current;
+
+      const next = { ...current };
+
+      delete next[key];
+
+      return next;
+    });
+  }
 
   function mutate(
     suffix: string,
@@ -168,26 +185,23 @@ export function TaskDetails({
         else onChange();
 
         if (editKey && latestEdits.current[editKey] === edit) {
-          setFailedEdits((current) => {
-            if (!current[editKey]) return current;
-
-            const next = { ...current };
-
-            delete next[editKey];
-
-            return next;
-          });
+          clearFailedEdit(editKey);
         }
 
         setNotice('Saved.');
 
         return true;
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Try again.';
+        setError(error instanceof Error ? error.message : 'Try again.');
 
-        if (!editKey) setError(message);
-        else if (latestEdits.current[editKey] === edit) {
-          setFailedEdits((current) => ({ ...current, [editKey]: { edit, message } }));
+        if (editKey && latestEdits.current[editKey] === edit) {
+          if (error instanceof WorkspaceRequestError && error.status === 403) {
+            delete latestEdits.current[editKey];
+            clearFailedEdit(editKey);
+            setEditingTask(false);
+          } else {
+            setFailedEdits((current) => ({ ...current, [editKey]: edit }));
+          }
         }
 
         return false;
@@ -225,7 +239,7 @@ export function TaskDetails({
       setNotice('');
 
       try {
-        if (currentAssigneeId) {
+        if (!targetUserId) {
           try {
             await workspaceRequest(path + '/assignment', token, { method: 'DELETE' });
           } catch (delError) {
@@ -246,25 +260,24 @@ export function TaskDetails({
         onChange();
 
         if (latestEdits.current[editKey] === edit) {
-          setFailedEdits((current) => {
-            if (!current[editKey]) return current;
-
-            const next = { ...current };
-
-            delete next[editKey];
-
-            return next;
-          });
+          clearFailedEdit(editKey);
         }
 
         setNotice('Saved.');
 
         return true;
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Try again.';
+        setError(error instanceof Error ? error.message : 'Try again.');
 
         if (latestEdits.current[editKey] === edit) {
-          setFailedEdits((current) => ({ ...current, [editKey]: { edit, message } }));
+          setAssigneeDraft(undefined);
+
+          if (error instanceof WorkspaceRequestError && error.status === 403) {
+            delete latestEdits.current[editKey];
+            clearFailedEdit(editKey);
+          } else {
+            setFailedEdits((current) => ({ ...current, [editKey]: edit }));
+          }
         }
 
         return false;
@@ -296,7 +309,7 @@ export function TaskDetails({
   }
 
   function retryEdits() {
-    for (const [key, { edit }] of Object.entries(failedEdits)) {
+    for (const [key, edit] of Object.entries(failedEdits)) {
       if (latestEdits.current[key] === edit) {
         if (key === 'assignee') {
           void updateAssignee(String(edit.body?.userId ?? ''));
@@ -412,22 +425,15 @@ export function TaskDetails({
           </div>
         </dl>
         {projectSection}
-        {error && <p>{i18nError(error)}</p>}
         {hasFailedEdits && !busy && (
-          <div role="alert">
-            <p>
-              {i18nText('Couldn’t save your changes.')}{' '}
-              {i18nError(Object.values(failedEdits)[0].message)}
-            </p>
-            <button className="wu-text-button" type="button" onClick={retryEdits}>
-              {i18nText('Retry save')}{' '}
-            </button>
-          </div>
+          <button className="wu-text-button" type="button" onClick={retryEdits}>
+            {i18nText('Retry save')}{' '}
+          </button>
         )}
         {(busy || (notice && !hasFailedEdits)) && (
           <p role="status">{busy ? i18nText('Saving changes…') : notice}</p>
         )}
-        {editingTask && !locked ? (
+        {editingTask && canEditTask ? (
           <section className="wu-column-form wu-task-editor">
             <div className="wu-panel-heading">
               <h3>{i18nText('Edit task')}</h3>
@@ -515,7 +521,7 @@ export function TaskDetails({
           <section className="wu-drawer-section">
             <div className="wu-panel-heading">
               <h3>{i18nText('Description')}</h3>
-              {!locked && (
+              {canEditTask && (
                 <button
                   className="wu-text-button"
                   type="button"
@@ -884,7 +890,8 @@ export function TaskDetails({
             </form>
           )}
         </section>
-        {!readOnly &&
+        {canDelete &&
+          !readOnly &&
           (confirmDelete ? (
             <section className="wu-drawer-section" aria-label={i18nText('Confirm deletion')}>
               <h3>
