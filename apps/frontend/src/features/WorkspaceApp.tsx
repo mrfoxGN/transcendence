@@ -1116,6 +1116,10 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             members={members.items}
             loadError={members.error}
             retry={members.retry}
+            onMessage={async (person) => {
+              const id = await chat.openConversation(person.userId, person.username);
+              navigate('chat', 'dm-' + id);
+            }}
             invitations={invitations}
             delivery={inviteDelivery}
             onDelivery={setInviteDelivery}

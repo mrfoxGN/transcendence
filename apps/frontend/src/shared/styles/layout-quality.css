@@ -2878,3 +2878,52 @@ body.devup-design:has(.studio-shell) {
     gap: 12px;
   }
 }
+
+
+/* Let nested content shrink without pushing the shell beyond the viewport.
+   Wide boards and tables keep their existing, local scroll containers. */
+.devup-design .workspace-app,
+.devup-design .workspace-app > .wu-main,
+.devup-design .workspace-app .wu-topbar,
+.devup-design .workspace-app .wu-page {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.devup-design .workspace-app .wu-top-actions {
+  flex: 0 0 auto;
+}
+
+.devup-design .workspace-app .wu-page-navigation {
+  flex: 1 1 0;
+}
+
+.devup-design .workspace-app .wu-breadcrumbs {
+  flex: 1 1 0;
+}
+
+@media(max-width:680px) {
+  .devup-design .workspace-app > .wu-main {
+    --wu-page-gutter: 12px;
+  }
+
+  .devup-design .workspace-app .wu-topbar {
+    gap: 6px;
+  }
+
+  .devup-design .workspace-app .wu-top-actions {
+    gap: 4px;
+  }
+
+  .devup-design .workspace-app .wu-mobile-nav-toggle,
+  .devup-design .workspace-app .wu-inbox-trigger,
+  .devup-design .workspace-app .wu-profile-trigger {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .devup-design .workspace-app .wu-page > .wu-content-panel {
+    min-width: 0;
+    max-width: 100%;
+  }
+}

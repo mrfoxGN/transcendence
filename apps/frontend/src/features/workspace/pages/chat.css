@@ -1228,3 +1228,79 @@
   height: 44px;
   min-height: 44px;
 }
+
+
+/* Keep the action beside its bubble, inside the message's own layout. */
+.devup-design .wu-chat-layout .wu-message-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  align-items: center;
+}
+
+.devup-design .wu-chat-layout .wu-message-meta {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.devup-design .wu-chat-layout .wu-message-bubble {
+  min-width: 0;
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.devup-design .wu-chat-layout .wu-chat-reply {
+  position: static;
+  grid-column: 2;
+  grid-row: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.devup-design .wu-chat-layout .wu-message:is(:hover, :focus-within) .wu-chat-reply {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.devup-design .wu-chat-layout .wu-message.is-own .wu-message-content {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.devup-design .wu-chat-layout .wu-message.is-own .wu-message-bubble {
+  grid-column: 2;
+}
+
+.devup-design .wu-chat-layout .wu-message.is-own .wu-chat-reply {
+  grid-column: 1;
+}
+
+@media (hover: none) {
+  .devup-design .wu-chat-layout .wu-chat-reply {
+    display: none;
+    width: 40px;
+    min-height: 40px;
+    opacity: 1;
+  }
+
+  .devup-design .wu-chat-layout .wu-message[data-touch-reply] .wu-chat-reply,
+  .devup-design .wu-chat-layout .wu-message:focus-visible .wu-chat-reply,
+  .devup-design .wu-chat-layout .wu-message:has(.wu-chat-reply:focus-visible) .wu-chat-reply {
+    display: flex;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .devup-design .wu-chat-layout .wu-chat-reply span {
+    display: none;
+  }
+
+  .devup-design .wu-chat-layout .wu-chat-reply svg {
+    width: 18px;
+    height: 18px;
+  }
+}

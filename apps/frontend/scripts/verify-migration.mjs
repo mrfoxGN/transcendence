@@ -15,6 +15,7 @@ const browser = await chromium.launch({
   args: ['--no-sandbox'],
 });
 const auditContext = await browser.newContext({
+  ...(process.env.MOBILE_LAYOUT_ONLY ? { isMobile: true, hasTouch: true } : {}),
   viewport: { width: 1440, height: 950 },
   ignoreHTTPSErrors: process.env.DEVUP_ALLOW_SELF_SIGNED === '1',
 });
@@ -315,6 +316,7 @@ await page.route('**/socket.io/**', async (route) => {
     contentType: 'text/plain',
   });
 });
+let mobileEmptyGithub = false;
 let fileRenameFailure = 0;
 let fileRenameDelay = 0;
 const apiFixture = async (route) => {
@@ -754,6 +756,15 @@ const apiFixture = async (route) => {
     }
   }
   if (path.endsWith('/invitations')) return json([]);
+  if (process.env.MEMBER_PROFILE_ONLY && path === 'direct-conversations/u2' && method === 'POST') {
+    return json({
+      id: 'member-dm',
+      otherUserId: 'u2',
+      otherUsername: 'Sarah Kim',
+      lastMessageAt: null,
+      unreadCount: 0,
+    });
+  }
   if (path === 'direct-conversations')
     return json(
       process.env.CHAT_ONLY
@@ -769,7 +780,12 @@ const apiFixture = async (route) => {
         : [],
     );
   if (path.endsWith('/messages')) {
-    if (!process.env.CHAT_ONLY) return json([]);
+    if (
+      !process.env.CHAT_ONLY &&
+      !process.env.MOBILE_LAYOUT_ONLY &&
+      !process.env.MEMBER_PROFILE_ONLY
+    )
+      return json([]);
     if (method === 'POST') {
       assert.deepEqual(Object.keys(body).sort(), ['content', 'replyToId', 'requestId'].sort());
       const sent = {
@@ -783,7 +799,14 @@ const apiFixture = async (route) => {
     }
     return json(path.startsWith('direct-') ? [] : chatMessages);
   }
-  if ((process.env.CHAT_ONLY || process.env.TOAST_ONLY) && path.endsWith('/read')) return json({});
+  if (
+    (process.env.CHAT_ONLY ||
+      process.env.TOAST_ONLY ||
+      process.env.MOBILE_LAYOUT_ONLY ||
+      process.env.MEMBER_PROFILE_ONLY) &&
+    path.endsWith('/read')
+  )
+    return json({});
   if (path.endsWith('/github/statistics/commits'))
     return json({
       days: 30,
@@ -805,6 +828,8 @@ const apiFixture = async (route) => {
         contributions: 12,
       },
     ]);
+  if (process.env.MOBILE_LAYOUT_ONLY && mobileEmptyGithub && path.endsWith('/github/repository'))
+    return json(null);
   if (path.endsWith('/github/repository'))
     return json({
       fullName: 'example/devup',
@@ -943,6 +968,232 @@ const root =
   (process.env.DEVUP_APP_URL || 'http://localhost:5182') + '/workspaces/' + wid + '?page=';
 await fs.mkdir('/tmp/devup-migration-artifacts', { recursive: true });
 try {
+  if (process.env.MEMBER_PROFILE_ONLY === '1') {
+    await page.goto(root + 'team');
+    for (const language of ['en', 'fr', 'es']) {
+      for (const [width, theme] of [
+        [1440, 'light'],
+        [375, 'dark'],
+      ]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(
+          ({ language, theme }) => {
+            localStorage.setItem('devup.language', language);
+            localStorage.setItem('devup.device-theme', theme);
+          },
+          { language, theme },
+        );
+        await page.goto(root + 'team');
+        const self = page
+          .locator('.wu-team-table .wu-member-profile-trigger')
+          .filter({ hasText: 'Alex Morgan' });
+        await self.click();
+        let drawer = page.locator('.wu-member-profile');
+        await drawer.waitFor();
+        assert.equal(
+          await drawer.locator('.wu-button--primary').count(),
+          0,
+          'No message action for yourself',
+        );
+        await page.keyboard.press('Escape');
+        await drawer.waitFor({ state: 'detached' });
+        const other = page
+          .locator('.wu-team-table .wu-member-profile-trigger')
+          .filter({ hasText: 'Sarah Kim' });
+        await other.click();
+        drawer = page.locator('.wu-member-profile');
+        await drawer.waitFor();
+        assert.equal(await drawer.locator('h3').textContent(), 'Sarah Kim');
+        assert.equal(await drawer.locator('dl > div').count(), 2);
+        await drawer.evaluate((element) =>
+          Promise.all(
+            element
+              .getAnimations({ subtree: true })
+              .map((animation) => animation.finished.catch(() => {})),
+          ),
+        );
+        const bounds = await drawer.boundingBox();
+        assert.ok(bounds && bounds.x >= -1 && bounds.x + bounds.width <= width + 1);
+        await page.screenshot({
+          path: `/tmp/devup-migration-artifacts/member-profile-${language}-${theme}.png`,
+        });
+        await drawer.locator('.wu-button--primary').click();
+        await page.waitForURL(/page=chat.*#dm-member-dm/);
+        await drawer.waitFor({ state: 'detached' });
+        await page.goto(root + 'chat');
+        const author = page
+          .locator('.wu-message-meta .wu-member-profile-trigger')
+          .filter({ hasText: 'Sarah Kim' })
+          .last();
+        await author.click();
+        await page.locator('.wu-member-profile h3').waitFor();
+        assert.equal(await page.locator('.wu-member-profile h3').textContent(), 'Sarah Kim');
+        await page.keyboard.press('Escape');
+        await page.locator('.wu-member-profile').waitFor({ state: 'detached' });
+      }
+    }
+    assert.deepEqual(errors, []);
+    console.log(
+      'Member profiles passed: Chat and Members, self/other profiles, direct-message navigation, keyboard dismissal, mobile, themes and three languages.',
+    );
+    process.exit(0);
+  }
+  if (process.env.MOBILE_LAYOUT_ONLY === '1') {
+    const report = [];
+    const pages = [
+      'home',
+      'projects',
+      'backlog',
+      'board',
+      'github',
+      'activity',
+      'team',
+      'chat',
+      'files',
+      'notes',
+      'analytics',
+      'settings',
+    ];
+    workspace.name = 'Studio North — International Design and Engineering Workspace';
+    tasks[1].title =
+      'Review the complete international design system and document implementation requirements';
+    files[0].displayName = 'International-project-requirements-and-implementation-guidelines.pdf';
+    async function inspect(view, width, theme, state = 'populated') {
+      await page.goto(root + view);
+      await page.locator('.wu-top-actions .wu-profile-trigger').waitFor();
+      await page.waitForFunction(
+        () =>
+          document.querySelector('.wu-page') &&
+          !document.querySelector('.wu-page .wu-loading-panel'),
+      );
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      if (state === 'empty')
+        await page.getByText('No repository connected', { exact: true }).waitFor();
+      if (view === 'chat' && width === 375) {
+        const message = page.locator('.wu-message').first();
+        const reply = message.locator('.wu-chat-reply');
+        await message.waitFor();
+        assert.equal(await reply.isVisible(), false, 'Touch reply stays hidden initially');
+        await message.dispatchEvent('pointerdown', {
+          pointerType: 'touch',
+          clientX: 100,
+          clientY: 100,
+        });
+        await message.dispatchEvent('pointermove', {
+          pointerType: 'touch',
+          clientX: 100,
+          clientY: 130,
+        });
+        await page.waitForTimeout(500);
+        assert.equal(await reply.isVisible(), false, 'Scrolling cancels the hold');
+        await message.dispatchEvent('pointerdown', {
+          pointerType: 'touch',
+          clientX: 100,
+          clientY: 100,
+        });
+        await reply.waitFor({ state: 'visible' });
+        await message.dispatchEvent('pointerup', { pointerType: 'touch' });
+        assert.equal(await reply.getAttribute('aria-label'), 'Reply');
+        const bubbleBox = await message.locator('.wu-message-bubble').boundingBox();
+        const replyBox = await reply.boundingBox();
+        assert.ok(bubbleBox && replyBox);
+        assert.ok(replyBox.y < bubbleBox.y + bubbleBox.height, 'Reply stays beside the bubble');
+        assert.ok(
+          replyBox.x + replyBox.width <= bubbleBox.x + 1 ||
+            replyBox.x >= bubbleBox.x + bubbleBox.width - 1,
+          'Reply does not cover the bubble',
+        );
+        await page.screenshot({
+          path: '/tmp/devup-migration-artifacts/chat-mobile-reply-beside.png',
+        });
+
+        await reply.click();
+        assert.equal(await reply.isVisible(), false, 'Choosing reply dismisses the action');
+      }
+
+      const result = await page.evaluate(() => {
+        const area = document.querySelector('.wu-page'),
+          main = document.querySelector('.wu-main'),
+          header = document.querySelector('.wu-topbar'),
+          profile = document.querySelector('.wu-profile-trigger');
+        const box = (el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            left: Math.round(r.left),
+            right: Math.round(r.right),
+            width: Math.round(r.width),
+          };
+        };
+        const offenders = Array.from(area.querySelectorAll('*'))
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return (
+              r.width > 0 &&
+              r.right > area.getBoundingClientRect().right + 1 &&
+              !el.closest('.wu-board-cards,.wu-board-column,.wu-table-scroll,.wu-chat-message-list')
+            );
+          })
+          .slice(0, 10)
+          .map((el) => ({ tag: el.tagName, class: el.className, ...box(el) }));
+        return {
+          viewport: innerWidth,
+          document: document.documentElement.scrollWidth,
+          page: { ...box(area), client: area.clientWidth, scroll: area.scrollWidth },
+          main: box(main),
+          header: box(header),
+          profile: box(profile),
+          offenders,
+        };
+      });
+      const failed =
+        result.document > width + 1 ||
+        result.main.right > width + 1 ||
+        result.header.right > width + 1 ||
+        result.profile.right > width - 3 ||
+        result.page.scroll > result.page.client + 1;
+      report.push({ view, width, theme, state, failed, ...result });
+      if (failed || state === 'empty')
+        await page.screenshot({
+          path: `/tmp/devup-migration-artifacts/mobile-${view}-${width}-${theme}-${state}.png`,
+        });
+    }
+    await page.goto(root + 'home');
+    for (const [width, theme] of [
+      [320, 'light'],
+      [375, 'light'],
+      [390, 'light'],
+      [768, 'light'],
+      [390, 'dark'],
+    ]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate((theme) => localStorage.setItem('devup.device-theme', theme), theme);
+      mobileEmptyGithub = false;
+      for (const view of pages) await inspect(view, width, theme);
+      mobileEmptyGithub = true;
+      await inspect('github', width, theme, 'empty');
+    }
+    await fs.writeFile('/tmp/devup-mobile-layout-report.json', JSON.stringify(report, null, 2));
+    console.log(
+      JSON.stringify(
+        report.filter((row) => row.failed),
+        null,
+        2,
+      ),
+    );
+    if (!process.env.MOBILE_LAYOUT_AUDIT)
+      assert.equal(
+        report.filter((row) => row.failed).length,
+        0,
+        'Mobile shell/header/page overflow',
+      );
+    assert.deepEqual(errors, []);
+    console.log(
+      `Mobile layout checked ${report.length} populated/empty page/theme/viewport combinations.`,
+    );
+    process.exit(0);
+  }
   if (process.env.BACKLOG_PICKER_ONLY === '1') {
     tasks.push(
       {
