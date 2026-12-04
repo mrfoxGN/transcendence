@@ -15,6 +15,7 @@ const browser = await chromium.launch({
   args: ['--no-sandbox'],
 });
 const auditContext = await browser.newContext({
+  ...(process.env.MOBILE_LAYOUT_ONLY ? { isMobile: true, hasTouch: true } : {}),
   viewport: { width: 1440, height: 950 },
   ignoreHTTPSErrors: process.env.DEVUP_ALLOW_SELF_SIGNED === '1',
 });
@@ -315,6 +316,7 @@ await page.route('**/socket.io/**', async (route) => {
     contentType: 'text/plain',
   });
 });
+let mobileEmptyGithub = false;
 let fileRenameFailure = 0;
 let fileRenameDelay = 0;
 const apiFixture = async (route) => {
@@ -805,6 +807,8 @@ const apiFixture = async (route) => {
         contributions: 12,
       },
     ]);
+  if (process.env.MOBILE_LAYOUT_ONLY && mobileEmptyGithub && path.endsWith('/github/repository'))
+    return json(null);
   if (path.endsWith('/github/repository'))
     return json({
       fullName: 'example/devup',
@@ -943,6 +947,120 @@ const root =
   (process.env.DEVUP_APP_URL || 'http://localhost:5182') + '/workspaces/' + wid + '?page=';
 await fs.mkdir('/tmp/devup-migration-artifacts', { recursive: true });
 try {
+  if (process.env.MOBILE_LAYOUT_ONLY === '1') {
+    const report = [];
+    const pages = [
+      'home',
+      'projects',
+      'backlog',
+      'board',
+      'github',
+      'activity',
+      'team',
+      'chat',
+      'files',
+      'notes',
+      'analytics',
+      'settings',
+    ];
+    workspace.name = 'Studio North — International Design and Engineering Workspace';
+    tasks[1].title =
+      'Review the complete international design system and document implementation requirements';
+    files[0].displayName = 'International-project-requirements-and-implementation-guidelines.pdf';
+    async function inspect(view, width, theme, state = 'populated') {
+      await page.goto(root + view);
+      await page.locator('.wu-top-actions .wu-profile-trigger').waitFor();
+      await page.waitForFunction(
+        () =>
+          document.querySelector('.wu-page') &&
+          !document.querySelector('.wu-page .wu-loading-panel'),
+      );
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      if (state === 'empty')
+        await page.getByText('No repository connected', { exact: true }).waitFor();
+      const result = await page.evaluate(() => {
+        const area = document.querySelector('.wu-page'),
+          main = document.querySelector('.wu-main'),
+          header = document.querySelector('.wu-topbar'),
+          profile = document.querySelector('.wu-profile-trigger');
+        const box = (el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            left: Math.round(r.left),
+            right: Math.round(r.right),
+            width: Math.round(r.width),
+          };
+        };
+        const offenders = Array.from(area.querySelectorAll('*'))
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return (
+              r.width > 0 &&
+              r.right > area.getBoundingClientRect().right + 1 &&
+              !el.closest('.wu-board-cards,.wu-board-column,.wu-table-scroll,.wu-chat-message-list')
+            );
+          })
+          .slice(0, 10)
+          .map((el) => ({ tag: el.tagName, class: el.className, ...box(el) }));
+        return {
+          viewport: innerWidth,
+          document: document.documentElement.scrollWidth,
+          page: { ...box(area), client: area.clientWidth, scroll: area.scrollWidth },
+          main: box(main),
+          header: box(header),
+          profile: box(profile),
+          offenders,
+        };
+      });
+      const failed =
+        result.document > width + 1 ||
+        result.main.right > width + 1 ||
+        result.header.right > width + 1 ||
+        result.profile.right > width - 3 ||
+        result.page.scroll > result.page.client + 1;
+      report.push({ view, width, theme, state, failed, ...result });
+      if (failed || state === 'empty')
+        await page.screenshot({
+          path: `/tmp/devup-migration-artifacts/mobile-${view}-${width}-${theme}-${state}.png`,
+        });
+    }
+    await page.goto(root + 'home');
+    for (const [width, theme] of [
+      [320, 'light'],
+      [375, 'light'],
+      [390, 'light'],
+      [768, 'light'],
+      [390, 'dark'],
+    ]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate((theme) => localStorage.setItem('devup.device-theme', theme), theme);
+      mobileEmptyGithub = false;
+      for (const view of pages) await inspect(view, width, theme);
+      mobileEmptyGithub = true;
+      await inspect('github', width, theme, 'empty');
+    }
+    await fs.writeFile('/tmp/devup-mobile-layout-report.json', JSON.stringify(report, null, 2));
+    console.log(
+      JSON.stringify(
+        report.filter((row) => row.failed),
+        null,
+        2,
+      ),
+    );
+    if (!process.env.MOBILE_LAYOUT_AUDIT)
+      assert.equal(
+        report.filter((row) => row.failed).length,
+        0,
+        'Mobile shell/header/page overflow',
+      );
+    assert.deepEqual(errors, []);
+    console.log(
+      `Mobile layout checked ${report.length} populated/empty page/theme/viewport combinations.`,
+    );
+    process.exit(0);
+  }
   if (process.env.BACKLOG_PICKER_ONLY === '1') {
     tasks.push(
       {
