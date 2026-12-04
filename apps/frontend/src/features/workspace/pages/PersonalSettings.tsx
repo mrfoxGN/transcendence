@@ -414,7 +414,7 @@ export function PersonalSettings({
                   )}{' '}
                 </p>
               ) : twoFactorPrompt ? (
-                <div className="two-factor-setup-box">
+                <div className="two-factor-setup-box verification-form">
                   <p style={{ margin: 0, fontWeight: 600, fontSize: '14px' }}>
                     {i18nText('Enter the 6-digit verification code sent to')} {profile.email}:
                   </p>
@@ -436,22 +436,7 @@ export function PersonalSettings({
                     hasError={Boolean(twoFactorError)}
                     autoFocus
                   />
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '12px',
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    <Button
-                      variant="primary"
-                      type="button"
-                      disabled={twoFactorBusy || twoFactorCode.length !== 6}
-                      onClick={() => void confirmEnableTwoFactor(twoFactorCode)}
-                    >
-                      {twoFactorBusy ? i18nText('Verifying…') : i18nText('Confirm & Enable 2FA')}
-                    </Button>
+                  <div className="verification-actions">
                     <ResendCodeButton
                       cooldownSeconds={60}
                       storageKey={`devup_2fa_enable_resend_${profile.id}`}
@@ -466,6 +451,15 @@ export function PersonalSettings({
                         setTwoFactorError('');
                       }}
                     />
+                    <Button
+                      className="verification-submit"
+                      variant="primary"
+                      type="button"
+                      disabled={twoFactorBusy || twoFactorCode.length !== 6}
+                      onClick={() => void confirmEnableTwoFactor(twoFactorCode)}
+                    >
+                      {twoFactorBusy ? i18nText('Verifying…') : i18nText('Confirm & Enable 2FA')}
+                    </Button>
                     <button
                       className="wu-text-button"
                       type="button"
