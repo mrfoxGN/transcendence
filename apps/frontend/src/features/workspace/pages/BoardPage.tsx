@@ -22,7 +22,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Select } from '../../../shared/controls/Select';
 import { Avatar, FilterChips, Pill, TaskPriority } from '../components';
 import type { AddTaskButton, PageHeading, Task } from '../types';
-import { canTransition, statusCodes, type BoardColumnConfig } from '../workspace-tasks';
+import { statusCodes, type BoardColumnConfig } from '../workspace-tasks';
 import { Drawer } from '../WorkspaceControls';
 import './board.css';
 
@@ -110,7 +110,6 @@ type BoardPageProps = {
     placement: Placement,
     anchorTaskId?: string,
   ) => Promise<boolean>;
-  canMoveTask: (task: Task) => boolean;
   movingTask: boolean;
   setSelectedTask: (task: Task) => void;
   addTaskButton: AddTaskButton;
@@ -150,9 +149,7 @@ function CardDropTarget({
   taskId,
   columnId,
   placement,
-  disabled,
 }: {
-  disabled: boolean;
   taskId: string;
   columnId: string;
   placement: 'before' | 'after';
@@ -161,7 +158,6 @@ function CardDropTarget({
 
   const { setNodeRef, isOver } = useDroppable({
     id: placement + ':' + taskId,
-    disabled,
     data: { columnId, placement, anchorTaskId: taskId },
   });
 
@@ -181,9 +177,7 @@ function DraggableTask({
   onMove,
   columnId,
   readOnly,
-  canDrop,
 }: {
-  canDrop: boolean;
   task: Task;
   onOpen: () => void;
   onMove: () => void;
@@ -229,18 +223,8 @@ function DraggableTask({
           >
             <ArrowRightLeft size={16} aria-hidden="true" />
           </button>
-          <CardDropTarget
-            disabled={!canDrop}
-            taskId={task.id}
-            columnId={columnId}
-            placement="before"
-          />
-          <CardDropTarget
-            disabled={!canDrop}
-            taskId={task.id}
-            columnId={columnId}
-            placement="after"
-          />
+          <CardDropTarget taskId={task.id} columnId={columnId} placement="before" />
+          <CardDropTarget taskId={task.id} columnId={columnId} placement="after" />
         </>
       )}
     </div>
@@ -254,8 +238,6 @@ function BoardColumn({
   onOpenTask,
   onMoveTask,
   onSelectFromBacklog,
-  canMoveTask,
-  canDrop,
   readOnly,
 }: {
   column: BoardColumnConfig;
@@ -264,17 +246,11 @@ function BoardColumn({
   onOpenTask: (task: Task) => void;
   onMoveTask: (task: Task) => void;
   onSelectFromBacklog?: () => void;
-  canMoveTask: (task: Task) => boolean;
-  canDrop: boolean;
   readOnly: boolean;
 }) {
   useLanguage();
 
-  const { setNodeRef, isOver } = useDroppable({
-    id: column.id,
-    disabled: !canDrop,
-    data: { columnId: column.id },
-  });
+  const { setNodeRef, isOver } = useDroppable({ id: column.id, data: { columnId: column.id } });
   const id = useId();
   const headingId = column.status === 'REVIEW' && column.id === 'REVIEW' ? 'board-review' : id;
 
@@ -301,8 +277,7 @@ function BoardColumn({
             key={task.id}
             task={task}
             columnId={column.id}
-            canDrop={canDrop}
-            readOnly={readOnly || !canMoveTask(task) || statusCodes[task.status] === 'CANCELLED'}
+            readOnly={readOnly || statusCodes[task.status] === 'CANCELLED'}
             onOpen={() => onOpenTask(task)}
             onMove={() => onMoveTask(task)}
           />
@@ -337,7 +312,6 @@ export function BoardPage({
   activeWipLimit,
   onMoveTask,
   movingTask,
-  canMoveTask,
   setSelectedTask,
   addTaskButton,
   readOnly = false,
@@ -398,26 +372,9 @@ export function BoardPage({
     };
   }, []);
 
-  const canPlaceTask = (task: Task, column: BoardColumnConfig) =>
-    !readOnly &&
-    canMoveTask(task) &&
-    statusCodes[task.status] !== 'CANCELLED' &&
-    (statusCodes[task.status] === column.status ||
-      (!task.isBlocked && canTransition(task.status, column.label)));
-  const dragColumns = draggedTask
-    ? columns.filter((column) => canPlaceTask(draggedTask, column))
-    : columns;
-  const moveColumns = moveTask ? columns.filter((column) => canPlaceTask(moveTask, column)) : [];
-
-  const keyboardColumns = useRef(dragColumns);
-  keyboardColumns.current = dragColumns;
-
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: (event, context) =>
-        keyboardColumnCoordinates(keyboardColumns.current)(event, context),
-    }),
+    useSensor(KeyboardSensor, { coordinateGetter: keyboardColumnCoordinates(columns) }),
   );
 
   useEffect(() => {
@@ -502,8 +459,7 @@ export function BoardPage({
           )
             return;
 
-          const task = allTasks.find((item) => item.id === String(active.id));
-          if (column && target && task && canPlaceTask(task, column))
+          if (column && target)
             void onMoveTask(
               String(active.id),
               column,
@@ -529,16 +485,14 @@ export function BoardPage({
                   tasks={columnTasks.filter((task) => visibleIds.has(task.id))}
                   count={columnTasks.length}
                   readOnly={readOnly}
-                  canMoveTask={canMoveTask}
-                  canDrop={!readOnly && (!draggedTask || canPlaceTask(draggedTask, column))}
                   onOpenTask={setSelectedTask}
                   onSelectFromBacklog={() => {
                     setSelectedBacklogTaskId(backlogTasks[0]?.id ?? '');
                     setBacklogSearch('');
                     setPickingFromBacklog(true);
                   }}
-                  onMoveTask={(task) => {
-                    setMoveTask(task);
+                  onMoveTask={() => {
+                    setMoveTask(allTasks.find((task) => task.id === columnTasks[0]?.id));
                     setMoveDestination(column.id);
                     setMovePosition('end');
                   }}
@@ -601,7 +555,7 @@ export function BoardPage({
                 <option value="" disabled>
                   {i18nText('Choose a column')}{' '}
                 </option>
-                {moveColumns.map((column) => (
+                {columns.map((column) => (
                   <option key={column.id} value={column.id}>
                     {i18nLabel(column.label)}
                   </option>

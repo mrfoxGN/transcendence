@@ -149,12 +149,3 @@
     width: 44px;
   }
 }
-.devup-design .wu-task-readonly-notice {
-  margin: 0 0 16px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--wu-surface-soft);
-  color: var(--wu-muted);
-  font-size: 13px;
-  line-height: 1.5;
-}

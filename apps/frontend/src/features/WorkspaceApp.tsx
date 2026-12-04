@@ -66,7 +66,6 @@ import './workspace/workspace-navigation.css';
 import type { Project } from './workspace/workspace-projects';
 import {
   loadBoard,
-  canTransition,
   statusCodes,
   taskPriorities,
   type BoardColumnConfig,
@@ -617,13 +616,6 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
     if (archived || !task || statusCodes[task.status] === 'CANCELLED' || taskSaving || !token)
       return false;
 
-    if (
-      (task.assigneeId && task.assigneeId !== profileId && workspace?.ownerId !== profileId) ||
-      (statusCodes[task.status] !== column.status &&
-        (task.isBlocked || !canTransition(task.status, column.label)))
-    )
-      return false;
-
     setTaskSaving(true);
     setColumnError('');
 
@@ -667,7 +659,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
           }),
         );
 
-        if (column.status !== 'CANCELLED' && (placement || anchorTaskId)) {
+        if (placement || anchorTaskId) {
           const columnTasks = tasks
             .filter((item) => item.id !== id && statusCodes[item.status] === targetStatusCode)
             .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
@@ -1088,12 +1080,6 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             backlogTasks={backlogTasks}
             error={columnError}
             onMoveTask={moveBoardTask}
-            canMoveTask={(task) =>
-              !taskSaving &&
-              (workspace?.ownerId === profileId ||
-                !task.assigneeId ||
-                task.assigneeId === profileId)
-            }
             movingTask={taskSaving}
             setSelectedTask={setSelectedTask}
             addTaskButton={addTaskButton}

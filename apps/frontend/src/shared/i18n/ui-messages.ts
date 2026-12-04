@@ -1,9 +1,4 @@
 export const uiMessages = {
-  'Cancelled tasks are read-only. Existing details and comments remain available.': [
-    'Les tâches annulées sont en lecture seule. Les détails et commentaires existants restent accessibles.',
-    'Las tareas canceladas son de solo lectura. Los detalles y comentarios existentes siguen disponibles.',
-  ],
-  'No dependencies.': ['Aucune dépendance.', 'Sin dependencias.'],
   Watching: ['Suivi activé', 'Siguiendo'],
   'Verify your new email': ['Vérifiez votre nouvelle adresse e-mail', 'Verifica tu nuevo correo'],
   'Confirm email address': ['Confirmer l’adresse e-mail', 'Confirmar dirección de correo'],
