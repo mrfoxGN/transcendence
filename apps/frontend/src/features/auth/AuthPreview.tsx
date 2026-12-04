@@ -339,8 +339,8 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
           )}
 
           {twoFactorStep ? (
-            <div className="auth-form" style={{ textAlign: 'center' }}>
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.25rem' }}>
+            <div className="auth-form verification-form">
+              <div className="verification-emblem">
                 <div
                   style={{
                     width: '56px',
@@ -366,7 +366,7 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
                 autoFocus
               />
 
-              <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1.25rem' }}>
+              <div className="verification-resend">
                 <ResendCodeButton
                   storageKey={`devup_2fa_resend_${twoFactorToken.slice(-8)}`}
                   cooldownSeconds={60}
@@ -404,7 +404,6 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
                 type="button"
                 disabled={twoFactorPending || twoFactorCode.length !== 6}
                 onClick={() => void handleTwoFactorSubmit(twoFactorCode)}
-                style={{ marginTop: '1.25rem' }}
               >
                 {twoFactorPending ? (
                   <span className="auth-loading-state">
@@ -423,7 +422,6 @@ export function AuthPreview({ mode: initialMode }: AuthPreviewProps) {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.375rem',
-                  marginTop: '1.25rem',
                   background: 'transparent',
                   border: 'none',
                   cursor: 'pointer',

@@ -212,7 +212,7 @@ export function EmailVerificationForm({
   }
 
   return (
-    <form className="auth-form" onSubmit={handleConfirm}>
+    <form className="auth-form verification-form" onSubmit={handleConfirm}>
       {email && (
         <div className="auth-target-info">
           <Mail size={16} className="auth-target-icon" aria-hidden="true" />
@@ -548,7 +548,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
             </form>
           ) : (
             /* Step 2: Confirm Reset with 6-digit Code & New Password */
-            <form className="auth-form" onSubmit={handleConfirmReset} noValidate>
+            <form className="auth-form verification-form" onSubmit={handleConfirmReset} noValidate>
               <div className="auth-target-info">
                 <Mail size={16} className="auth-target-icon" aria-hidden="true" />
                 <span>{t('authCodeSent', { email })}</span>
