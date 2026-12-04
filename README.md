@@ -582,4 +582,13 @@ Because of its technical complexity, practical value, and direct relevance to De
 
 ### How AI was used
 
-AI assistance helped draft the workspace backlog and project documentation, develop and review frontend workflows, and implement and test backend changes for notifications and chat. It also helped research technical options, diagnose browser console issues, and work through Docker Compose and HTTPS configuration. The repository draft and Git history record the affected work. AI also assisted with consolidating this README and checking it against the implementation.
+AI assistants were used to support the team's work through explanations, research, reviews, troubleshooting, and testing assistance. The team remains responsible for understanding, reviewing, and validating the submitted work.
+
+- **Frontend:** assistance with interface design ideas, responsive layouts, and reviewing frontend workflows.
+- **Code review:** help identifying potential issues and suggesting improvements to code and configuration.
+- **Debugging:** troubleshooting guidance for authentication, navigation, real-time communication, and browser console issues.
+- **Technical research:** help finding documentation and comparing technical approaches for the technologies used in DevUP.
+- **Learning:** explanations of concepts such as HTTP, HTTPS, Docker, networking, TypeORM migrations, and monitoring.
+- **DevOps:** explanations and troubleshooting assistance for Docker Compose, Nginx, HTTPS, monitoring, and backup and restore workflows. Suggestions were checked against the configuration and local test results.
+- **Testing:** help preparing test scenarios and interpreting results from application, deployment, and recovery checks.
+- **Documentation:** assistance with documentation drafts, including this README, and reviewing their consistency with the subject requirements and project implementation.
