@@ -104,7 +104,7 @@ make backup
 make restore BACKUP=YYYY-MM-DDTHH-MM-SSZ
 ```
 
-Restore operates in place. Make stops the backend and scheduled backup worker, imports the database archive, copies the uploaded files, and restarts both services after success. Verify an expected account, application records, and an uploaded file. See the [backup and restore guide](devops/docs/BACKUP_AND_RESTORE.md) and [disaster recovery runbook](devops/docs/DISASTER_RECOVERY.md).
+Restore operates in place. Make stops the backend and scheduled backup worker, imports the database archive, copies the uploaded files, and restarts both services after success. Verify an expected account, application records, and an uploaded file.
 
 ## Team Information
 
