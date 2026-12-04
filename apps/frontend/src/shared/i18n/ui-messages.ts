@@ -1,4 +1,11 @@
 export const uiMessages = {
+  'Could not start conversation.': [
+    'Impossible de démarrer la conversation.',
+    'No se pudo iniciar la conversación.',
+  ],
+  'Member profile': ['Profil du membre', 'Perfil del miembro'],
+  'View profile': ['Voir le profil', 'Ver perfil'],
+  'Opening conversation…': ['Ouverture de la conversation…', 'Abriendo conversación…'],
   'Review change': ['Vérifier les détails', 'Revisar cambio'],
   'Change email': ['Changer d’adresse e-mail', 'Cambiar correo electrónico'],
   'New email address': ['Nouvelle adresse e-mail', 'Nueva dirección de correo'],

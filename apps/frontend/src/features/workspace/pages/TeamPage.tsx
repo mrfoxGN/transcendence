@@ -1,3 +1,4 @@
+import { MemberProfileButton, MemberProfileDrawer } from '../MemberProfileDrawer';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, Icon, Input } from '../../../shared/ui';
 import { getLocale } from '../../../shared/i18n/locale';
@@ -33,6 +34,7 @@ export function TeamPage({
   onDelivery,
   refreshWorkspace,
   archived = false,
+  onMessage,
 }: {
   pageHeading: PageHeading;
   workspaceName: string;
@@ -48,10 +50,13 @@ export function TeamPage({
   onDelivery: (invitation?: TeamInvitation) => void;
   refreshWorkspace: () => void;
   archived?: boolean;
+  onMessage: (member: Member) => Promise<void>;
 }) {
   useLanguage();
 
   const owner = members?.some((member) => member.userId === profileId && member.isOwner);
+  const [profileMemberId, setProfileMemberId] = useState<string>();
+  const profileMember = members?.find((member) => member.userId === profileMemberId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -95,6 +100,16 @@ export function TeamPage({
 
   return (
     <>
+      {profileMember && (
+        <MemberProfileDrawer
+          key={profileMember.userId}
+          member={profileMember}
+          profileId={profileId}
+          workspaceName={workspaceName}
+          onClose={() => setProfileMemberId(undefined)}
+          onMessage={archived ? undefined : onMessage}
+        />
+      )}
       {pageHeading(
         owner && !archived ? (
           <Button
@@ -195,16 +210,18 @@ export function TeamPage({
                   <tr key={person.userId}>
                     <td data-label="Member" data-label-text={i18nLabel('Member')}>
                       <span className="wu-person">
-                        {person.avatarUrl ? (
-                          <img className="wu-avatar" src={person.avatarUrl} alt="" />
-                        ) : (
-                          <Avatar
-                            initials={person.username.slice(0, 2).toUpperCase()}
-                            preview={false}
-                          />
-                        )}
-                        <strong>{person.username}</strong>
-                        {person.userId === profileId && <small>{i18nText('You')}</small>}
+                        <MemberProfileButton member={person} onSelect={setProfileMemberId}>
+                          {person.avatarUrl ? (
+                            <img className="wu-avatar" src={person.avatarUrl} alt="" />
+                          ) : (
+                            <Avatar
+                              initials={person.username.slice(0, 2).toUpperCase()}
+                              preview={false}
+                            />
+                          )}
+                          <strong>{person.username}</strong>
+                          {person.userId === profileId && <small>{i18nText('You')}</small>}
+                        </MemberProfileButton>
                       </span>
                     </td>
                     <td data-label="Role" data-label-text={i18nLabel('Role')}>

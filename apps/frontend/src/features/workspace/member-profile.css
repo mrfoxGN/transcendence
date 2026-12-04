@@ -1,0 +1,67 @@
+.devup-design .wu-member-profile-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.devup-design .wu-member-profile-trigger:hover {
+  color: var(--wu-blue);
+}
+
+.devup-design .wu-member-profile-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px 16px;
+  border: 1px solid var(--wu-line);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at top, var(--wu-blue-soft), transparent 75%), var(--wu-surface-soft);
+  text-align: center;
+}
+
+.devup-design .wu-member-profile-identity h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.devup-design .wu-member-profile-avatar,
+.devup-design .wu-member-profile-identity > .wu-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.devup-design .wu-member-profile-facts {
+  margin: 24px 0;
+}
+
+.devup-design .wu-member-profile-facts > div {
+  display: grid;
+  gap: 6px;
+  padding: 16px 0;
+}
+
+.devup-design .wu-member-profile-facts > div + div {
+  border-top: 1px solid var(--wu-line);
+}
+
+.devup-design .wu-member-profile-facts dt {
+  color: var(--wu-muted);
+  font-size: 12px;
+}
+
+.devup-design .wu-member-profile-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

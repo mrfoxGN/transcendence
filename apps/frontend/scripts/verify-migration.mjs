@@ -756,6 +756,15 @@ const apiFixture = async (route) => {
     }
   }
   if (path.endsWith('/invitations')) return json([]);
+  if (process.env.MEMBER_PROFILE_ONLY && path === 'direct-conversations/u2' && method === 'POST') {
+    return json({
+      id: 'member-dm',
+      otherUserId: 'u2',
+      otherUsername: 'Sarah Kim',
+      lastMessageAt: null,
+      unreadCount: 0,
+    });
+  }
   if (path === 'direct-conversations')
     return json(
       process.env.CHAT_ONLY
@@ -771,7 +780,12 @@ const apiFixture = async (route) => {
         : [],
     );
   if (path.endsWith('/messages')) {
-    if (!process.env.CHAT_ONLY && !process.env.MOBILE_LAYOUT_ONLY) return json([]);
+    if (
+      !process.env.CHAT_ONLY &&
+      !process.env.MOBILE_LAYOUT_ONLY &&
+      !process.env.MEMBER_PROFILE_ONLY
+    )
+      return json([]);
     if (method === 'POST') {
       assert.deepEqual(Object.keys(body).sort(), ['content', 'replyToId', 'requestId'].sort());
       const sent = {
@@ -786,7 +800,10 @@ const apiFixture = async (route) => {
     return json(path.startsWith('direct-') ? [] : chatMessages);
   }
   if (
-    (process.env.CHAT_ONLY || process.env.TOAST_ONLY || process.env.MOBILE_LAYOUT_ONLY) &&
+    (process.env.CHAT_ONLY ||
+      process.env.TOAST_ONLY ||
+      process.env.MOBILE_LAYOUT_ONLY ||
+      process.env.MEMBER_PROFILE_ONLY) &&
     path.endsWith('/read')
   )
     return json({});
@@ -951,6 +968,76 @@ const root =
   (process.env.DEVUP_APP_URL || 'http://localhost:5182') + '/workspaces/' + wid + '?page=';
 await fs.mkdir('/tmp/devup-migration-artifacts', { recursive: true });
 try {
+  if (process.env.MEMBER_PROFILE_ONLY === '1') {
+    await page.goto(root + 'team');
+    for (const language of ['en', 'fr', 'es']) {
+      for (const [width, theme] of [
+        [1440, 'light'],
+        [375, 'dark'],
+      ]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(
+          ({ language, theme }) => {
+            localStorage.setItem('devup.language', language);
+            localStorage.setItem('devup.device-theme', theme);
+          },
+          { language, theme },
+        );
+        await page.goto(root + 'team');
+        const self = page
+          .locator('.wu-team-table .wu-member-profile-trigger')
+          .filter({ hasText: 'Alex Morgan' });
+        await self.click();
+        let drawer = page.locator('.wu-member-profile');
+        await drawer.waitFor();
+        assert.equal(
+          await drawer.locator('.wu-button--primary').count(),
+          0,
+          'No message action for yourself',
+        );
+        await page.keyboard.press('Escape');
+        await drawer.waitFor({ state: 'detached' });
+        const other = page
+          .locator('.wu-team-table .wu-member-profile-trigger')
+          .filter({ hasText: 'Sarah Kim' });
+        await other.click();
+        drawer = page.locator('.wu-member-profile');
+        await drawer.waitFor();
+        assert.equal(await drawer.locator('h3').textContent(), 'Sarah Kim');
+        assert.equal(await drawer.locator('dl > div').count(), 2);
+        await drawer.evaluate((element) =>
+          Promise.all(
+            element
+              .getAnimations({ subtree: true })
+              .map((animation) => animation.finished.catch(() => {})),
+          ),
+        );
+        const bounds = await drawer.boundingBox();
+        assert.ok(bounds && bounds.x >= -1 && bounds.x + bounds.width <= width + 1);
+        await page.screenshot({
+          path: `/tmp/devup-migration-artifacts/member-profile-${language}-${theme}.png`,
+        });
+        await drawer.locator('.wu-button--primary').click();
+        await page.waitForURL(/page=chat.*#dm-member-dm/);
+        await drawer.waitFor({ state: 'detached' });
+        await page.goto(root + 'chat');
+        const author = page
+          .locator('.wu-message-meta .wu-member-profile-trigger')
+          .filter({ hasText: 'Sarah Kim' })
+          .last();
+        await author.click();
+        await page.locator('.wu-member-profile h3').waitFor();
+        assert.equal(await page.locator('.wu-member-profile h3').textContent(), 'Sarah Kim');
+        await page.keyboard.press('Escape');
+        await page.locator('.wu-member-profile').waitFor({ state: 'detached' });
+      }
+    }
+    assert.deepEqual(errors, []);
+    console.log(
+      'Member profiles passed: Chat and Members, self/other profiles, direct-message navigation, keyboard dismissal, mobile, themes and three languages.',
+    );
+    process.exit(0);
+  }
   if (process.env.MOBILE_LAYOUT_ONLY === '1') {
     const report = [];
     const pages = [

@@ -1,3 +1,4 @@
+import { MemberProfileButton, MemberProfileDrawer } from '../MemberProfileDrawer';
 import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { useChatPortraits } from '../useChatPortraits';
 import { FriendshipsDrawer } from './FriendshipsDrawer';
@@ -108,6 +109,8 @@ export function ChatPage({
 }: ChatPageProps) {
   useLanguage();
 
+  const [profileMemberId, setProfileMemberId] = useState<string>();
+  const profileMember = roster.find((member) => member.userId === profileMemberId);
   const [touchReply, setTouchReply] = useState<string>();
   const replyPress = useRef<
     { timer: ReturnType<typeof setTimeout>; x: number; y: number } | undefined
@@ -463,7 +466,12 @@ export function ChatPage({
     <>
       <div className="wu-chat-identity">
         {thread.member ? (
-          <Portrait name={thread.member} url={portraitUrl(direct?.otherUserId)} />
+          <MemberProfileButton
+            member={roster.find((person) => person.userId === direct?.otherUserId)}
+            onSelect={setProfileMemberId}
+          >
+            <Portrait name={thread.member} url={portraitUrl(direct?.otherUserId)} />
+          </MemberProfileButton>
         ) : (
           <IconTile tone="violet">
             <workspaceIcons.team size={22} />
@@ -503,9 +511,19 @@ export function ChatPage({
           <ul className="wu-chat-members">
             {members.map((member) => (
               <li key={member.id}>
-                <Portrait name={member.name} url={portraitUrl(member.id)} small />
+                <MemberProfileButton
+                  member={roster.find((person) => person.userId === member.id)}
+                  onSelect={setProfileMemberId}
+                >
+                  <Portrait name={member.name} url={portraitUrl(member.id)} small />
+                </MemberProfileButton>
                 <span>
-                  <strong>{member.name}</strong>
+                  <MemberProfileButton
+                    member={roster.find((person) => person.userId === member.id)}
+                    onSelect={setProfileMemberId}
+                  >
+                    <strong>{member.name}</strong>
+                  </MemberProfileButton>
                   <small>{i18nLabel(member.role)}</small>
                 </span>
               </li>
@@ -548,6 +566,25 @@ export function ChatPage({
 
   return (
     <>
+      {profileMember && (
+        <MemberProfileDrawer
+          key={profileMember.userId}
+          member={profileMember}
+          profileId={profileId}
+          workspaceName={workspaceName}
+          onClose={() => setProfileMemberId(undefined)}
+          onMessage={
+            workspaceArchived
+              ? undefined
+              : async (person) => {
+                  const id = await chat.openConversation(person.userId, person.username);
+                  setFilter('All');
+                  setQuery('');
+                  selectThread(id);
+                }
+          }
+        />
+      )}
       {drawer === 'people' && (
         <FriendshipsDrawer
           token={token}
@@ -728,14 +765,26 @@ export function ChatPage({
               <PanelLeftOpen size={19} />
             </IconButton>
             {thread.member ? (
-              <Portrait name={thread.member} url={portraitUrl(direct?.otherUserId)} />
+              <MemberProfileButton
+                member={roster.find((person) => person.userId === direct?.otherUserId)}
+                onSelect={setProfileMemberId}
+              >
+                <Portrait name={thread.member} url={portraitUrl(direct?.otherUserId)} />
+              </MemberProfileButton>
             ) : (
               <IconTile>
                 <workspaceIcons.team size={18} />
               </IconTile>
             )}
             <div className="wu-chat-heading">
-              <h2>{thread.title}</h2>
+              <h2>
+                <MemberProfileButton
+                  member={roster.find((person) => person.userId === direct?.otherUserId)}
+                  onSelect={setProfileMemberId}
+                >
+                  {thread.title}
+                </MemberProfileButton>
+              </h2>
               <p>
                 {thread.member
                   ? i18nText('Direct message')
@@ -993,16 +1042,27 @@ export function ChatPage({
                     {grouped ? (
                       <span className="wu-chat-avatar-spacer" aria-hidden="true" />
                     ) : (
-                      <Portrait
-                        name={message.own ? profileName : message.author}
-                        url={portraitUrl(message.senderId)}
-                        small
-                      />
+                      <MemberProfileButton
+                        member={roster.find((person) => person.userId === message.senderId)}
+                        onSelect={setProfileMemberId}
+                      >
+                        {' '}
+                        <Portrait
+                          name={message.own ? profileName : message.author}
+                          url={portraitUrl(message.senderId)}
+                          small
+                        />
+                      </MemberProfileButton>
                     )}
                     <div className="wu-message-content">
                       {!grouped && (
                         <div className="wu-message-meta">
-                          <strong>{message.own ? i18nText('You') : message.author}</strong>
+                          <MemberProfileButton
+                            member={roster.find((person) => person.userId === message.senderId)}
+                            onSelect={setProfileMemberId}
+                          >
+                            <strong>{message.own ? i18nText('You') : message.author}</strong>
+                          </MemberProfileButton>
                         </div>
                       )}
                       <div className="wu-message-bubble">
