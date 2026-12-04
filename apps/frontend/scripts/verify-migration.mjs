@@ -1009,6 +1009,19 @@ try {
         await reply.waitFor({ state: 'visible' });
         await message.dispatchEvent('pointerup', { pointerType: 'touch' });
         assert.equal(await reply.getAttribute('aria-label'), 'Reply');
+        const bubbleBox = await message.locator('.wu-message-bubble').boundingBox();
+        const replyBox = await reply.boundingBox();
+        assert.ok(bubbleBox && replyBox);
+        assert.ok(replyBox.y < bubbleBox.y + bubbleBox.height, 'Reply stays beside the bubble');
+        assert.ok(
+          replyBox.x + replyBox.width <= bubbleBox.x + 1 ||
+            replyBox.x >= bubbleBox.x + bubbleBox.width - 1,
+          'Reply does not cover the bubble',
+        );
+        await page.screenshot({
+          path: '/tmp/devup-migration-artifacts/chat-mobile-reply-beside.png',
+        });
+
         await reply.click();
         assert.equal(await reply.isVisible(), false, 'Choosing reply dismisses the action');
       }
