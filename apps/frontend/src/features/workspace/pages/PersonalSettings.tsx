@@ -72,6 +72,7 @@ export function PersonalSettings({
 
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [verifyEmailOpen, setVerifyEmailOpen] = useState(false);
+  const [emailChanged, setEmailChanged] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -256,12 +257,17 @@ export function PersonalSettings({
       )}
 
       {verifyEmailOpen && token && (
-        <Drawer title={i18nText('Verify email')} onClose={() => setVerifyEmailOpen(false)}>
+        <Drawer
+          title={i18nText(emailChanged ? 'Verify your new email' : 'Verify email')}
+          onClose={() => setVerifyEmailOpen(false)}
+        >
           <EmailVerificationForm
             key={profile.email}
             token={token}
             email={profile.email}
             autoSend
+            emailChange={emailChanged}
+            onBack={() => setVerifyEmailOpen(false)}
             onVerified={() => {
               assertCurrentSession(token);
               onProfile({ ...profile, emailVerified: true });
@@ -269,9 +275,6 @@ export function PersonalSettings({
               setNotice('Email verified');
             }}
           />
-          <Button type="button" variant="secondary" onClick={() => setVerifyEmailOpen(false)}>
-            {i18nText('Back to profile')}
-          </Button>
         </Drawer>
       )}
 
@@ -290,10 +293,16 @@ export function PersonalSettings({
               }}
               onChangeEmail={async (email) => {
                 const saved = await save({ email });
-                if (saved) setVerifyEmailOpen(true);
+                if (saved) {
+                  setEmailChanged(true);
+                  setVerifyEmailOpen(true);
+                }
                 return saved;
               }}
-              onVerifyEmail={() => setVerifyEmailOpen(true)}
+              onVerifyEmail={() => {
+                setEmailChanged(false);
+                setVerifyEmailOpen(true);
+              }}
               onChangeAvatar={() => {
                 setError('');
                 setAvatarOpen(true);

@@ -123,3 +123,8 @@
     height: 52px;
   }
 }
+
+.devup-design .verification-form .verification-back {
+  align-self: center;
+  margin: 0;
+}
