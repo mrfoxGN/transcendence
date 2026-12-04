@@ -1,5 +1,5 @@
-/* Run from repository root in WSL bash:
-   use: docker compose exec -T backend node < devops/scripts/api-smoke.cjs (WSL bash).
+/* Run from the repository root after npm ci in apps/backend and make up:
+   NODE_PATH=./apps/backend/node_modules NODE_EXTRA_CA_CERTS=./devops/nginx/certs/fullchain.pem API_URL=https://localhost/api node devops/scripts/api-smoke.cjs
    Creates uniquely named fixtures and retains them for manual API testing. */
 const assert = require('node:assert/strict');
 const base = process.env.API_URL || 'http://127.0.0.1:3000';
@@ -44,7 +44,7 @@ async function req(method, path, body, expected = 200, auth = true) {
   const note = await req('POST',w+'/notes',{title:'Frontend notes',content:'Smoke'},201);
   await req('GET',w+'/notes'); await req('PATCH',w+'/notes/'+note.id,{content:'Updated'});
   const {io} = require('socket.io-client');
-  const socket = io(base,{auth:{token},transports:['websocket'],reconnection:false});
+  const socket = io(new URL(base).origin,{auth:{token},transports:['websocket'],reconnection:false});
   const event = (name) => new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Socket timeout '+name)),10000); socket.once(name,data=>{clearTimeout(timer);resolve(data)})});
   await event('workspace-chat.ready'); socket.emit('workspace-chat.join',workspace.id);
   // Allow the asynchronous room membership check to finish before sending.
@@ -80,7 +80,7 @@ async function req(method, path, body, expected = 200, auth = true) {
   await req('PATCH',w,{name:'Unauthorized rename'},403);
   token=ownerToken;
   await req('GET',w+'/activities'); await req('GET','/notifications'); await req('GET','/notifications/unread-count');
-  await req('POST','/auth/logout'); await req('GET','/auth/profile');
+  await req('POST','/auth/logout'); await req('GET','/auth/profile',undefined,401);
   const cors = await fetch(base+'/workspaces',{method:'OPTIONS',headers:{Origin:'http://localhost:5173','Access-Control-Request-Method':'GET','Access-Control-Request-Headers':'authorization'}});
   console.log('CORS',cors.status,'allow-origin:',cors.headers.get('access-control-allow-origin'));
   console.log('FIXTURES',creds.email,'workspace',workspace.id,'password',creds.password);
