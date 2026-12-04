@@ -15,9 +15,8 @@
 - [Project Management](#project-management)
 - [Technical Stack](#technical-stack)
   - [Infrastructure and DevOps](#infrastructure-and-devops)
-  - [Application and data](#application-and-data)
-  - [Testing and verification](#testing-and-verification)
-  - [Design principles and security practices](#design-principles-and-security-practices)
+  - [Containers](#containers)
+  - [Networking and HTTPS](#networking-and-https)
 - [Architecture](#architecture)
 - [Project Structure](#project-structure)
 - [Database Schema](#database-schema)
@@ -105,62 +104,64 @@ make backup
 make restore BACKUP=YYYY-MM-DDTHH-MM-SSZ
 ```
 
-Restore operates in place. Make stops the backend and scheduled backup worker, imports the database archive, copies the uploaded files, and restarts both services after success. Verify an expected account, application records, and an uploaded file. See the [backup and restore guide](devops/docs/BACKUP_AND_RESTORE.md) and [disaster recovery runbook](devops/docs/DISASTER_RECOVERY.md).
+Restore operates in place. Make stops the backend and scheduled backup worker, imports the database archive, copies the uploaded files, and restarts both services after success. Verify an expected account, application records, and an uploaded file.
 
 ## Team Information
 
 | 42 Login | Assigned Role | Technical Responsibility |
 |---|---|---|
-| anguenda | Tech Lead | Backend development |
 | khhihi | Product Owner | Backend development |
-| mbenjbar | Developer | Backend development |
 | elkharti | Project Manager | DevOps |
+| anguenda | Tech Lead | Backend development |
+| mbenjbar | Developer | Backend development |
 | ntahadou | Developer | Frontend development |
 
 ## Project Management
 
-- **Responsibilities.** anguenda, khhihi, and mbenjbar worked on backend domains. ntahadou owned frontend development and API integration. elkharti managed the project and handled deployment and operations.
-- **Tasks.** The team split work into features and then tracked workspace improvements as numbered tickets, such as WU-09 for board placement and WU-23 for chat history and reconnect behavior. The [improvement backlog](docs/development/WORKSPACE_IMPROVEMENT_BACKLOG.md) records scope, acceptance checks, and status.
-- **Git and GitHub.** Development took place on feature and contributor branches before integration. The history includes `anass/github-integration`, `khaled_v2`, `mbenjbar---V2`, `frontend` and `devops-production-ci`. The repository’s pull request template records what changed and how it was checked.
-- **Integration.** Backend handoff notes describe API contracts, permissions, and Socket.IO behavior so frontend work can follow real endpoints. The DevOps integration combined the application branches with deployment, migration, monitoring, and recovery configuration.
-- **Communication.** The team used Discord to coordinate work and discuss blockers. Meetings were arranged when an important decision or integration issue needed a group discussion.
+- **Work organization:** the work was split into three areas: frontend, backend, and DevOps. Each team member had clear responsibilities, and features requiring frontend and backend integration were developed collaboratively.
+- **Meetings:** team meetings were organized whenever important decisions, technical discussions, or blockers required coordination.
+- **Task tracking:** numbered feature tasks and the project improvement backlog.
+- **Communication:** Discord.
+- **Version control:** each developer worked on separate Git branches. Completed features were reviewed and integrated into `main` using GitHub.
 
 ## Technical Stack
 
+| Layer | Technology | Purpose and rationale |
+|---|---|---|
+| Frontend | **React, TypeScript, Vite** | Builds a responsive, component-based interface with type safety and fast development. |
+| Backend API | **NestJS** | Provides a modular architecture with dependency injection, request validation, authentication, and authorization. |
+| Database | **MySQL** | Provides relational data storage, foreign-key constraints, and transactions for users, workspaces, tasks, and repository data. |
+| ORM | **TypeORM** | Maps TypeScript entities to database tables, simplifies database queries, and manages schema changes through migrations. |
+| Real-time communication | **Socket.IO** | Enables real-time workspace chat, direct messaging, and event delivery. |
+| Authentication | **JWT, Argon2** | Secures user sessions and protects passwords through hashing. |
+| External integration | **GitHub API, OAuth 2.0** | Connects GitHub repositories to workspaces and retrieves development activity securely. |
+| Email service | **Resend** | Handles email verification, password recovery, and two-factor authentication. |
+| Reverse proxy | **Nginx** | Serves the frontend, manages HTTPS, and routes requests to the backend. |
+| Containers | **Docker, Docker Compose** | Packages application services into containers and manages their dependencies. |
+
 ### Infrastructure and DevOps
 
-| Technology | Why DevUP uses it |
-|---|---|
-| Node.js 22, Docker and Compose | The Node.js images build and run the application. Compose defines service dependencies so the API starts after the database and migrations are ready. |
-| Nginx | Serves the built frontend, terminates HTTPS, and routes REST and Socket.IO requests through one browser origin. |
-| Prometheus 3.16.0, Node Exporter 1.12.1 and cAdvisor 0.60.6 | Prometheus collects host and container metrics and evaluates alert rules. |
-| Grafana 12.4.14 and Gatus | Grafana provides an authenticated dashboard over Prometheus metrics. Gatus runs endpoint checks and serves a separate status page. |
-| MySQL backup container | Runs scheduled dumps. The file-copy hook also saves uploaded files so they can be restored with database records. |
+- **Docker and Docker Compose:** services run in containers, and `make up` builds and starts the deployment.
+- **Nginx and HTTPS:** Nginx serves the frontend, forwards API and Socket.IO requests to the backend, and provides HTTPS using a self-signed localhost certificate.
+- **Prometheus and Grafana:** Prometheus collects host and container metrics through Node Exporter and cAdvisor. Grafana provides an authenticated custom dashboard. Alerting rules monitor CPU, memory, and disk usage.
+- **Gatus:** provides a status page and checks application and infrastructure service availability through internal Docker networks.
+- **Persistent storage:** Docker volumes preserve MySQL data and uploaded files when containers are recreated.
+- **Automated backups and recovery:** a dedicated container backs up MySQL and uploaded files at startup and every 24 hours, with seven-day local retention. Manual backup and restore commands are available through Make and were tested in an isolated deployment.
+- **Container logs:** backend, Nginx, and MySQL logs use rotation limits to control disk usage.
 
-### Application and data
+### Containers
 
-| Layer | Technology and purpose |
-|---|---|
-| Frontend | React 19.0.0 and TypeScript 5.7.3 provide reusable, typed UI components. Vite 6.4.3 builds the single-page application. |
-| Workspace tools | dnd-kit 6.3.1 handles board drag and drop. Tiptap 3.35.0 powers note editing. Lucide provides consistent icons across the shared design system. |
-| API | NestJS 11.2.5 uses domain modules, controllers, services, guards and DTO validation. Swagger 11.4.7 generates API documentation. The backend lockfile resolves TypeScript 5.9.3. |
-| Data | MySQL 8.4 provides transactions and relational constraints. TypeORM 1.1.1 maps entities and runs versioned migrations, and mysql2 3.24.4 provides the driver. |
-| Real time | Socket.IO 4.8.4 provides live chat delivery, room-based broadcasts and reconnect support. |
-| External services | GitHub OAuth and the GitHub REST API provide repository access. Resend’s HTTP API delivers account codes. |
+- **Multi-stage Dockerfiles.** The backend and frontend Dockerfiles use separate build and runtime stages. The backend runtime contains compiled JavaScript and production dependencies. The Nginx image contains the built frontend assets.
+- **Backend non-root user.** The backend runs as the `node` user, with write permissions for the upload directory. User privileges vary across containers.
+- **Certificate generation.** During `make up`, Compose starts a dedicated initialization container that generates the self-signed localhost certificate. Nginx waits for that container to finish.
 
-### Testing and verification
+### Networking and HTTPS
 
-- The backend uses Jest 30.5.2 for unit tests and Supertest 7.2.2 for HTTP end-to-end tests. Run `npm ci` in `apps/backend`, then `npm test` or `npm run test:e2e`. Use a dedicated test environment for integration work.
-- The frontend uses TypeScript checks, Playwright 1.65.1 and axe-core’s Playwright integration. Run `npm ci` in `apps/frontend`, then `npm run check` and `npm run build`. The browser accessibility checks are available through `npm run verify:a11y` after installing the Playwright browsers.
-- Docker Compose can validate its configuration with `config --quiet` before starting services.
-
-### Design principles and security practices
-
-- **Modular backend.** NestJS controllers define API endpoints, services handle business rules, and TypeORM repositories and transactions handle persistence. Schema changes use explicit migrations.
-- **Account security.** Argon2 hashes passwords. JWT guards protect authenticated operations, and token-version checks support revocation. Email-based two-factor authentication uses a separate code challenge during login when enabled.
-- **Workspace authorization.** The backend checks ownership or membership as required by the operation. It validates API inputs and scopes file access to the workspace.
-- **GitHub credentials.** The OAuth flow uses PKCE and state validation. The backend encrypts repository access tokens before storing them and uses HTTPS for outbound GitHub requests.
-- **Operational boundaries.** Nginx is the only service with published host ports, all on loopback. MySQL and the API communicate over Docker networks. Provider credentials and database secrets are configured outside Git.
+- **HTTP redirection.** Nginx redirects HTTP on port 80 to HTTPS on port 443.
+- **Status page.** Nginx serves the Gatus status page over HTTPS on port 8443.
+- **Published ports.** Nginx is the only service that publishes host ports, all bound to `127.0.0.1`. Other services communicate through Docker networks.
+- **Network isolation.** The database and monitoring networks are configured as internal Docker networks.
+- **Caching.** The current deployment runs without Redis.
 
 ## Architecture
 
@@ -359,26 +360,35 @@ File storage keys are unique. A file can optionally reference a task.
 
 The proposal follows Chapter IV of the ft_transcendence subject. A Major is worth 2 points and a Minor is worth 1 point.
 
-| Module | Type | Points | Implementation | Contributors |
-|---|---|---:|---|---|
-| IV.1 Frontend and backend frameworks | Major | 2 | React UI and NestJS API. | ntahadou, anguenda |
-| IV.1 Real-time features | Major | 2 | Authenticated Socket.IO rooms, live delivery and history recovery. | anguenda, khhihi, mbenjbar, ntahadou |
-| IV.1 User interaction | Major | 2 | Direct messages, profiles and a friends list with request and removal flows. | anguenda, khhihi, mbenjbar, ntahadou |
-| IV.1 ORM | Minor | 1 | TypeORM entities, repositories, transactions and migrations. | anguenda, khhihi, mbenjbar |
-| IV.1 Custom design system | Minor | 1 | Shared tokens, icons, typography and more than ten reusable controls. | ntahadou |
-| IV.1 Advanced search | Minor | 1 | The Files view combines text search, type and uploader filters, sorting and pagination. | ntahadou, mbenjbar |
-| IV.2 Multiple languages | Minor | 1 | English, French and Spanish UI dictionaries and a language switcher. | ntahadou |
-| IV.3 Organization system | Major | 2 | Workspace lifecycle, invitations, member removal and workspace-scoped operations. | anguenda, ntahadou |
-| IV.3 Two-factor authentication | Minor | 1 | Optional email-code enrollment and sign-in challenges with resend and disable flows. | khhihi, anguenda, ntahadou |
-| IV.7 Monitoring with Prometheus and Grafana | Major | 2 | Exporters, custom dashboard, alert rules and authenticated Grafana. | elkharti |
-| IV.7 Health, status, backups and recovery | Minor | 1 | Health checks, Gatus, scheduled MySQL and file backups, and recovery runbooks. | elkharti |
-| IV.10 GitHub repository integration | Major | 2 | Secure repository connection, commit synchronization and local statistics. | anguenda, ntahadou |
+| # | Module | Type | Points | Justification | Implementation | Contributors |
+|---:|---|---|---:|---|---|---|
+| 1 | Frontend framework — React | Minor | 1 | Build reusable screens for workspace workflows. | React components and shared controls render the landing page and workspace UI. | ntahadou |
+| 2 | Backend framework — NestJS | Minor | 1 | Organize the API by domain and centralize validation. | NestJS domain modules use controllers, services, guards, and validated DTOs. | anguenda, khhihi, mbenjbar |
+| 3 | Real-time features — WebSockets | Major | 2 | Deliver messages and events as they happen. | Authenticated Socket.IO gateways broadcast to scoped rooms. Clients recover message history after reconnecting. | anguenda, khhihi, mbenjbar, ntahadou |
+| 4 | User interaction — Chat, profiles, friends | Major | 2 | Let users find teammates and communicate directly. | Profiles and friendship flows support requests and removal. Direct conversations support messages, replies, and unread counts. | anguenda, khhihi, mbenjbar, ntahadou |
+| 5 | ORM — TypeORM | Minor | 1 | Keep relational updates consistent and evolve the schema safely. | TypeORM maps entities to MySQL and provides repositories, transactions, and versioned migrations. | anguenda, khhihi, mbenjbar |
+| 6 | Complete notification system | Minor | 1 | Help users keep up with relevant workspace changes. | The notification inbox stores read state and supports category preferences and task watching. | anguenda, khhihi, ntahadou |
+| 7 | Real-time collaborative features | Minor | 1 | Let teammates coordinate while working in the same workspace. | Workspace chat delivers messages live to members through authenticated workspace rooms. | anguenda, ntahadou |
+| 8 | Custom-made design system | Minor | 1 | Keep controls and visual styles consistent across screens. | Shared design tokens, typography, icons, and reusable controls support the workspace UI. | ntahadou |
+| 9 | Advanced search functionality | Minor | 1 | Help users find files and notes in busy workspaces. | Files support text search, type and uploader filters, sorting, and pagination. Notes support search, sorting, and pagination. | ntahadou, mbenjbar |
+| 10 | File upload and management system | Minor | 1 | Keep project attachments accessible to workspace members. | Workspace-scoped uploads, previews, and deletion use server-side size and access checks. Format validation remains pending. | anguenda, mbenjbar |
+| 11 | Accessibility compliance — WCAG 2.1 AA | Major | 2 | Make workspace workflows usable with keyboards and assistive technology. | Shared semantics, focus management, reflow, and contrast improvements are covered by repeatable accessibility checks. Full WCAG 2.1 AA conformance remains unverified. | ntahadou |
+| 12 | Multiple languages | Minor | 1 | Support teams that work in different languages. | A language switcher uses shared English, French, and Spanish dictionaries and localized dates and numbers. | ntahadou |
+| 13 | Additional browser support | Minor | 1 | Let teammates use their preferred browsers. | Cross-browser implementation and verification are pending confirmation. | Pending confirmation |
+| 14 | OAuth 2.0 remote authentication | Minor | 1 | Let workspace owners authorize GitHub access securely. | GitHub OAuth uses PKCE and state validation to grant repository access for existing DevUP accounts. Remote sign-in remains unverified. | anguenda, ntahadou (GitHub integration) |
+| 15 | Advanced permissions system | Major | 2 | Protect workspace resources and management actions. | Backend checks enforce workspace ownership and membership and scope access to workspace files and operations. | anguenda |
+| 16 | Organization system | Major | 2 | Group teammates and project work under a shared workspace. | Workspaces support creation and management, invitations, and member removal. | anguenda, ntahadou |
+| 17 | Two-factor authentication (2FA) | Minor | 1 | Add a second verification step at sign-in. | Optional email-code challenges support enrollment, confirmation, resend, and disabling. | khhihi, anguenda, ntahadou |
+| 18 | User activity analytics | Minor | 1 | Help teams review workload and delivery trends. | Task history powers workload, completed work, cumulative flow, and time-in-stage charts. Export remains pending. | ntahadou |
+| 19 | Prometheus and Grafana monitoring | Major | 2 | Expose resource usage and detect operational problems. | Prometheus collects Node Exporter and cAdvisor metrics and evaluates resource alert rules. Grafana serves an authenticated custom dashboard. | elkharti |
+| 20 | Health checks, backups and disaster recovery | Minor | 1 | Detect service failures and recover workspace data. | Gatus checks services over internal Docker networks. Scheduled MySQL and upload backups can be restored through Make. | elkharti |
+| 21 | Custom Major module — GitHub integration | Major | 2 | Show development activity alongside project work. | The workspace owner connects a public repository. The integration encrypts credentials, synchronizes and deduplicates commits, and displays repository activity. | anguenda, ntahadou |
 
-**Proposed total** is 6 Majors × 2 + 6 Minors × 1 = **18 points**, including the GitHub custom Major proposed for evaluation under IV.10.
+**Proposed total** is 7 Majors × 2 + 14 Minors × 1 = **28 points**, including the GitHub custom Major proposed for evaluation under IV.10.
 
 ### Justification and implementation
 
-**Application foundation.** React provides reusable views and NestJS organizes backend domains and validation. The framework Major covers both layers. TypeORM is the separate persistence module, with repositories, transactions and explicit MySQL migrations.
+**Application foundation.** React provides reusable views and NestJS organizes backend domains and validation. Each framework is listed as a separate Minor module. TypeORM is the separate persistence module, with repositories, transactions and explicit MySQL migrations.
 
 **Real-time delivery and user interaction.** The real-time module covers authenticated gateway connections, targeted room broadcasts, disconnect handling and history retrieval after reconnect. The user-interaction module covers participant-facing workflows: profiles, friend requests, a friends list, removal and direct conversations.
 
@@ -437,35 +447,61 @@ Because of its technical complexity, practical value, and direct relevance to De
 
 ## Individual Contributions
 
-### anguenda — Tech Lead / Backend
+### khhihi (Product Owner)
 
-- Established the local MySQL and backend foundation and organized NestJS code by domain (`93647cf`, `317f22c`).
-- Built workspace access and invitation workflows, workspace chat, files, activity history and notifications (`ad40fd9`, `d6a8b27`, `a35572b`, `1aa241a`, `1d1e7d2`, `3aabca2`).
-- Implemented GitHub repository authorization, manual synchronization and GitHub dashboard improvements (`966cc97`, `1451898`). The sync needed to handle concurrent requests and keep stored commits and sync metadata consistent.
+- Defined product requirements, priorities, and expected functionality.
+- Developed backend features using NestJS and TypeORM.
+- Implemented authentication, email verification, password recovery, and two-factor authentication (2FA).
+- Contributed to task management, task dependencies, notes, and direct messaging.
 
-### khhihi — Product Owner / Backend
+**Challenges and how they were solved**
 
-- Implemented task workflows, dependency and blocker logic, and workspace notes (`4a77700`, `33dfa64`, `79f1d01`, `cd8ee42`).
-- Built direct conversations and live messaging, friendship management, and account recovery and verification flows (`f102634`, `797ee3f`, `6a877a7`, `8cdfa2b`). Added two-factor flows and logout revocation with chat disconnection (`0b47157`).
-- Updated backend specifications and lint checks as these workflows changed (`49b6504`, `7a6b539`).
+- *Session security.* Ensured that invalidated sessions could no longer access protected endpoints or continue using existing WebSocket connections through token-version verification and session disconnection.
 
-### mbenjbar — Developer / Backend
+### elkharti (Project Manager)
 
-- Extended task creation, assignment and board updates, including task numbers and date handling (`210ba80`, `88996d3`).
-- Simplified Kanban transitions and calendar behavior, and updated task service tests (`88996d3`, `8bd9428`).
-- Implemented direct-message replies and unread counts, and refined gateway behavior (`184afe3`, `cb3be33`). Also contributed file filters and an avatar upload fix (`d401454`, `539a0e0`).
+- Planned and coordinated the team's work and followed development progress.
+- Designed the Docker and Docker Compose architecture.
+- Configured Nginx as a reverse proxy with HTTPS.
+- Implemented the database migration startup process.
+- Built the monitoring system using Prometheus, Grafana, Node Exporter, and cAdvisor.
+- Configured the Gatus status page.
+- Implemented automated database and file backups, restore procedures, and disaster recovery.
 
-### elkharti — Project Manager / DevOps
+**Challenges and how they were solved**
 
-- Built and organized the deployment stack, including container builds, migrations, TLS and the Nginx proxy (`40e5232`, `df0ae7f`).
-- Set up the Grafana dashboard, Prometheus metrics and alerts, and the Gatus health page. The final status page runs on its own HTTPS port (`e0213f2`).
-- Added scheduled MySQL snapshots and uploaded-file backups with restore procedures (`1323a6a`, `bfb8e03`). The recovery workflow had to preserve both file records and their stored contents.
+- *Service startup dependencies.* Configured Docker Compose to wait for MySQL to become healthy and migrations to finish successfully before starting the backend.
+- *Data persistence.* Used Docker volumes and automated backups to preserve database records and uploaded files.
 
-### ntahadou — Developer / Frontend
+### anguenda (Tech Lead)
 
-- Built the DevUP landing and workspace UI and integrated it with backend APIs. Refined the landing page and workspace preview in the current deployment (`fa48cde`, `a909887`, `512225d`, `899a281`).
-- Delivered board placement, saved backlog views, onboarding, projects and milestones, charts, notification UI, and chat improvements. Some workflows required matching contract changes in the backend (`ba129ab`, `f00f537`, `9305e9d`, `26018bf`, `0cdf054`, `a8759d5`, `9a1165f`).
-- Consolidated reusable controls, completed the three-language UI, and added repeatable accessibility checks (`a6a5523`, `d9937c8`, `2141c0a`).
+- Designed the database schema, entity relationships, and migrations.
+- Implemented workspace management, membership, invitations, and ownership management.
+- Built the GitHub integration, including OAuth 2.0, PKCE, access token encryption, repository management, and commit synchronization.
+- Coordinated technical decisions and backend integration.
+
+**Challenges and how they were solved**
+
+- *GitHub credential security.* Used AES-256-GCM encryption and bound encrypted access tokens to their repository IDs to prevent unauthorized modifications and credential swapping.
+- *Concurrent synchronization.* Implemented a shared Promise mechanism to prevent multiple synchronization requests from executing simultaneously for the same workspace within one backend instance.
+- *Database consistency.* Used transactions, pessimistic locking, and unique constraints to prevent conflicting operations and duplicate records.
+
+### mbenjbar (Developer)
+
+- Designed the backend architecture using NestJS, TypeORM, and MySQL.
+- Developed and integrated chat and social features.
+- Contributed to task management, Kanban workflows, and calendar functionality.
+- Improved file management, account workflows, and avatar handling.
+- Resolved backend and frontend integration issues and contributed to application stability.
+
+### ntahadou (Developer)
+
+- Built the frontend using React, TypeScript, and Vite.
+- Developed the custom design system and reusable UI components.
+- Implemented workspace interfaces, task management, Kanban boards, projects, and analytics dashboards.
+- Developed the interfaces for authentication, chat, notifications, files, notes, and GitHub integration.
+- Implemented responsive layouts, light and dark themes, and multilingual support.
+- Integrated backend APIs and real-time communication into the frontend.
 
 ## Resources
 
