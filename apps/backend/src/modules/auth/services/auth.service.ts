@@ -1,3 +1,4 @@
+import { buildCodeEmail, type CodeEmailPurpose } from '../templates/code-email';
 import {
   BadRequestException,
   ConflictException,
@@ -61,11 +62,7 @@ export class AuthService {
 
       if (challenge) {
         try {
-          await this.sendCodeEmail(
-            challenge.email,
-            challenge.code,
-            'DevUP Two-Factor Authentication Code',
-          );
+          await this.sendCodeEmail(challenge.email, challenge.code, 'sign-in');
         } catch (error) {
           this.logger.error(
             '2FA email could not be sent',
@@ -157,11 +154,7 @@ export class AuthService {
       );
     }
 
-    await this.sendCodeEmail(
-      challenge.email,
-      challenge.code,
-      'DevUP Two-Factor Authentication Code',
-    );
+    await this.sendCodeEmail(challenge.email, challenge.code, 'sign-in');
   }
 
   async requestEnableTwoFactor(userId: string): Promise<void> {
@@ -179,11 +172,7 @@ export class AuthService {
       );
     }
 
-    await this.sendCodeEmail(
-      challenge.email,
-      challenge.code,
-      'Confirm Enabling Two-Factor Authentication on DevUP',
-    );
+    await this.sendCodeEmail(challenge.email, challenge.code, 'enable-2fa');
   }
 
   async confirmEnableTwoFactor(
@@ -235,7 +224,7 @@ export class AuthService {
       await this.sendCodeEmail(
         verification.email,
         verification.code,
-        'Verify your email',
+        'verification',
       );
     } catch (error) {
       if (error instanceof ServiceUnavailableException) {
@@ -256,7 +245,7 @@ export class AuthService {
     }
 
     try {
-      await this.sendCodeEmail(email, code, 'Reset your password');
+      await this.sendCodeEmail(email, code, 'password-reset');
     } catch (error) {
       if (!(error instanceof ServiceUnavailableException)) {
         throw error;
@@ -283,7 +272,7 @@ export class AuthService {
   private async sendCodeEmail(
     email: string,
     code: string,
-    subject: string,
+    purpose: CodeEmailPurpose,
   ): Promise<void> {
     const apiKey = process.env.RESEND_API_KEY;
     const from = process.env.RESEND_FROM_EMAIL;
@@ -304,8 +293,7 @@ export class AuthService {
         body: JSON.stringify({
           from,
           to: [email],
-          subject,
-          text: `Your code is ${code}. It expires in 10 minutes.`,
+          ...buildCodeEmail(code, purpose, process.env.AUTH_PUBLIC_URL),
         }),
       });
     } catch {
