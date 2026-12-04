@@ -108,6 +108,30 @@ export function ChatPage({
 }: ChatPageProps) {
   useLanguage();
 
+  const [touchReply, setTouchReply] = useState<string>();
+  const replyPress = useRef<
+    { timer: ReturnType<typeof setTimeout>; x: number; y: number } | undefined
+  >(undefined);
+
+  function cancelReplyPress() {
+    if (replyPress.current) clearTimeout(replyPress.current.timer);
+    replyPress.current = undefined;
+  }
+
+  useEffect(() => {
+    setTouchReply(undefined);
+    const dismiss = (event: PointerEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('.wu-chat-reply')) {
+        setTouchReply(undefined);
+      }
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => {
+      cancelReplyPress();
+      document.removeEventListener('pointerdown', dismiss);
+    };
+  }, [selected]);
+
   const [sending, setSending] = useState(false);
   const [sendErrors, setSendErrors] = useState<Record<string, string>>({});
   const [conversationError, setConversationError] = useState('');
@@ -931,6 +955,40 @@ export function ChatPage({
                   )}
                   <article
                     className={`wu-message${message.own ? ' is-own' : ''}${grouped ? ' is-grouped' : ''}`}
+                    tabIndex={readOnly ? undefined : 0}
+                    data-touch-reply={touchReply === message.id || undefined}
+                    onPointerDown={(event) => {
+                      if (
+                        event.pointerType !== 'touch' ||
+                        readOnly ||
+                        (event.target instanceof Element && event.target.closest('button, a'))
+                      )
+                        return;
+                      cancelReplyPress();
+                      // A stationary hold reveals the action; dragging remains normal scrolling.
+                      replyPress.current = {
+                        x: event.clientX,
+                        y: event.clientY,
+                        timer: setTimeout(() => {
+                          setTouchReply(message.id);
+                          replyPress.current = undefined;
+                        }, 450),
+                      };
+                    }}
+                    onPointerMove={(event) => {
+                      const press = replyPress.current;
+                      if (
+                        press &&
+                        Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10
+                      )
+                        cancelReplyPress();
+                    }}
+                    onPointerUp={cancelReplyPress}
+                    onPointerCancel={cancelReplyPress}
+                    onContextMenu={(event) => {
+                      if (window.matchMedia('(hover: none)').matches && !readOnly)
+                        event.preventDefault();
+                    }}
                   >
                     {grouped ? (
                       <span className="wu-chat-avatar-spacer" aria-hidden="true" />
@@ -968,6 +1026,7 @@ export function ChatPage({
                       {!readOnly && (
                         <button
                           className="wu-text-button wu-chat-reply"
+                          aria-label={i18nText('Reply')}
                           type="button"
                           disabled={sending}
                           onClick={() => {
@@ -981,10 +1040,11 @@ export function ChatPage({
                                 reply: { id: message.id, preview },
                               },
                             }));
+                            setTouchReply(undefined);
                             composer.current?.focus();
                           }}
                         >
-                          <Reply size={14} /> {i18nText('Reply')}{' '}
+                          <Reply size={14} /> <span>{i18nText('Reply')}</span>
                         </button>
                       )}
                     </div>

@@ -1228,3 +1228,34 @@
   height: 44px;
   min-height: 44px;
 }
+
+
+/* Touch actions occupy their own row, never the following message's space. */
+@media (hover: none) {
+  .devup-design .wu-chat-layout .wu-chat-reply {
+    position: static;
+    display: none;
+    width: 40px;
+    min-height: 40px;
+    margin-top: 4px;
+    margin-inline-start: auto;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+  }
+
+  .devup-design .wu-chat-layout .wu-message[data-touch-reply] .wu-chat-reply,
+  .devup-design .wu-chat-layout .wu-message:focus-visible .wu-chat-reply,
+  .devup-design .wu-chat-layout .wu-message:has(.wu-chat-reply:focus-visible) .wu-chat-reply {
+    display: flex;
+  }
+
+  .devup-design .wu-chat-layout .wu-chat-reply span {
+    display: none;
+  }
+
+  .devup-design .wu-chat-layout .wu-chat-reply svg {
+    width: 18px;
+    height: 18px;
+  }
+}

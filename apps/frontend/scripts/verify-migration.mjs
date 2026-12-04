@@ -771,7 +771,7 @@ const apiFixture = async (route) => {
         : [],
     );
   if (path.endsWith('/messages')) {
-    if (!process.env.CHAT_ONLY) return json([]);
+    if (!process.env.CHAT_ONLY && !process.env.MOBILE_LAYOUT_ONLY) return json([]);
     if (method === 'POST') {
       assert.deepEqual(Object.keys(body).sort(), ['content', 'replyToId', 'requestId'].sort());
       const sent = {
@@ -785,7 +785,11 @@ const apiFixture = async (route) => {
     }
     return json(path.startsWith('direct-') ? [] : chatMessages);
   }
-  if ((process.env.CHAT_ONLY || process.env.TOAST_ONLY) && path.endsWith('/read')) return json({});
+  if (
+    (process.env.CHAT_ONLY || process.env.TOAST_ONLY || process.env.MOBILE_LAYOUT_ONLY) &&
+    path.endsWith('/read')
+  )
+    return json({});
   if (path.endsWith('/github/statistics/commits'))
     return json({
       days: 30,
@@ -980,6 +984,35 @@ try {
       );
       if (state === 'empty')
         await page.getByText('No repository connected', { exact: true }).waitFor();
+      if (view === 'chat' && width === 375) {
+        const message = page.locator('.wu-message').first();
+        const reply = message.locator('.wu-chat-reply');
+        await message.waitFor();
+        assert.equal(await reply.isVisible(), false, 'Touch reply stays hidden initially');
+        await message.dispatchEvent('pointerdown', {
+          pointerType: 'touch',
+          clientX: 100,
+          clientY: 100,
+        });
+        await message.dispatchEvent('pointermove', {
+          pointerType: 'touch',
+          clientX: 100,
+          clientY: 130,
+        });
+        await page.waitForTimeout(500);
+        assert.equal(await reply.isVisible(), false, 'Scrolling cancels the hold');
+        await message.dispatchEvent('pointerdown', {
+          pointerType: 'touch',
+          clientX: 100,
+          clientY: 100,
+        });
+        await reply.waitFor({ state: 'visible' });
+        await message.dispatchEvent('pointerup', { pointerType: 'touch' });
+        assert.equal(await reply.getAttribute('aria-label'), 'Reply');
+        await reply.click();
+        assert.equal(await reply.isVisible(), false, 'Choosing reply dismisses the action');
+      }
+
       const result = await page.evaluate(() => {
         const area = document.querySelector('.wu-page'),
           main = document.querySelector('.wu-main'),
