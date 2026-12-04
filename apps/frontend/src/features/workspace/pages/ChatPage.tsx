@@ -569,6 +569,7 @@ export function ChatPage({
     <>
       {profileMember && (
         <MemberProfileDrawer
+          token={token}
           key={profileMember.userId}
           member={profileMember}
           profileId={profileId}

@@ -1,4 +1,10 @@
 export const uiMessages = {
+  'Checking friendship…': ['Vérification du lien d’amitié…', 'Comprobando amistad…'],
+  'Updating friendship…': ['Mise à jour du lien d’amitié…', 'Actualizando amistad…'],
+  'Cancel this friend request?': [
+    'Annuler cette demande d’amitié ?',
+    '¿Cancelar esta solicitud de amistad?',
+  ],
   'Could not refresh messages. Your conversation is still available.': [
     'Impossible d’actualiser les messages. Votre conversation reste disponible.',
     'No se pudieron actualizar los mensajes. Tu conversación sigue disponible.',
