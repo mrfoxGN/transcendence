@@ -1525,11 +1525,15 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
                   {i18nText('Assignee')}{' '}
                   <Select name="assigneeId" disabled={taskSaving}>
                     <option value="">{i18nText('Unassigned')}</option>
-                    {(members.items ?? []).map((member) => (
-                      <option key={member.userId} value={member.userId}>
-                        {member.username}
-                      </option>
-                    ))}
+                    {(members.items ?? [])
+                      .filter(
+                        (member) => workspace?.ownerId === profileId || member.userId === profileId,
+                      )
+                      .map((member) => (
+                        <option key={member.userId} value={member.userId}>
+                          {member.username}
+                        </option>
+                      ))}
                   </Select>
                 </label>
                 <label className="wu-field-label">
