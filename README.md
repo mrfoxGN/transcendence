@@ -15,6 +15,8 @@
 - [Project Management](#project-management)
 - [Technical Stack](#technical-stack)
   - [Infrastructure and DevOps](#infrastructure-and-devops)
+  - [Containers](#containers)
+  - [Networking and HTTPS](#networking-and-https)
 - [Architecture](#architecture)
 - [Project Structure](#project-structure)
 - [Database Schema](#database-schema)
@@ -146,6 +148,20 @@ Restore operates in place. Make stops the backend and scheduled backup worker, i
 - **Persistent storage:** Docker volumes preserve MySQL data and uploaded files when containers are recreated.
 - **Automated backups and recovery:** a dedicated container backs up MySQL and uploaded files at startup and every 24 hours, with seven-day local retention. Manual backup and restore commands are available through Make and were tested in an isolated deployment.
 - **Container logs:** backend, Nginx, and MySQL logs use rotation limits to control disk usage.
+
+### Containers
+
+- **Multi-stage Dockerfiles.** The backend and frontend Dockerfiles use separate build and runtime stages. The backend runtime contains compiled JavaScript and production dependencies. The Nginx image contains the built frontend assets.
+- **Backend non-root user.** The backend runs as the `node` user, with write permissions for the upload directory. User privileges vary across containers.
+- **Certificate generation.** During `make up`, Compose starts a dedicated initialization container that generates the self-signed localhost certificate. Nginx waits for that container to finish.
+
+### Networking and HTTPS
+
+- **HTTP redirection.** Nginx redirects HTTP on port 80 to HTTPS on port 443.
+- **Status page.** Nginx serves the Gatus status page over HTTPS on port 8443.
+- **Published ports.** Nginx is the only service that publishes host ports, all bound to `127.0.0.1`. Other services communicate through Docker networks.
+- **Network isolation.** The database and monitoring networks are configured as internal Docker networks.
+- **Caching.** The current deployment runs without Redis.
 
 ## Architecture
 
