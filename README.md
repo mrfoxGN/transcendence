@@ -11,6 +11,7 @@
   - [Setup and run](#setup-and-run)
   - [Access](#access)
   - [Backup and restore](#backup-and-restore)
+  - [Recovery procedure](#recovery-procedure)
 - [Team Information](#team-information)
 - [Project Management](#project-management)
 - [Technical Stack](#technical-stack)
@@ -61,7 +62,7 @@ Run these commands from the submission repository root.
    cp -n devops/.env.example .env
    ```
 
-2. Set `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET`, `GRAFANA_ADMIN_PASSWORD`, and `GRAFANA_SECRET_KEY` in `.env`. Keep the file private. See the [deployment guide](devops/docs/LOCAL.md) for configuration details.
+2. Set `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET`, `GRAFANA_ADMIN_PASSWORD`, and `GRAFANA_SECRET_KEY` in `.env`. Keep the file private and ignored by Git. The integration settings below explain the optional email and GitHub configuration. Node.js 22 is supplied by the application build images.
 3. Check the configuration, build the images, and start the services.
 
    ```sh
@@ -104,7 +105,23 @@ make backup
 make restore BACKUP=YYYY-MM-DDTHH-MM-SSZ
 ```
 
-Restore operates in place. Make stops the backend and scheduled backup worker, imports the database archive, copies the uploaded files, and restarts both services after success. Verify an expected account, application records, and an uploaded file.
+Restore operates in place. Make stops the backend and scheduled backup worker, imports the database archive, copies the uploaded files, and restarts both services after success. Restoring replaces the database contents; the file-copy step merges the saved files into existing upload storage rather than deleting additional files.
+
+### Recovery procedure
+
+1. Keep a completed backup folder containing both `mysql.tgz` and `files/`. Preserve the instance configuration in `.env`, especially the GitHub token encryption key needed to read previously stored repository credentials.
+2. On a replacement machine, obtain the repository, restore its `.env` privately, and copy the selected backup folder into `backups/` at the repository root.
+3. Run `make up` to build and start the services, including MySQL and migrations.
+4. Run `make restore BACKUP=<timestamp>` using the name of the completed backup folder.
+5. Reload Nginx after the backend restarts so that it resolves the current backend container address:
+
+   ```sh
+   docker compose --env-file .env -f devops/docker-compose.yml exec -T nginx nginx -s reload
+   ```
+
+6. Check `https://localhost/health`, sign in with an account that existed in the snapshot, inspect a known application record, and download a known uploaded file. Check the Gatus page and use `make logs` if a service is unavailable.
+
+Recovery was tested in an isolated deployment by deleting its database contents and uploaded files, restoring a snapshot, and verifying recovered records and exact file contents. Local backups do not protect against loss of the host disk; copy completed backup folders to separate storage when that protection is needed. Such an external copy is not automated by this deployment.
 
 ## Team Information
 
@@ -120,7 +137,7 @@ Restore operates in place. Make stops the backend and scheduled backup worker, i
 
 - **Work organization:** the work was split into three areas: frontend, backend, and DevOps. Each team member had clear responsibilities, and features requiring frontend and backend integration were developed collaboratively.
 - **Meetings:** team meetings were organized whenever important decisions, technical discussions, or blockers required coordination.
-- **Task tracking:** numbered feature tasks and the project improvement backlog.
+- **Task tracking:** numbered feature tasks and a project improvement backlog were used during development. Git branches and commits record the integrated changes; the historical backlog is not included in this submission.
 - **Communication:** Discord.
 - **Version control:** each developer worked on separate Git branches. Completed features were reviewed and integrated into `main` using GitHub.
 
@@ -171,64 +188,75 @@ The browser talks to Nginx over HTTPS. Nginx serves the React build and forwards
 
 ```mermaid
 flowchart LR
-    Browser["Browser<br/>React runs here"]
-    Nginx["Nginx<br/>HTTPS reverse proxy"]
-    Frontend["Built frontend files<br/>HTML, CSS and JavaScript"]
-    Backend["NestJS backend"]
-    MySQL[("MySQL 8.4")]
-    Uploads[("Uploaded files<br/>Persistent Docker volume")]
-    Migration["TypeORM migration job"]
-    GitHub["GitHub OAuth<br/>and REST API"]
-    Resend["Resend email API"]
+    Browser["Browser: React executes here"]
 
-    Browser <-->|HTTPS: frontend, API and Socket.IO| Nginx
-    Frontend -->|Static files served by Nginx| Nginx
-    Nginx <-->|Internal HTTP and Socket.IO| Backend
-    Backend <-->|Read and write application data| MySQL
-    Backend <-->|Read and write files| Uploads
-    Migration -->|Apply pending schema migrations| MySQL
-    Backend <-->|HTTPS| GitHub
-    Backend -->|HTTPS: send account emails| Resend
+    subgraph Web["nginx container"]
+        Nginx["Nginx: TLS termination and reverse proxy"]
+        Frontend["Built HTML, CSS and JavaScript<br/>/usr/share/nginx/html"]
+        Frontend -->|Serve static files| Nginx
+    end
+
+    API["backend container<br/>NestJS on port 3000"]
+    DB[("MySQL 8.4 on port 3306<br/>mysql_data volume")]
+    Files[("backend_storage volume<br/>Mounted at /app/storage")]
+    GitHub["GitHub OAuth and REST API"]
+    Resend["Resend email API"]
+    Migrate["migrate: one-shot job<br/>Same image as backend"]
+
+    Browser <-->|HTTPS on localhost:443| Nginx
+    Nginx <-->|Internal HTTP: API and Socket.IO| API
+    API <-->|SQL reads and writes| DB
+    API <-->|Read and write uploaded files| Files
+    API <-->|HTTPS: token exchange and API requests| GitHub
+    Browser -.->|HTTPS: GitHub authorization page| GitHub
+    API -->|HTTPS: send account emails| Resend
+    Migrate -->|Apply pending TypeORM migrations| DB
 ```
+
+The frontend files are built into the Nginx image; there is no separate frontend runtime container. React executes in the browser after those files are downloaded. Nginx removes the `/api/` prefix before forwarding requests to `backend:3000`, and proxies `/socket.io/` to the same backend. During GitHub authorization, the browser also visits GitHub directly; GitHub redirects it back to the configured callback through Nginx. Compose starts the backend only after MySQL is healthy and migrations have completed successfully.
 
 **Monitoring and recovery**
 
 ```mermaid
 flowchart TB
-    subgraph Monitoring["Monitoring"]
+    subgraph Monitoring["Monitoring: requests and data flow"]
         Browser["Browser"]
-        Nginx["Nginx"]
-        Grafana["Grafana<br/>Authenticated dashboard"]
-        Gatus["Gatus<br/>Status page"]
-        Prometheus["Prometheus<br/>Metrics storage and alert rules"]
-        Node["Node Exporter<br/>Host metrics"]
-        Cadvisor["cAdvisor<br/>Container metrics"]
-        Services["Application and infrastructure services"]
+        Nginx["Nginx HTTPS proxy"]
+        Grafana["Grafana: authenticated dashboard<br/>Internal port 3000"]
+        Gatus["Gatus: status page<br/>Internal port 8080"]
+        Prometheus["Prometheus: metrics and alert rules<br/>Internal port 9090"]
+        Node["Node Exporter: host metrics<br/>Internal port 9100"]
+        Cadvisor["cAdvisor: container metrics<br/>Internal port 8080"]
+        Services["Configured service endpoints"]
 
-        Browser <-->|HTTPS| Nginx
-        Nginx <-->|Proxy dashboard requests| Grafana
-        Nginx <-->|Proxy status-page requests| Gatus
-        Grafana -->|Query metrics| Prometheus
-        Node -->|Metrics scraped by Prometheus| Prometheus
-        Cadvisor -->|Metrics scraped by Prometheus| Prometheus
-        Gatus -.->|Periodic HTTP and TCP checks| Services
+        Browser <-->|HTTPS: 443 for Grafana, 8443 for Gatus| Nginx
+        Nginx <-->|HTTP: /grafana/| Grafana
+        Nginx <-->|HTTP: status page| Gatus
+        Grafana -->|HTTP queries to Prometheus| Prometheus
+        Node -->|Metrics pulled by Prometheus every 15 seconds| Prometheus
+        Cadvisor -->|Metrics pulled by Prometheus every 15 seconds| Prometheus
+        Gatus -.->|HTTP, HTTPS and TCP checks every 30 seconds| Services
     end
 
-    subgraph Recovery["Backup and recovery"]
-        MySQL[("MySQL")]
-        Uploads[("Uploaded files")]
-        Backup["Backup worker<br/>At startup and every 24 hours"]
-        Snapshots[("Local backup folder<br/>mysql.tgz and files/<br/>7-day retention")]
-        Restore["Manual restore<br/>make restore BACKUP=folder"]
+    subgraph Recovery["Backup and recovery: data flow"]
+        DB[("MySQL database")]
+        Files[("backend_storage volume<br/>Mounted at /uploads in backup containers")]
+        Backup["backup worker<br/>Startup, every 24 hours, or make backup"]
+        Snapshots[("Host: backups/timestamp/<br/>mysql.tgz and files/")]
+        Restore["make restore BACKUP=timestamp<br/>One-off backup containers"]
 
-        MySQL -->|Database dump| Backup
-        Uploads -->|Copy uploaded files| Backup
-        Backup -->|Save both under one timestamp| Snapshots
-        Snapshots -->|Read selected backup| Restore
-        Restore -->|Import database| MySQL
-        Restore -->|Copy files back| Uploads
+        DB -->|Database dump| Backup
+        Files -->|Post-backup file copy| Backup
+        Backup -->|Write database archive and files| Snapshots
+        Snapshots -->|Read selected backup folder| Restore
+        Restore -->|Import database archive| DB
+        Restore -->|Copy files into upload storage| Files
     end
 ```
+
+Prometheus initiates the metric requests shown above and also scrapes its own metrics. Grafana queries Prometheus through its server-side data source. Gatus checks eight endpoints: Backend, Frontend through Nginx, MySQL, Prometheus, Grafana, Node Exporter, cAdvisor, and itself. These checks originate inside Docker networks. The browser accesses Grafana at `https://localhost/grafana/` and Gatus at `https://localhost:8443/`; `/status` and `/status/` redirect to the Gatus address. Alert rules are evaluated by Prometheus; no Alertmanager or external notification receiver is configured.
+
+The backup container reads MySQL over the `database` network and accesses uploaded files through the shared storage volume. Its `/backups` directory is a bind mount of the host's `backups/` directory. The database dump and the uploaded-file copy are sequential operations, not an atomic snapshot across both stores. During restore, Make stops the backend and scheduled backup worker, runs a database restore and a file copy in temporary containers, and starts the backend and worker again.
 
 ## Project Structure
 
@@ -249,10 +277,6 @@ flowchart TB
 │       │   └── shared/          # UI components, styles and localization
 │       ├── scripts/             # Browser and source checks
 │       └── package.json
-├── docs/
-│   ├── architecture/
-│   ├── backend-audit/
-│   └── development/
 ├── devops/                     # Deployment and operations
 │   ├── .env.example
 │   ├── docker-compose.yml
@@ -260,8 +284,7 @@ flowchart TB
 │   ├── docker/                 # Application container builds
 │   ├── nginx/                  # HTTPS reverse proxy
 │   ├── monitoring/             # Dashboard, metrics, alerts and status checks
-│   ├── scripts/                # TLS setup and backup file copy
-│   └── docs/                   # Deployment and recovery runbooks
+│   └── scripts/                # TLS setup, backup file copy and API smoke checks
 ├── Makefile
 ├── devup_diagram.svg           # Schema diagram shipped with this README
 └── README.md
@@ -373,17 +396,17 @@ File storage keys are unique. A file can optionally reference a task.
 
 | Feature | Description | Contributors |
 |---|---|---|
-| Accounts and onboarding | Register, sign in and out, verify email, change or recover passwords, edit profiles, and set an avatar. |  khhihi, mbenjbar, ntahadou |
-| Two-factor authentication | Enable, confirm, resend and disable email-code two-factor authentication and use it at sign-in. | khhihi, ntahadou |
+| Accounts and onboarding | Register, sign in and out, verify email, change or recover passwords, edit profiles, and set an avatar. | anguenda, khhihi, mbenjbar, ntahadou |
+| Two-factor authentication | Enable, confirm, resend and disable email-code two-factor authentication and use it at sign-in. | khhihi, anguenda, ntahadou |
 | Workspaces and team management | Create, update, archive, unarchive, and delete workspaces. Invite users, manage membership, and transfer ownership. | anguenda, ntahadou |
 | Backlog and Kanban | Create and assign tasks, edit board columns, move cards, set deadlines and save backlog views. | khhihi, mbenjbar, anguenda, ntahadou |
 | Dependencies, blockers and comments | Link dependent tasks, mark blockers, leave comments and record task status changes. | khhihi, mbenjbar, ntahadou |
 | Projects and milestones | Group tasks into projects, define milestones and view progress. | ntahadou, anguenda |
-| Workspace chat and direct messages | Exchange live messages, load history, reply to messages and track unread state. |  khhihi, mbenjbar, ntahadou |
+| Workspace chat and direct messages | Exchange live messages, load history, reply to messages and track unread state. | anguenda, khhihi, mbenjbar, ntahadou |
 | Friendships | Search for users, send and handle friend requests, and list or remove friends. | khhihi, ntahadou |
-| Files | Upload, preview supported formats, download, filter and delete workspace files. |  khhihi, ntahadou |
+| Files | Upload, preview supported formats, download, filter and delete workspace files. | anguenda, khhihi, mbenjbar, ntahadou |
 | Notes | Create, edit, pin and delete workspace notes with a rich-text editor. | khhihi, ntahadou |
-| Notifications and activity | Review the notification inbox, workspace timeline and owner audit events. Manage preferences and watch tasks. |  khhihi, ntahadou |
+| Notifications and activity | Review the notification inbox, workspace timeline and owner audit events. Manage preferences and watch tasks. | anguenda, khhihi, ntahadou |
 | GitHub repository integration | Connect and disconnect a public repository, browse branches and contributors, sync commits, and review the seven-day commit chart. | anguenda, ntahadou |
 | Workspace analytics | Review workload, completed work, cumulative flow and time in task stages using task history. | ntahadou |
 | Shared UI and localization | Use a reusable component system, change theme and switch among English, French and Spanish. | ntahadou |
@@ -523,11 +546,15 @@ Because of its technical complexity, practical value, and direct relevance to De
 
 ### mbenjbar (Developer)
 
-- Designed the backend architecture using NestJS, TypeORM, and MySQL.
+- Contributed to the backend architecture using NestJS, TypeORM, and MySQL.
 - Developed and integrated chat and social features.
 - Contributed to task management, Kanban workflows, and calendar functionality.
 - Improved file management, account workflows, and avatar handling.
 - Resolved backend and frontend integration issues and contributed to application stability.
+
+**Challenges and how they were solved**
+
+- *Concurrent task numbering.* Allocated readable task numbers inside a transaction while locking the workspace row, and enforced uniqueness on `(workspace_id, task_number)`. This keeps task numbers unique within a workspace when users create tasks concurrently (`27fce89`).
 
 ### ntahadou (Developer)
 
@@ -538,6 +565,10 @@ Because of its technical complexity, practical value, and direct relevance to De
 - Implemented responsive layouts, light and dark themes, and multilingual support.
 - Integrated backend APIs and real-time communication into the frontend.
 
+**Challenges and how they were solved**
+
+- *Mobile layout overflow.* Constrained the application shell and scrollable content to the available viewport, and added responsive browser checks for workspace pages so wide boards and other content do not expand the entire page (`c75a303`).
+
 ## Resources
 
 ### Documentation
@@ -547,7 +578,7 @@ Because of its technical complexity, practical value, and direct relevance to De
 - [Socket.IO](https://socket.io/docs/v4/), [GitHub OAuth](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps), [GitHub REST API](https://docs.github.com/en/rest) and [Resend Email API](https://resend.com/docs/api-reference/emails/send-email).
 - [Docker Compose](https://docs.docker.com/compose/), [Nginx HTTPS](https://nginx.org/en/docs/http/configuring_https_servers.html), [Prometheus](https://prometheus.io/docs/), [Grafana](https://grafana.com/docs/grafana/latest/) and [Gatus](https://github.com/TwiN/gatus).
 - [Jest](https://jestjs.io/docs/getting-started), [Playwright](https://playwright.dev/docs/intro) and [Playwright accessibility testing](https://playwright.dev/docs/accessibility-testing).
-- DevUP’s [local deployment guide](devops/docs/LOCAL.md), [backup guide](devops/docs/BACKUP_AND_RESTORE.md), [development workflow](docs/development/DEVELOPMENT_WORKFLOW.md), and [frontend accessibility report](apps/frontend/docs/ACCESSIBILITY_REPORT.md).
+- Repository references: [Compose services](devops/docker-compose.yml), [deployment commands](devops/Makefile), [environment template](devops/.env.example), [Nginx configuration](devops/nginx/nginx.conf), [Prometheus configuration](devops/monitoring/prometheus.yml), [alert rules](devops/monitoring/alerts.yml), and [frontend verification scripts](apps/frontend/scripts/).
 
 ### How AI was used
 
