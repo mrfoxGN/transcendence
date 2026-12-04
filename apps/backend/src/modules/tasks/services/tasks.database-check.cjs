@@ -119,6 +119,15 @@ async function checkDatabase() {
   const tasksRepository = database.getRepository(Task);
   const historyRepository = database.getRepository(TaskStatusHistory);
 
+  for (const taskId of [firstTask.id, secondTask.id]) {
+    await expectHttp(
+      'POST',
+      `/tasks/${taskId}/transition`,
+      { toStatus: TaskStatus.TODO },
+      201,
+    );
+  }
+
   // Call the service directly to bypass HTTP DTO validation.
   // The history note column only accepts 500 characters.
   let historyError;
@@ -147,7 +156,7 @@ async function checkDatabase() {
 
   assert.equal(
     afterFailure.status,
-    TaskStatus.BACKLOG,
+    TaskStatus.TODO,
     'The failed history insert must roll back the task status.',
   );
 
@@ -155,7 +164,7 @@ async function checkDatabase() {
     await historyRepository.count({
       where: { taskId: firstTask.id },
     }),
-    0,
+    1,
   );
 
   console.log('PASS: history failure rolled back the task status');
@@ -226,8 +235,8 @@ async function checkDatabase() {
     where: [{ taskId: firstTask.id }, { taskId: secondTask.id }],
   });
 
-  // Two READY transitions and one successful IN_PROGRESS transition.
-  assert.equal(historyCount, 3);
+  // Two TODO transitions, two READY transitions, and one IN_PROGRESS transition.
+  assert.equal(historyCount, 5);
 
   console.log('PASS: task statuses and history persisted correctly');
 }
