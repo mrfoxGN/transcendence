@@ -293,7 +293,7 @@ export class AuthService {
         body: JSON.stringify({
           from,
           to: [email],
-          ...buildCodeEmail(code, purpose, process.env.AUTH_PUBLIC_URL),
+          ...buildCodeEmail(code, purpose),
         }),
       });
     } catch {

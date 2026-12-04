@@ -7,7 +7,7 @@ describe('DevUP code email', () => {
     'sign-in',
     'enable-2fa',
   ])('renders readable HTML and plain text for %s', (purpose) => {
-    const email = buildCodeEmail('012345', purpose, 'https://devup.example');
+    const email = buildCodeEmail('012345', purpose);
     expect(email.html).toContain('012345');
     expect(email.text).toContain('012345');
     expect(email.text).toContain('10 minutes');
@@ -21,30 +21,8 @@ describe('DevUP code email', () => {
         .subarray(1, 4)
         .toString(),
     ).toBe('PNG');
-    if (purpose !== 'verification') expect(email.html).not.toContain('href=');
-  });
-
-  it('links to verification without leaking the code or inherited URL parameters', () => {
-    const email = buildCodeEmail(
-      '012345',
-      'verification',
-      'https://devup.example/old?token=secret#private',
-    );
-    expect(email.html).toContain('href="https://devup.example/verify-email"');
-    expect(email.html).not.toContain('secret');
-    expect(email.html).not.toContain('private');
-  });
-
-  it.each([
-    undefined,
-    '',
-    'not a url',
-    'javascript:alert(1)',
-    'https://user:password@devup.example',
-  ])('omits the button for an invalid or missing public URL: %s', (url) => {
-    expect(buildCodeEmail('012345', 'verification', url).html).not.toContain(
-      'href=',
-    );
+    expect(email.html).not.toContain('href=');
+    expect(email.text).not.toContain('Open verification page');
   });
 
   it('rejects non-code input instead of inserting untrusted HTML', () => {
