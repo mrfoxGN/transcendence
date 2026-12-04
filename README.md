@@ -338,17 +338,17 @@ File storage keys are unique. A file can optionally reference a task.
 
 | Feature | Description | Contributors |
 |---|---|---|
-| Accounts and onboarding | Register, sign in and out, verify email, change or recover passwords, edit profiles, and set an avatar. | anguenda, khhihi, mbenjbar, ntahadou |
-| Two-factor authentication | Enable, confirm, resend and disable email-code two-factor authentication and use it at sign-in. | khhihi, anguenda, ntahadou |
+| Accounts and onboarding | Register, sign in and out, verify email, change or recover passwords, edit profiles, and set an avatar. |  khhihi, mbenjbar, ntahadou |
+| Two-factor authentication | Enable, confirm, resend and disable email-code two-factor authentication and use it at sign-in. | khhihi, ntahadou |
 | Workspaces and team management | Create, update, archive, unarchive, and delete workspaces. Invite users, manage membership, and transfer ownership. | anguenda, ntahadou |
 | Backlog and Kanban | Create and assign tasks, edit board columns, move cards, set deadlines and save backlog views. | khhihi, mbenjbar, anguenda, ntahadou |
 | Dependencies, blockers and comments | Link dependent tasks, mark blockers, leave comments and record task status changes. | khhihi, mbenjbar, ntahadou |
 | Projects and milestones | Group tasks into projects, define milestones and view progress. | ntahadou, anguenda |
-| Workspace chat and direct messages | Exchange live messages, load history, reply to messages and track unread state. | anguenda, khhihi, mbenjbar, ntahadou |
+| Workspace chat and direct messages | Exchange live messages, load history, reply to messages and track unread state. |  khhihi, mbenjbar, ntahadou |
 | Friendships | Search for users, send and handle friend requests, and list or remove friends. | khhihi, ntahadou |
-| Files | Upload, preview supported formats, download, filter and delete workspace files. | anguenda, khhihi, mbenjbar, ntahadou |
+| Files | Upload, preview supported formats, download, filter and delete workspace files. |  khhihi, ntahadou |
 | Notes | Create, edit, pin and delete workspace notes with a rich-text editor. | khhihi, ntahadou |
-| Notifications and activity | Review the notification inbox, workspace timeline and owner audit events. Manage preferences and watch tasks. | anguenda, khhihi, ntahadou |
+| Notifications and activity | Review the notification inbox, workspace timeline and owner audit events. Manage preferences and watch tasks. |  khhihi, ntahadou |
 | GitHub repository integration | Connect and disconnect a public repository, browse branches and contributors, sync commits, and review the seven-day commit chart. | anguenda, ntahadou |
 | Workspace analytics | Review workload, completed work, cumulative flow and time in task stages using task history. | ntahadou |
 | Shared UI and localization | Use a reusable component system, change theme and switch among English, French and Spanish. | ntahadou |
