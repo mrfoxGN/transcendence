@@ -18,7 +18,10 @@ import './select.css';
 
 type Option = { value: string; label: string; disabled: boolean; group?: string };
 
-type Props = SelectHTMLAttributes<HTMLSelectElement> & { searchable?: boolean };
+type Props = SelectHTMLAttributes<HTMLSelectElement> & {
+  searchable?: boolean;
+  triggerContent?: ReactNode;
+};
 
 function text(node: ReactNode): string {
   return Children.toArray(node)
@@ -73,6 +76,7 @@ export function Select({
   onInvalid,
   className = '',
   searchable,
+  triggerContent,
   ...props
 }: Props) {
   useLanguage();
@@ -382,8 +386,12 @@ export function Select({
         onKeyDown={keydown}
         onClick={() => (open ? close() : show())}
       >
-        <span>{choice?.label ?? i18nText('Choose an option')}</span>
-        <ChevronDown size={15} aria-hidden="true" />
+        {triggerContent ?? (
+          <>
+            <span>{choice?.label ?? i18nText('Choose an option')}</span>
+            <ChevronDown size={15} aria-hidden="true" />
+          </>
+        )}
       </button>
       <div
         ref={popup}

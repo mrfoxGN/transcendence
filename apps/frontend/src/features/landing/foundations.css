@@ -79,3 +79,44 @@
     box-shadow: none;
   }
 }
+
+/* Keep language selection available independently of the mobile navigation. */
+.landing .landing-header-controls {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+}
+
+.devup-design .landing .wu-language-selector--icon {
+  padding: 0;
+  width: auto;
+  margin: 0;
+}
+
+.devup-design .landing .wu-language-icon {
+  display: grid;
+  place-items: center;
+  justify-content: center;
+  border-color: var(--wu-line);
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 12px;
+}
+
+.devup-design .landing .wu-language-icon > svg {
+  color: var(--wu-ink);
+}
+
+@media (max-width: 700px) {
+  .landing .landing-header-controls .navbar-actions {
+    display: none;
+  }
+
+  .landing .landing-header-controls .landing-menu-trigger {
+    margin-left: 0;
+    flex: none;
+  }
+}

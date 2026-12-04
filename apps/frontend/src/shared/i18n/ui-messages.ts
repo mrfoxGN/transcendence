@@ -1,4 +1,8 @@
 export const uiMessages = {
+  'Could not refresh messages. Your conversation is still available.': [
+    'Impossible d’actualiser les messages. Votre conversation reste disponible.',
+    'No se pudieron actualizar los mensajes. Tu conversación sigue disponible.',
+  ],
   'Could not start conversation.': [
     'Impossible de démarrer la conversation.',
     'No se pudo iniciar la conversación.',
