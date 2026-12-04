@@ -20,7 +20,7 @@ import {
 import { ArrowRightLeft, CalendarDays, GripVertical, Keyboard, Plus } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Select } from '../../../shared/controls/Select';
-import { Avatar, FilterChips, Pill } from '../components';
+import { Avatar, FilterChips, Pill, TaskPriority } from '../components';
 import type { AddTaskButton, PageHeading, Task } from '../types';
 import { statusCodes, type BoardColumnConfig } from '../workspace-tasks';
 import { Drawer } from '../WorkspaceControls';
@@ -124,16 +124,14 @@ function TaskCardContent({ task }: { task: Task }) {
       <strong>{task.title}</strong>
       {task.taskKey && <small className="wu-muted">{task.taskKey}</small>}
       <span className="wu-board-card-tags">
-        {task.priority !== 'None' && (
-          <Pill tone={task.priority === 'High' ? 'orange' : 'neutral'}>
-            {i18nLabel(task.priority + ' priority')}
-          </Pill>
-        )}
+        {task.priority !== 'None' && <TaskPriority priority={task.priority} />}
         {task.isBlocked && <Pill tone="red">{i18nText('Blocked')}</Pill>}
       </span>
       <span className="wu-task-card-foot">
         <span>
-          {task.assigneeId && <Avatar initials={task.initials} small preview={false} />}
+          {task.assigneeId && (
+            <Avatar src={task.assigneeAvatarUrl} initials={task.initials} small preview={false} />
+          )}
           {task.person}
         </span>
         {task.dueDate && (

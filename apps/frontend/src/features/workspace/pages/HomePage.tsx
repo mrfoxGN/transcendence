@@ -265,7 +265,12 @@ export function HomePage({
                   >
                     {task.assigneeId ? (
                       <span aria-hidden="true">
-                        <Avatar initials={task.initials} small preview={false} />
+                        <Avatar
+                          src={task.assigneeAvatarUrl}
+                          initials={task.initials}
+                          small
+                          preview={false}
+                        />
                       </span>
                     ) : (
                       <span aria-hidden="true">—</span>

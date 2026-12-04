@@ -57,6 +57,10 @@
   --wu-status-backlog: #626b7c;
   --wu-status-todo: #596d88;
   --wu-status-ready: #2b65bd;
+  --wu-priority-low: #2b65bd;
+  --wu-priority-medium: #936116;
+  --wu-priority-high: #a14c1d;
+  --wu-priority-urgent: #b54161;
   --wu-status-inprogress: #7350c3;
   --wu-status-review: #936116;
   --wu-status-done: #147751;
@@ -136,6 +140,10 @@
   --wu-status-backlog: #bbc1ce;
   --wu-status-todo: #adbed8;
   --wu-status-ready: #a0beff;
+  --wu-priority-low: #a0beff;
+  --wu-priority-medium: #edc17d;
+  --wu-priority-high: #f5b089;
+  --wu-priority-urgent: #eda4b6;
   --wu-status-inprogress: #ccb2ff;
   --wu-status-review: #edc17d;
   --wu-status-done: #8bd9b8;

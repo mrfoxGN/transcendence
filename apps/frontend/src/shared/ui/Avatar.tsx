@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 
 const portraitPositions: Record<string, string> = {
   AM: '1.6% 22.2%',
@@ -11,23 +11,36 @@ const portraitPositions: Record<string, string> = {
 
 export function Avatar({
   initials,
+  src,
   tone = 'blue',
   small = false,
   preview = false,
 }: {
   initials: string;
+  src?: string | null;
   tone?: string;
   small?: boolean;
   preview?: boolean;
 }) {
-  const position = preview ? portraitPositions[initials] : undefined;
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = Boolean(src && src !== failedSrc);
+  const position = preview && !showImage ? portraitPositions[initials] : undefined;
 
   return (
     <span
       className={`wu-avatar wu-avatar--${tone}${small ? ' wu-avatar--small' : ''}`}
       aria-hidden="true"
     >
-      {initials}
+      {showImage ? (
+        <img
+          className="wu-avatar-image"
+          src={src!}
+          alt=""
+          onError={() => setFailedSrc(src ?? null)}
+        />
+      ) : (
+        initials
+      )}
       {position && (
         <span
           className="wu-avatar-portrait"

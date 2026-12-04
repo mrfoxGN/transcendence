@@ -338,6 +338,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
           ? {
               ...task,
               person: member.username,
+              assigneeAvatarUrl: member.avatarUrl,
               initials: member.username.slice(0, 2).toUpperCase(),
             }
           : task;
@@ -354,6 +355,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
           ? {
               ...task,
               person: member.username,
+              assigneeAvatarUrl: member.avatarUrl,
               initials: member.username.slice(0, 2).toUpperCase(),
             }
           : task;
