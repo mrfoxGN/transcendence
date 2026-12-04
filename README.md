@@ -14,10 +14,6 @@
 - [Team Information](#team-information)
 - [Project Management](#project-management)
 - [Technical Stack](#technical-stack)
-  - [Infrastructure and DevOps](#infrastructure-and-devops)
-  - [Application and data](#application-and-data)
-  - [Testing and verification](#testing-and-verification)
-  - [Design principles and security practices](#design-principles-and-security-practices)
 - [Architecture](#architecture)
 - [Project Structure](#project-structure)
 - [Database Schema](#database-schema)
@@ -111,10 +107,10 @@ Restore operates in place. Make stops the backend and scheduled backup worker, i
 
 | 42 Login | Assigned Role | Technical Responsibility |
 |---|---|---|
-| anguenda | Tech Lead | Backend development |
 | khhihi | Product Owner | Backend development |
-| mbenjbar | Developer | Backend development |
 | elkharti | Project Manager | DevOps |
+| anguenda | Tech Lead | Backend development |
+| mbenjbar | Developer | Backend development |
 | ntahadou | Developer | Frontend development |
 
 ## Project Management
@@ -127,40 +123,18 @@ Restore operates in place. Make stops the backend and scheduled backup worker, i
 
 ## Technical Stack
 
-### Infrastructure and DevOps
-
-| Technology | Why DevUP uses it |
-|---|---|
-| Node.js 22, Docker and Compose | The Node.js images build and run the application. Compose defines service dependencies so the API starts after the database and migrations are ready. |
-| Nginx | Serves the built frontend, terminates HTTPS, and routes REST and Socket.IO requests through one browser origin. |
-| Prometheus 3.16.0, Node Exporter 1.12.1 and cAdvisor 0.60.6 | Prometheus collects host and container metrics and evaluates alert rules. |
-| Grafana 12.4.14 and Gatus | Grafana provides an authenticated dashboard over Prometheus metrics. Gatus runs endpoint checks and serves a separate status page. |
-| MySQL backup container | Runs scheduled dumps. The file-copy hook also saves uploaded files so they can be restored with database records. |
-
-### Application and data
-
-| Layer | Technology and purpose |
-|---|---|
-| Frontend | React 19.0.0 and TypeScript 5.7.3 provide reusable, typed UI components. Vite 6.4.3 builds the single-page application. |
-| Workspace tools | dnd-kit 6.3.1 handles board drag and drop. Tiptap 3.35.0 powers note editing. Lucide provides consistent icons across the shared design system. |
-| API | NestJS 11.2.5 uses domain modules, controllers, services, guards and DTO validation. Swagger 11.4.7 generates API documentation. The backend lockfile resolves TypeScript 5.9.3. |
-| Data | MySQL 8.4 provides transactions and relational constraints. TypeORM 1.1.1 maps entities and runs versioned migrations, and mysql2 3.24.4 provides the driver. |
-| Real time | Socket.IO 4.8.4 provides live chat delivery, room-based broadcasts and reconnect support. |
-| External services | GitHub OAuth and the GitHub REST API provide repository access. Resend’s HTTP API delivers account codes. |
-
-### Testing and verification
-
-- The backend uses Jest 30.5.2 for unit tests and Supertest 7.2.2 for HTTP end-to-end tests. Run `npm ci` in `apps/backend`, then `npm test` or `npm run test:e2e`. Use a dedicated test environment for integration work.
-- The frontend uses TypeScript checks, Playwright 1.65.1 and axe-core’s Playwright integration. Run `npm ci` in `apps/frontend`, then `npm run check` and `npm run build`. The browser accessibility checks are available through `npm run verify:a11y` after installing the Playwright browsers.
-- Docker Compose can validate its configuration with `config --quiet` before starting services.
-
-### Design principles and security practices
-
-- **Modular backend.** NestJS controllers define API endpoints, services handle business rules, and TypeORM repositories and transactions handle persistence. Schema changes use explicit migrations.
-- **Account security.** Argon2 hashes passwords. JWT guards protect authenticated operations, and token-version checks support revocation. Email-based two-factor authentication uses a separate code challenge during login when enabled.
-- **Workspace authorization.** The backend checks ownership or membership as required by the operation. It validates API inputs and scopes file access to the workspace.
-- **GitHub credentials.** The OAuth flow uses PKCE and state validation. The backend encrypts repository access tokens before storing them and uses HTTPS for outbound GitHub requests.
-- **Operational boundaries.** Nginx is the only service with published host ports, all on loopback. MySQL and the API communicate over Docker networks. Provider credentials and database secrets are configured outside Git.
+| Layer | Technology | Purpose and rationale |
+|---|---|---|
+| Frontend | **React, TypeScript, Vite** | Builds a responsive, component-based interface with type safety and fast development. |
+| Backend API | **NestJS** | Provides a modular architecture with dependency injection, request validation, authentication, and authorization. |
+| Database | **MySQL** | Provides relational data storage, foreign-key constraints, and transactions for users, workspaces, tasks, and repository data. |
+| ORM | **TypeORM** | Maps TypeScript entities to database tables, simplifies database queries, and manages schema changes through migrations. |
+| Real-time communication | **Socket.IO** | Enables real-time workspace chat, direct messaging, and event delivery. |
+| Authentication | **JWT, Argon2** | Secures user sessions and protects passwords through hashing. |
+| External integration | **GitHub API, OAuth 2.0** | Connects GitHub repositories to workspaces and retrieves development activity securely. |
+| Email service | **Resend** | Handles email verification, password recovery, and two-factor authentication. |
+| Reverse proxy | **Nginx** | Serves the frontend, manages HTTPS, and routes requests to the backend. |
+| Containers | **Docker, Docker Compose** | Packages application services into containers and manages their dependencies. |
 
 ## Architecture
 
