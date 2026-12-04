@@ -1001,6 +1001,82 @@ const root =
   (process.env.DEVUP_APP_URL || 'http://localhost:5182') + '/workspaces/' + wid + '?page=';
 await fs.mkdir('/tmp/devup-migration-artifacts', { recursive: true });
 try {
+  if (process.env.LANDING_LANGUAGE_ONLY === '1') {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const landingUrl = new URL(root).origin + '/';
+    for (const width of [1440, 768, 375, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(landingUrl);
+      const trigger = page.locator('.landing-header-controls [role=combobox]');
+      await trigger.waitFor();
+      assert.equal(
+        (await trigger.textContent()).trim(),
+        '',
+        'Navbar language trigger is icon-only',
+      );
+      assert.equal(await trigger.locator('svg').count(), 1);
+      const buttonBox = await trigger.boundingBox();
+      const iconBox = await trigger.locator('svg').boundingBox();
+      assert.ok(
+        Math.abs(iconBox.x + iconBox.width / 2 - buttonBox.x - buttonBox.width / 2) < 2,
+        'Globe stays centered in its button',
+      );
+      assert.ok(
+        buttonBox.width >= 44 && buttonBox.height >= 44,
+        'Language control has a touch-sized target',
+      );
+      await trigger.click();
+      const popup = page.locator('.wu-select-popup:popover-open');
+      await popup.getByRole('option', { name: 'Français', exact: true }).click();
+      await page.waitForFunction(() => document.documentElement.lang === 'fr');
+      assert.equal(await page.evaluate(() => localStorage.getItem('devup.language')), 'fr');
+      await popup.waitFor({ state: 'hidden' });
+      await trigger.press('ArrowDown');
+      await popup.waitFor();
+      assert.equal(
+        await popup
+          .getByRole('option', { name: 'Français', exact: true })
+          .getAttribute('aria-selected'),
+        'true',
+      );
+      await trigger.press('Escape');
+      await popup.waitFor({ state: 'hidden' });
+      assert.ok(
+        await trigger.evaluate((element) => document.activeElement === element),
+        'Escape restores focus to the globe',
+      );
+      await trigger.click();
+      await popup.getByRole('option', { name: 'Español', exact: true }).click();
+      await page.waitForFunction(() => document.documentElement.lang === 'es');
+      await page.reload();
+      await trigger.waitFor();
+      assert.equal(
+        await page.evaluate(() => document.documentElement.lang),
+        'es',
+        'Language survives reload',
+      );
+      await trigger.click();
+      await popup.getByRole('option', { name: 'English', exact: true }).click();
+      await page.waitForFunction(() => document.documentElement.lang === 'en');
+      await trigger.click();
+      await page.mouse.click(5, 200);
+      await popup.waitFor({ state: 'hidden' });
+      assert.equal(await page.locator('.landing-menu-trigger').isVisible(), width <= 700);
+      const dimensions = await page.evaluate(() => ({
+        width: innerWidth,
+        scroll: document.documentElement.scrollWidth,
+      }));
+      assert.ok(dimensions.scroll <= dimensions.width + 1, 'Landing remains within viewport');
+      await page.screenshot({
+        path: `/tmp/devup-migration-artifacts/landing-language-${width}.png`,
+      });
+    }
+    assert.deepEqual(errors, []);
+    console.log(
+      'Landing language button passed: icon-only control, all three languages, active selection, saved preference, keyboard/Escape, outside dismissal and desktop/mobile widths.',
+    );
+    process.exit(0);
+  }
   if (process.env.CHAT_SYNC_ONLY === '1') {
     await page.clock.install();
     syncFailure = true;

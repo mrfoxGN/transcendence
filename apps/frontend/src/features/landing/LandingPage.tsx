@@ -1,3 +1,4 @@
+import { LanguageSelector } from '../../shared/i18n/LanguageSelector';
 import HeroFlow from './HeroFlow';
 import { MotionPreference } from './motion-preference';
 import { i18nText } from '../../shared/i18n/ui';
@@ -137,43 +138,47 @@ export function LandingPage() {
         <header className="landing-navbar">
           <div className="landing-header section-wrap">
             <Brand />
-            <button
-              type="button"
-              className="landing-menu-trigger"
-              popoverTarget="landing-mobile-menu"
-              aria-label={i18nText('Open navigation')}
-            >
-              <Menu size={22} aria-hidden="true" />
-            </button>
+
             <nav aria-label={i18nText('Main navigation')}>
               <a href="#preview">{i18nText('The board')}</a>
               <a href="#features">{i18nText('Workspace')}</a>
               <a href="#github">{i18nText('GitHub')}</a>
             </nav>
-            <div className="navbar-actions">
-              {signedIn ? (
-                <a
-                  className="button button--primary wu-button wu-button--primary"
-                  href="/workspaces"
-                >
-                  {i18nText('Open workspace')}{' '}
-                </a>
-              ) : (
-                <>
-                  <a
-                    className="button button--secondary wu-button wu-button--secondary"
-                    href="/login"
-                  >
-                    {i18nText('Log in')}{' '}
-                  </a>
+            <div className="landing-header-controls">
+              <LanguageSelector iconOnly />
+              <button
+                type="button"
+                className="landing-menu-trigger"
+                popoverTarget="landing-mobile-menu"
+                aria-label={i18nText('Open navigation')}
+              >
+                <Menu size={22} aria-hidden="true" />
+              </button>
+              <div className="navbar-actions">
+                {signedIn ? (
                   <a
                     className="button button--primary wu-button wu-button--primary"
-                    href="/register"
+                    href="/workspaces"
                   >
-                    {i18nText('Sign up')}{' '}
+                    {i18nText('Open workspace')}{' '}
                   </a>
-                </>
-              )}
+                ) : (
+                  <>
+                    <a
+                      className="button button--secondary wu-button wu-button--secondary"
+                      href="/login"
+                    >
+                      {i18nText('Log in')}{' '}
+                    </a>
+                    <a
+                      className="button button--primary wu-button wu-button--primary"
+                      href="/register"
+                    >
+                      {i18nText('Sign up')}{' '}
+                    </a>
+                  </>
+                )}
+              </div>
             </div>
           </div>
           <div id="landing-mobile-menu" className="landing-mobile-menu" popover="auto">
