@@ -45,6 +45,7 @@ try {
         }),
       );
       await page.route('**/avatar-broken.png', (route) => route.fulfill({ status: 404, body: '' }));
+      let watching = false;
       await page.route('**/api/**', (route) => {
         const path = new URL(route.request().url()).pathname;
         const json = (body) =>
@@ -59,6 +60,11 @@ try {
           });
         if (path === '/api/workspaces/' + wid) return json(workspace);
         if (path === '/api/workspaces') return json([workspace]);
+        if (path.endsWith('/watch')) {
+          if (route.request().method() === 'PUT') watching = true;
+          if (route.request().method() === 'DELETE') watching = false;
+          return json({ watching });
+        }
         if (path.endsWith('/members'))
           return json([
             {
@@ -164,6 +170,60 @@ try {
           );
         await page.screenshot({ path: `/tmp/task-metadata-${view}-${theme}-${width}.png` });
       }
+      await page.locator('.wu-task-card').getByText('TODO LOW', { exact: true }).click();
+      const drawer = page.locator('.wu-task-drawer');
+      await drawer.waitFor();
+      const edit = drawer
+        .locator('.wu-drawer-head')
+        .getByRole('button', { name: 'Edit task', exact: true });
+      assert.equal(await drawer.getByRole('button', { name: 'Edit task', exact: true }).count(), 1);
+      assert.equal(
+        await drawer.locator('.wu-task-summary .wu-avatar-image').getAttribute('src'),
+        '/avatar-portrait.svg',
+      );
+      assert.equal(await drawer.locator('.wu-task-summary .wu-priority').innerText(), 'Low');
+      await drawer.getByRole('button', { name: 'Watch task', exact: true }).click();
+      await drawer.getByRole('button', { name: 'Watching', exact: true, pressed: true }).waitFor();
+      await drawer.getByRole('button', { name: 'Watching', exact: true }).click();
+      await drawer
+        .getByRole('button', { name: 'Watch task', exact: true, pressed: false })
+        .waitFor();
+      await page.evaluate(() =>
+        Object.defineProperty(navigator, 'clipboard', {
+          configurable: true,
+          value: {
+            writeText: async (value) => {
+              window.__copiedTaskLink = value;
+            },
+          },
+        }),
+      );
+      await drawer.getByRole('button', { name: 'Copy link', exact: true }).click();
+      assert.equal(
+        new URL(await page.evaluate(() => window.__copiedTaskLink)).searchParams.get('task'),
+        'TASK-1',
+      );
+      assert.equal(
+        await drawer.locator('.wu-task-action > svg:visible').count(),
+        3,
+        'All action icons remain visible',
+      );
+      const buttonsFit = await drawer.locator('.wu-task-action').evaluateAll((buttons) =>
+        buttons.every((button) => {
+          const rect = button.getBoundingClientRect();
+          return (
+            rect.left >= 0 && rect.right <= innerWidth && (innerWidth > 600 || rect.height >= 44)
+          );
+        }),
+      );
+      assert.ok(buttonsFit, 'Toolbar actions fit the viewport with mobile touch targets');
+      await page.screenshot({ path: `/tmp/task-drawer-${theme}-${width}.png` });
+      await edit.click();
+      await drawer.locator('input[name="title"]').waitFor();
+      await drawer.getByRole('button', { name: 'Done editing', exact: true }).click();
+      await edit.waitFor();
+      await drawer.getByRole('button', { name: 'Close details', exact: true }).click();
+      await drawer.waitFor({ state: 'detached' });
       assert.deepEqual(errors, []);
       await context.close();
     }

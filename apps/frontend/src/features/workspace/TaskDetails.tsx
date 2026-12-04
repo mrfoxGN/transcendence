@@ -1,4 +1,4 @@
-import { MessageSquare, Pencil, Send, Trash2 } from 'lucide-react';
+import { Check, Eye, Link2, MessageSquare, Pencil, RefreshCw, Send, Trash2 } from 'lucide-react';
 import './task-details.css';
 import { useFeedbackToast } from '../../shared/notifications/ToastProvider';
 import { calendarDate, formatTaskDue } from './workspace-calendar';
@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from 're
 import { Select } from '../../shared/controls/Select';
 import { Drawer } from './WorkspaceControls';
 import { finishInputEdit, saveTextOnBlur } from './autosave';
-import { Pill } from './components';
+import { Pill, TaskPriority } from './components';
 import type { Task } from './types';
 import {
   jsonRequest,
@@ -344,30 +344,63 @@ export function TaskDetails({
   const hasFailedEdits = Object.keys(failedEdits).length > 0;
 
   return (
-    <Drawer title={task.title} onClose={onClose}>
+    <Drawer
+      title={task.title}
+      onClose={onClose}
+      className="wu-task-drawer"
+      headerActions={
+        canControlTask && !editingTask ? (
+          <Button
+            className="wu-task-action wu-button--with-icon"
+            onClick={() => setEditingTask(true)}
+          >
+            <Pencil size={16} aria-hidden="true" />
+            {i18nText('Edit task')}
+          </Button>
+        ) : undefined
+      }
+    >
       <div className="wu-task-inspector">
-        <div className="wu-panel-heading">
+        <div className="wu-task-toolbar">
           {task.taskKey && <Pill>{task.taskKey}</Pill>}
-          <button className="wu-text-button" type="button" onClick={() => void copyTaskLink()}>
-            {i18nText('Copy link')}{' '}
-          </button>
-          {watching !== undefined && (
-            <button
-              className="wu-text-button"
-              type="button"
-              disabled={watchBusy}
-              onClick={() => void toggleWatch()}
+          <div className="wu-task-toolbar-actions">
+            <Button
+              className="wu-task-action wu-button--with-icon"
+              onClick={() => void copyTaskLink()}
             >
-              {watchBusy
-                ? i18nText('Updating…')
-                : watching
-                  ? i18nText('Unwatch task')
-                  : i18nText('Watch task')}
-            </button>
-          )}
+              {linkCopied ? (
+                <Check size={16} aria-hidden="true" />
+              ) : (
+                <Link2 size={16} aria-hidden="true" />
+              )}
+              {i18nText('Copy link')}
+            </Button>
+            {watching !== undefined && (
+              <Button
+                className="wu-task-action wu-button--with-icon"
+                aria-pressed={watching}
+                title={watching ? i18nText('Unwatch task') : undefined}
+                disabled={watchBusy}
+                onClick={() => void toggleWatch()}
+              >
+                {watchBusy ? (
+                  <RefreshCw size={16} className="wu-spin" aria-hidden="true" />
+                ) : watching ? (
+                  <Check size={16} aria-hidden="true" />
+                ) : (
+                  <Eye size={16} aria-hidden="true" />
+                )}
+                {watchBusy
+                  ? i18nText('Updating…')
+                  : watching
+                    ? i18nText('Watching')
+                    : i18nText('Watch task')}
+              </Button>
+            )}
+          </div>
           {linkCopied && (
-            <span className="wu-muted" role="status">
-              {i18nText('Link copied.')}{' '}
+            <span className="wu-visually-hidden" role="status">
+              {i18nText('Link copied.')}
             </span>
           )}
         </div>
@@ -413,11 +446,18 @@ export function TaskDetails({
           </div>
           <div>
             <dt>{i18nText('Assignee')}</dt>
-            <dd>{task.person}</dd>
+            <dd className="wu-person">
+              {task.assigneeId && (
+                <Avatar src={task.assigneeAvatarUrl} initials={task.initials} small />
+              )}
+              {task.person}
+            </dd>
           </div>
           <div>
             <dt>{i18nText('Priority')}</dt>
-            <dd>{task.priority === 'None' ? i18nText('No priority') : i18nLabel(task.priority)}</dd>
+            <dd>
+              <TaskPriority priority={task.priority} />
+            </dd>
           </div>
           <div>
             <dt>{i18nText('Due date')}</dt>
@@ -521,15 +561,6 @@ export function TaskDetails({
           <section className="wu-drawer-section">
             <div className="wu-panel-heading">
               <h3>{i18nText('Description')}</h3>
-              {canControlTask && (
-                <button
-                  className="wu-text-button"
-                  type="button"
-                  onClick={() => setEditingTask(true)}
-                >
-                  {i18nText('Edit task')}{' '}
-                </button>
-              )}
             </div>
             <p className="wu-task-copy">{task.description || i18nText('No description yet.')}</p>
             <h3>{i18nText('Acceptance criteria')}</h3>

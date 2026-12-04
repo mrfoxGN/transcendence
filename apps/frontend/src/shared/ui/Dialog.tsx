@@ -14,6 +14,7 @@ export function Dialog({
   closeDisabled = false,
   className = '',
   closeLabel,
+  headerActions,
 }: {
   title: string;
   children: ReactNode;
@@ -24,6 +25,7 @@ export function Dialog({
   closeDisabled?: boolean;
   className?: string;
   closeLabel?: string;
+  headerActions?: ReactNode;
 }) {
   useLanguage();
 
@@ -107,6 +109,7 @@ export function Dialog({
             <h2 id={id}>{title}</h2>
             {description && <p id={id + '-description'}>{description}</p>}
           </div>
+          {headerActions && <div className="wu-dialog-head-actions">{headerActions}</div>}
           <button
             type="button"
             className="wu-icon-button"

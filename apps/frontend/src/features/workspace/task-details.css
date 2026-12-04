@@ -86,3 +86,66 @@
 .devup-design .workspace-app .wu-task-inspector button.wu-button--danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--wu-red, #c74768) 18%, var(--wu-surface));
 }
+
+.devup-design .wu-task-drawer .wu-drawer-head {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.devup-design .wu-task-drawer .wu-drawer-head > div:first-child {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.devup-design .wu-task-drawer .wu-dialog-head-actions {
+  flex: 0 0 auto;
+}
+
+.devup-design .wu-task-toolbar,
+.devup-design .wu-task-toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.devup-design .wu-task-toolbar {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.devup-design .wu-task-toolbar-actions {
+  margin-left: auto;
+}
+
+.devup-design .wu-task-drawer .wu-task-action {
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
+.devup-design .wu-task-action[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--wu-violet) 40%, var(--wu-line));
+  background: var(--wu-violet-soft);
+  color: var(--wu-violet);
+}
+
+.devup-design .wu-task-drawer .wu-drawer-head > .wu-icon-button {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--wu-line);
+  border-radius: 10px;
+  background: var(--wu-surface);
+}
+
+@media (max-width: 600px) {
+  .devup-design .wu-task-drawer :is(.wu-task-action, .wu-drawer-head > .wu-icon-button) {
+    min-height: 44px;
+  }
+  .devup-design .wu-task-drawer .wu-drawer-head > .wu-icon-button {
+    width: 44px;
+  }
+}

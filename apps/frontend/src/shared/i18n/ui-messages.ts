@@ -1,4 +1,5 @@
 export const uiMessages = {
+  Watching: ['Suivi activé', 'Siguiendo'],
   'Verify your new email': ['Vérifiez votre nouvelle adresse e-mail', 'Verifica tu nuevo correo'],
   'Confirm email address': ['Confirmer l’adresse e-mail', 'Confirmar dirección de correo'],
   'Checking friendship…': ['Vérification du lien d’amitié…', 'Comprobando amistad…'],
