@@ -554,6 +554,16 @@ export class TasksService {
         if (affectedTasks.length > 0) {
           await tasksRepository.save(affectedTasks);
           await historyRepository.save(affectedHistory);
+                
+          for (let i = 0; i < affectedTasks.length; i++) {
+            await notifyTask(
+              manager,
+              affectedTasks[i],
+              userId,
+              `status:${affectedHistory[i].id}`,
+              'status',
+            );
+          }
         }
       }
 
