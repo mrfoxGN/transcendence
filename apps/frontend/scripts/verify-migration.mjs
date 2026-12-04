@@ -300,7 +300,11 @@ await page.addInitScript(
 const socketEvents = [];
 let joinedWorkspace = false;
 await page.route('**/socket.io/**', async (route) => {
-  if (!process.env.TOAST_ONLY && !process.env.UNIFIED_NOTIFICATIONS_ONLY)
+  if (
+    !process.env.TOAST_ONLY &&
+    !process.env.UNIFIED_NOTIFICATIONS_ONLY &&
+    !process.env.FRONTEND_STRESS_ONLY
+  )
     return route.fulfill({
       body:
         route.request().method() === 'POST'
@@ -826,6 +830,15 @@ const apiFixture = async (route) => {
     if (failure) return route.fulfill({ status: 503, json: { message: 'Temporary chat failure' } });
     return json(items);
   }
+  if (process.env.FRONTEND_STRESS_ONLY && path.endsWith('/messages') && method === 'GET') {
+    if (path.startsWith('direct-')) return json([]);
+    const limit = Number(url.searchParams.get('limit') ?? 30);
+    const end = Math.max(
+      0,
+      chatMessages.length - (Number(url.searchParams.get('page') ?? 1) - 1) * limit,
+    );
+    return json(chatMessages.slice(Math.max(0, end - limit), end));
+  }
   if (path.endsWith('/messages')) {
     if (
       !process.env.CHAT_ONLY &&
@@ -851,7 +864,8 @@ const apiFixture = async (route) => {
       process.env.TOAST_ONLY ||
       process.env.MOBILE_LAYOUT_ONLY ||
       process.env.MEMBER_PROFILE_ONLY ||
-      process.env.CHAT_SYNC_ONLY) &&
+      process.env.CHAT_SYNC_ONLY ||
+      process.env.FRONTEND_STRESS_ONLY) &&
     path.endsWith('/read')
   )
     return json({});
@@ -1011,11 +1025,66 @@ const apiFixture = async (route) => {
     body: JSON.stringify({ message: 'No test fixture: ' + path }),
   });
 };
-await page.route('**/api/**', apiFixture);
+const stressState = { delayMs: 0, failureSuffix: '', inFlight: 0, peakInFlight: 0, requests: [] };
+await page.route('**/api/**', async (route) => {
+  if (!process.env.FRONTEND_STRESS_ONLY) return apiFixture(route);
+  const request = route.request();
+  const entry = {
+    path: new URL(request.url()).pathname.slice(5),
+    method: request.method(),
+    startedAt: Date.now(),
+  };
+  stressState.requests.push(entry);
+  stressState.inFlight++;
+  stressState.peakInFlight = Math.max(stressState.peakInFlight, stressState.inFlight);
+  try {
+    if (stressState.delayMs)
+      await new Promise((resolve) => setTimeout(resolve, stressState.delayMs));
+    if (
+      request.method() === 'GET' &&
+      stressState.failureSuffix &&
+      entry.path.endsWith(stressState.failureSuffix)
+    ) {
+      entry.injectedFailure = true;
+      return await route.fulfill({ status: 503, json: { message: 'Injected stress-test outage' } });
+    }
+    return await apiFixture(route);
+  } finally {
+    entry.durationMs = Date.now() - entry.startedAt;
+    stressState.inFlight--;
+  }
+});
 const root =
   (process.env.DEVUP_APP_URL || 'http://localhost:5182') + '/workspaces/' + wid + '?page=';
 await fs.mkdir('/tmp/devup-migration-artifacts', { recursive: true });
 try {
+  if (process.env.FRONTEND_STRESS_ONLY === '1') {
+    const { runFrontendStress } = await import('./stress/frontend-stress.mjs');
+    await runFrontendStress({
+      page,
+      browser,
+      context: auditContext,
+      root,
+      state: stressState,
+      fixtures: {
+        tasks,
+        members,
+        projects,
+        notes,
+        chatMessages,
+        uid,
+        wid,
+        stamp,
+        setFiles: (value) => {
+          files = value;
+        },
+        emit: (event, message) => socketEvents.push('42' + JSON.stringify([event, message])),
+      },
+      errors,
+      unknown,
+    });
+    process.exit(0);
+  }
   if (process.env.LANDING_LANGUAGE_ONLY === '1') {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const landingUrl = new URL(root).origin + '/';
