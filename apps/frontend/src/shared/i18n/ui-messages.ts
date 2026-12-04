@@ -2330,6 +2330,7 @@ export const uiMessages = {
   'Loading projects': ['Chargement des projets', 'Cargando proyectos'],
   'Project actions': ['Actions du projet', 'Acciones del proyecto'],
   'Edit project': ['Modifier le projet', 'Editar proyecto'],
+  'Claim project': ['Prendre en charge le projet', 'Asumir el proyecto'],
   'Delete project': ['Supprimer le projet', 'Eliminar proyecto'],
   'Project progress': ['Progression du projet', 'Progreso del proyecto'],
   'Progress counts linked tasks and excludes cancelled tasks.': [

@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -225,16 +226,17 @@ export class ProjectsService {
     manager: EntityManager,
     workspaceId: string,
     projectId: string,
-  ): Promise<{ targetDate: string | null }> {
+  ): Promise<Pick<ProjectRow, 'ownerId' | 'targetDate'>> {
     const rows = await manager.query<
-      { id: string; targetDate: string | null }[]
+      Pick<ProjectRow, 'ownerId' | 'targetDate'>[]
     >(
       `
         SELECT
-          id,
-          DATE_FORMAT(target_date, '%Y-%m-%d') AS targetDate
-        FROM workspace_projects
-        WHERE id = ? AND workspace_id = ?
+          m.user_id AS ownerId,
+          DATE_FORMAT(p.target_date, '%Y-%m-%d') AS targetDate
+        FROM workspace_projects p
+        LEFT JOIN workspace_memberships m ON m.id = p.owner_membership_id
+        WHERE p.id = ? AND p.workspace_id = ?
       `,
       [projectId, workspaceId],
     );
@@ -244,6 +246,18 @@ export class ProjectsService {
     }
 
     return rows[0];
+  }
+
+  private assertCanManageProject(
+    workspace: Workspace,
+    project: Pick<ProjectRow, 'ownerId'>,
+    userId: string,
+  ): void {
+    if (workspace.ownerId !== userId && project.ownerId !== userId) {
+      throw new ForbiddenException(
+        'Only the project owner or workspace owner can manage this project.',
+      );
+    }
   }
 
   private async requireMilestone(
@@ -282,6 +296,20 @@ export class ProjectsService {
         ? await this.requireProject(manager, workspaceId, projectId)
         : null;
 
+      const claimingProject =
+        existing?.ownerId === null && dto.ownerId === userId;
+      if (existing && !claimingProject) {
+        this.assertCanManageProject(workspace, existing, userId);
+      }
+
+      const ownerId =
+        dto.ownerId === undefined ? (existing?.ownerId ?? null) : dto.ownerId;
+      if (workspace.ownerId !== userId && ownerId && ownerId !== userId) {
+        throw new ForbiddenException(
+          'Only the workspace owner can assign project ownership to another member.',
+        );
+      }
+
       assertDateNotBeforeToday(
         dto.targetDate,
         'Target date',
@@ -289,14 +317,14 @@ export class ProjectsService {
         existing?.targetDate ?? null,
       );
 
-      const owner = dto.ownerId
+      const owner = ownerId
         ? await manager.getRepository(WorkspaceMembership).findOneBy({
             workspaceId,
-            userId: dto.ownerId,
+            userId: ownerId,
           })
         : null;
 
-      if (dto.ownerId && !owner) {
+      if (ownerId && !owner) {
         throw new BadRequestException(
           'Choose a workspace member as the project owner.',
         );
@@ -350,8 +378,13 @@ export class ProjectsService {
     userId: string,
     projectId: string,
   ): Promise<void> {
-    return this.write(workspaceId, userId, async (manager) => {
+    return this.write(workspaceId, userId, async (manager, workspace) => {
       await this.requireProject(manager, workspaceId, projectId);
+      if (workspace.ownerId !== userId) {
+        throw new ForbiddenException(
+          'Only the workspace owner can delete projects.',
+        );
+      }
 
       await manager.query(
         `
@@ -371,7 +404,12 @@ export class ProjectsService {
     milestoneId?: string,
   ): Promise<{ id: string }> {
     return this.write(workspaceId, userId, async (manager, workspace) => {
-      await this.requireProject(manager, workspaceId, projectId);
+      const project = await this.requireProject(
+        manager,
+        workspaceId,
+        projectId,
+      );
+      this.assertCanManageProject(workspace, project, userId);
 
       const existing = milestoneId
         ? await this.requireMilestone(manager, projectId, milestoneId)
@@ -424,8 +462,13 @@ export class ProjectsService {
     projectId: string,
     milestoneId: string,
   ): Promise<void> {
-    return this.write(workspaceId, userId, async (manager) => {
-      await this.requireProject(manager, workspaceId, projectId);
+    return this.write(workspaceId, userId, async (manager, workspace) => {
+      const project = await this.requireProject(
+        manager,
+        workspaceId,
+        projectId,
+      );
+      this.assertCanManageProject(workspace, project, userId);
       await this.requireMilestone(manager, projectId, milestoneId);
 
       await manager.query(

@@ -93,6 +93,7 @@ export function ProjectsPage({
   tasks,
   members,
   profileId,
+  workspaceOwner,
   workspaceId,
   path,
   token,
@@ -109,6 +110,7 @@ export function ProjectsPage({
   tasks: Task[];
   members: Member[];
   profileId: string;
+  workspaceOwner: boolean;
   workspaceId: string;
   path: string;
   token: string | null;
@@ -156,6 +158,8 @@ export function ProjectsPage({
   const [milestoneSelection, setMilestoneSelection] = useState('');
   const saving = useRef(false);
   const project = projects?.find((item) => item.id === projectId);
+  const canManageProject =
+    !readOnly && !!project && (workspaceOwner || project.ownerId === profileId);
   const linked = new Set(projects?.flatMap((item) => item.tasks.map((task) => task.id)));
   const available = tasks.filter((task) => !linked.has(task.id));
 
@@ -241,7 +245,7 @@ export function ProjectsPage({
         {i18nLabel(pinNotice)}
       </span>
       {pageHeading(
-        !readOnly && (!projectId || project) && (
+        !readOnly && (!projectId || canManageProject) && (
           <Button
             type="button"
             variant="primary"
@@ -285,7 +289,30 @@ export function ProjectsPage({
                     <Pill tone={project.status === 'completed' ? 'green' : 'blue'}>
                       {i18nLabel(projectStatusLabels[project.status])}
                     </Pill>
-                    {!readOnly && (
+                    {!readOnly && project.ownerId === null && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() =>
+                          void perform(async () => {
+                            await workspaceRequest(
+                              path + '/' + project.id,
+                              token,
+                              jsonRequest('PUT', {
+                                name: project.name,
+                                status: project.status,
+                                targetDate: project.targetDate,
+                                ownerId: profileId,
+                              }),
+                            );
+                          })
+                        }
+                      >
+                        {i18nText('Claim project')}
+                      </Button>
+                    )}
+                    {canManageProject && (
                       <ActionMenu
                         label={i18nText('Project actions')}
                         actions={[
@@ -296,18 +323,22 @@ export function ProjectsPage({
                             disabled: busy,
                             run: () => edit({ kind: 'project', item: project }),
                           },
-                          {
-                            get label() {
-                              return i18nText('Delete project');
-                            },
-                            disabled: busy,
-                            run: () =>
-                              remove({
-                                name: project.name,
-                                path: path + '/' + project.id,
-                                project: true,
-                              }),
-                          },
+                          ...(workspaceOwner
+                            ? [
+                                {
+                                  get label() {
+                                    return i18nText('Delete project');
+                                  },
+                                  disabled: busy,
+                                  run: () =>
+                                    remove({
+                                      name: project.name,
+                                      path: path + '/' + project.id,
+                                      project: true,
+                                    }),
+                                },
+                              ]
+                            : []),
                         ]}
                       />
                     )}
@@ -406,7 +437,7 @@ export function ProjectsPage({
                         <h3>{item.name}</h3>
                         <p>{targetLabel(item.targetDate)}</p>
                       </div>
-                      {!readOnly && (
+                      {canManageProject && (
                         <ActionMenu
                           label={i18nText('Actions for') + ' ' + item.name}
                           actions={[
@@ -564,11 +595,13 @@ export function ProjectsPage({
                     defaultValue={editor.item ? (editor.item.ownerId ?? '') : profileId}
                   >
                     <option value="">{i18nText('Unassigned')}</option>
-                    {members.map((member) => (
-                      <option key={member.userId} value={member.userId}>
-                        {member.username}
-                      </option>
-                    ))}
+                    {members
+                      .filter((member) => workspaceOwner || member.userId === profileId)
+                      .map((member) => (
+                        <option key={member.userId} value={member.userId}>
+                          {member.username}
+                        </option>
+                      ))}
                   </Select>
                 </label>
                 <label className="wu-field-label">

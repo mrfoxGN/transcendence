@@ -1008,6 +1008,7 @@ export function WorkspaceApp({ workspaceId }: { workspaceId: string }) {
             tasks={tasks}
             members={members.items ?? []}
             profileId={profileId}
+            workspaceOwner={workspace.ownerId === profileId}
             workspaceId={workspaceId}
             path={projectsPath}
             token={token}
