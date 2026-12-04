@@ -115,11 +115,11 @@ Restore operates in place. Make stops the backend and scheduled backup worker, i
 
 ## Project Management
 
-- **Responsibilities.** anguenda, khhihi, and mbenjbar worked on backend domains. ntahadou owned frontend development and API integration. elkharti managed the project and handled deployment and operations.
-- **Tasks.** The team split work into features and then tracked workspace improvements as numbered tickets, such as WU-09 for board placement and WU-23 for chat history and reconnect behavior. The [improvement backlog](docs/development/WORKSPACE_IMPROVEMENT_BACKLOG.md) records scope, acceptance checks, and status.
-- **Git and GitHub.** Development took place on feature and contributor branches before integration. The history includes `anass/github-integration`, `khaled_v2`, `mbenjbar---V2`, `frontend` and `devops-production-ci`. The repository’s pull request template records what changed and how it was checked.
-- **Integration.** Backend handoff notes describe API contracts, permissions, and Socket.IO behavior so frontend work can follow real endpoints. The DevOps integration combined the application branches with deployment, migration, monitoring, and recovery configuration.
-- **Communication.** The team used Discord to coordinate work and discuss blockers. Meetings were arranged when an important decision or integration issue needed a group discussion.
+- **Work organization:** the work was split into three areas: frontend, backend, and DevOps. Each team member had clear responsibilities, and features requiring frontend and backend integration were developed collaboratively.
+- **Meetings:** team meetings were organized whenever important decisions, technical discussions, or blockers required coordination.
+- **Task tracking:** numbered feature tasks and the project improvement backlog.
+- **Communication:** Discord.
+- **Version control:** each developer worked on separate Git branches. Completed features were reviewed and integrated into `main` using GitHub.
 
 ## Technical Stack
 
