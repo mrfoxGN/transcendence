@@ -277,14 +277,14 @@ The project owner points to a workspace membership. The primary key on `project_
 
 | Table | Purpose | Key fields |
 |---|---|---|
-| `tasks` | Stores work items, board placement, and deadlines. | `id`, `workspace_id`, `creator_id`, `task_number`, `title`, `status`, `priority`, `board_column_id`, `due_date` |
+| `tasks` | Stores work items, board placement, and deadlines. | `id`, `workspace_id`, `creator_id`, `task_number`, `title`, `status`, `priority`, `position`, `due_at` |
 | `task_assignments` | Stores the current assignee of a task. | `id`, `task_id`, `user_id`, `assigned_by_id`, `assigned_at` |
 | `task_dependencies` | Records which tasks depend on other tasks. | `id`, `task_id`, `depends_on_task_id` |
 | `task_comments` | Stores comments on tasks. | `id`, `task_id`, `author_id`, `content`, `created_at` |
 | `task_status_history` | Records status changes used by task reports. | `id`, `task_id`, `from_status`, `to_status`, `changed_by_id`, `changed_at` |
 | `task_watchers` | Tracks users who watch a task for updates. | `task_id`, `user_id` |
 
-The readable `task_number` is a unique, auto-incrementing `INT UNSIGNED`. An assignment has a unique `task_id`, so a task can have at most one assignee. The dependency pair `(task_id, depends_on_task_id)` is unique.
+The backend assigns `task_number` as an `INT UNSIGNED` and displays it as `TASK-1`, `TASK-2`, and so on. MySQL enforces uniqueness on `(workspace_id, task_number)`, so different workspaces can each have a `TASK-1`. An assignment has a unique `task_id`, so a task can have at most one assignee. The dependency pair `(task_id, depends_on_task_id)` is unique.
 
 #### GitHub integration
 
