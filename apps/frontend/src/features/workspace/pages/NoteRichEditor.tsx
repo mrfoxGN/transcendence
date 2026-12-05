@@ -1,3 +1,5 @@
+import { safeExternalUrl } from '../../../shared/security/safe-url';
+import { sanitizeNotePaste } from '../../../shared/security/note-paste';
 import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, Input } from '../../../shared/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
@@ -49,6 +51,8 @@ export function NoteRichEditor({
         heading: { levels: [1, 2, 3] },
         link: {
           openOnClick: !editable,
+          isAllowedUri: (url, context) =>
+            Boolean(safeExternalUrl(url, { allowMailto: true })) && context.defaultValidate(url),
           HTMLAttributes: { rel: 'noopener noreferrer', target: '_blank' },
         },
       }),
@@ -66,6 +70,7 @@ export function NoteRichEditor({
     editable,
     immediatelyRender: false,
     editorProps: {
+      transformPastedHTML: sanitizeNotePaste,
       attributes: {
         class: 'wu-note-prose',
         role: 'textbox',
@@ -131,11 +136,10 @@ export function NoteRichEditor({
     }
 
     try {
-      const parsed = new URL(candidate);
+      const parsed = safeExternalUrl(candidate, { allowMailto: true });
+      if (!parsed) throw Error();
 
-      if (!['http:', 'https:', 'mailto:'].includes(parsed.protocol)) throw Error();
-
-      editor?.chain().focus().extendMarkRange('link').setLink({ href: parsed.href }).run();
+      editor?.chain().focus().extendMarkRange('link').setLink({ href: parsed }).run();
       setLinkOpen(false);
       setLinkError('');
     } catch {
