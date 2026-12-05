@@ -487,13 +487,8 @@ export function ProjectsPage({
         <Grid
           component="ul"
           container
-          columns={{
-            xs: 1,
-            sm: Math.min(projects.length, 2),
-            md: Math.min(projects.length, 3),
-            lg: Math.min(projects.length, 4),
-          }}
-          spacing="12px"
+          columns={{ xs: 1, sm: 2, md: 3, lg: 4 }}
+          spacing="22px"
           className="wu-project-grid"
           data-mui-layout="projects"
         >

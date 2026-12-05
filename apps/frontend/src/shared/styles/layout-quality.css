@@ -34,10 +34,6 @@
   margin-bottom: 20px;
 }
 
-.devup-design .wu-home-grid,.devup-design .wu-home-column {
-  gap: 20px;
-}
-
 .devup-design .wu-list-panel {
   overflow: visible;
 }
@@ -2640,11 +2636,6 @@ body.devup-design:has(.studio-shell) {
 }
 
 /* Project folders: a personalized mesh back and a quiet, notched front. */
-
-.devup-design .workspace-app .wu-project-grid {
-  grid-template-columns: repeat(auto-fill,minmax(min(100%,260px),1fr));
-  gap: 22px;
-}
 
 .devup-design .workspace-app .wu-project-folder {
   position: relative;

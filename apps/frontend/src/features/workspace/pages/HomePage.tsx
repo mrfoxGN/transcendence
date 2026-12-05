@@ -219,11 +219,11 @@ export function HomePage({
       <Stack
         className="wu-home-grid"
         data-mui-layout="home"
-        spacing="16px"
+        spacing="20px"
         useFlexGap
-        sx={{ '@media (min-width:981px)': { flexDirection: 'row', gap: '14px' } }}
+        sx={{ '@media (min-width:1101px)': { flexDirection: 'row' } }}
       >
-        <Stack className="wu-home-column" spacing="16px" useFlexGap sx={{ flex: '1 1 0%' }}>
+        <Stack className="wu-home-column" spacing="20px" useFlexGap sx={{ flex: '1.6 1 0%' }}>
           <Panel className="wu-home-tasks">
             <div className="wu-panel-heading">
               <h2 ref={tasksHeading} tabIndex={-1}>
@@ -329,11 +329,11 @@ export function HomePage({
         </Stack>
         <Stack
           className="wu-home-column"
-          spacing="16px"
+          spacing="20px"
           useFlexGap
           sx={{
-            '@media (min-width:981px)': { flex: '0 0 300px' },
-            '@media (min-width:1251px)': { flexBasis: '350px' },
+            flex: '1 1 0%',
+            '@media (min-width:1101px)': { minWidth: '280px' },
           }}
         >
           <Panel className="wu-home-activity">

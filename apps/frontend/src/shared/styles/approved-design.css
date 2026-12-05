@@ -361,15 +361,6 @@ body.devup-design {
   gap: 18px;
 }
 
-.devup-design .wu-home-grid {
-  grid-template-columns: minmax(0,1.6fr) minmax(280px,1fr);
-  gap: 22px;
-}
-
-.devup-design .wu-home-column {
-  gap: 22px;
-}
-
 .devup-design :is(.wu-home-tasks,.wu-home-activity,.wu-home-repo,.wu-home-files,.wu-home-progress) {
   padding: 24px;
 }
@@ -598,11 +589,6 @@ body.devup-design {
   padding: 18px;
   border-radius: 12px;
   background: linear-gradient(150deg,var(--wu-blue-soft),var(--wu-surface) 72%);
-}
-
-.devup-design .wu-project-grid {
-  gap: 22px;
-  grid-template-columns: repeat(auto-fill,minmax(245px,1fr));
 }
 
 .devup-design .wu-project-card {
@@ -1173,9 +1159,6 @@ body.devup-design {
   .devup-design .workspace-app .wu-main {
     --wu-page-gutter: 22px;
   }
-  .devup-design .wu-home-grid {
-    grid-template-columns: minmax(0,1fr);
-  }
   .devup-design .wu-home-metrics,.devup-design .wu-home-workspace-metrics {
     gap: 12px;
   }
@@ -1217,12 +1200,6 @@ body.devup-design {
   }
   .devup-design .wu-home-workspace-metrics>.wu-metric-card:last-child {
     grid-column: 1/-1;
-  }
-  .devup-design .wu-home-grid {
-    gap: 16px;
-  }
-  .devup-design .wu-home-column {
-    gap: 16px;
   }
   .devup-design :is(.wu-home-tasks,.wu-home-activity,.wu-home-repo,.wu-home-files,.wu-home-progress,.wu-content-panel,.devup-distribution) {
     padding: 18px;
