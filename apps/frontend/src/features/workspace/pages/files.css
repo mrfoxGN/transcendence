@@ -278,9 +278,6 @@
 }
 
 .devup-design .workspace-app .wu-files-workbench .wu-files-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
   padding: 16px;
   border-bottom: 0;
 }

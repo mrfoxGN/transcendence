@@ -1,3 +1,4 @@
+import Stack from '@mui/material/Stack';
 import { assertCurrentSession } from '../../auth/session-identity';
 import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
@@ -550,7 +551,14 @@ export function FilesPage({
         </section>
       )}
       <Panel className="wu-list-panel">
-        <div className="wu-list-toolbar wu-files-toolbar">
+        <Stack
+          className="wu-list-toolbar wu-files-toolbar"
+          data-mui-layout="files"
+          direction="row"
+          spacing="12px"
+          useFlexGap
+          sx={{ flexWrap: 'wrap', alignItems: 'center' }}
+        >
           <h2>{i18nText('All files')}</h2>
           <label className="wu-list-search">
             <Search size={16} aria-hidden="true" />
@@ -581,7 +589,7 @@ export function FilesPage({
               <option value="size">{i18nText('Largest first')}</option>
             </Select>
           </label>
-        </div>
+        </Stack>
         <div className="wu-file-filters" role="group" aria-label={i18nText('File filters')}>
           <div className="wu-file-type-tabs" role="group" aria-label={i18nText('File type')}>
             {[
