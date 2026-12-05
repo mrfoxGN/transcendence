@@ -1,3 +1,4 @@
+import { safeImageUrl } from '../../../shared/security/safe-url';
 import Stack from '@mui/material/Stack';
 import { assertCurrentSession } from '../../auth/session-identity';
 import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
@@ -198,9 +199,9 @@ export function FilesPage({
       <span className="wu-file-person">
         <span className="wu-file-avatar" aria-hidden="true">
           {initials}
-          {member?.avatarUrl && (
+          {safeImageUrl(member?.avatarUrl) && (
             <img
-              src={member.avatarUrl}
+              src={safeImageUrl(member?.avatarUrl)}
               alt=""
               onError={(event) => {
                 event.currentTarget.style.display = 'none';

@@ -1,3 +1,5 @@
+import { safeImageUrl } from '../../../shared/security/safe-url';
+import { SafeExternalLink } from '../../../shared/security/SafeExternalLink';
 import { i18nText } from '../../../shared/i18n/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import './github-network.css';
@@ -52,11 +54,11 @@ export function GithubDevelopmentNetwork({
         <ul className="wu-github-people-list">
           {visible.map((person) => (
             <li key={person.login}>
-              <a href={person.profileUrl} target="_blank" rel="noopener noreferrer">
+              <SafeExternalLink href={person.profileUrl} target="_blank" rel="noopener noreferrer">
                 <span className="wu-github-person-avatar" aria-hidden="true">
                   {person.login.slice(0, 2).toUpperCase()}
                   <img
-                    src={person.avatarUrl}
+                    src={safeImageUrl(person.avatarUrl)}
                     alt=""
                     loading="lazy"
                     onError={(event) => {
@@ -68,7 +70,7 @@ export function GithubDevelopmentNetwork({
                   {person.login}
                   <small>{person.isOwner ? i18nText('Owner') : person.role}</small>
                 </span>
-              </a>
+              </SafeExternalLink>
             </li>
           ))}
         </ul>

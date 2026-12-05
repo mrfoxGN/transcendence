@@ -1,3 +1,4 @@
+import { SafeExternalLink } from '../../../shared/security/SafeExternalLink';
 import { Button } from '../../../shared/ui';
 import { i18nText } from '../../../shared/i18n/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
@@ -23,14 +24,14 @@ export function GithubHeader({
 
   return (
     <div className="wu-github-header-actions">
-      <a
+      <SafeExternalLink
         className="wu-button wu-button--secondary wu-button--with-icon"
         href={repositoryUrl}
         target="_blank"
         rel="noopener noreferrer"
       >
         {i18nText('View on GitHub')} <ArrowUpRight size={15} aria-hidden="true" />
-      </a>
+      </SafeExternalLink>
       {owner && (
         <>
           <Button

@@ -1,3 +1,4 @@
+import { safeImageUrl } from '../security/safe-url';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -113,10 +114,10 @@ function ToastCard({ notice }: { notice: ToastNotice }) {
     <>
       <span className="wu-message-toast-avatar" aria-hidden="true">
         {notice.avatar ? initials : <Icon size={20} />}
-        {notice.avatar?.url && (
+        {safeImageUrl(notice.avatar?.url) && (
           <img
-            key={notice.avatar.url}
-            src={notice.avatar.url}
+            key={notice.avatar?.url}
+            src={safeImageUrl(notice.avatar?.url)}
             alt=""
             onError={(event) => {
               event.currentTarget.style.display = 'none';

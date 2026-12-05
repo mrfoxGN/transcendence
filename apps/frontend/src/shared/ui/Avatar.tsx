@@ -1,3 +1,4 @@
+import { safeImageUrl } from '../security/safe-url';
 import { useState, type CSSProperties } from 'react';
 
 const portraitPositions: Record<string, string> = {
@@ -23,7 +24,8 @@ export function Avatar({
   preview?: boolean;
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const showImage = Boolean(src && src !== failedSrc);
+  const imageUrl = safeImageUrl(src);
+  const showImage = Boolean(imageUrl && src !== failedSrc);
   const position = preview && !showImage ? portraitPositions[initials] : undefined;
 
   return (
@@ -34,7 +36,7 @@ export function Avatar({
       {showImage ? (
         <img
           className="wu-avatar-image"
-          src={src!}
+          src={imageUrl}
           alt=""
           onError={() => setFailedSrc(src ?? null)}
         />

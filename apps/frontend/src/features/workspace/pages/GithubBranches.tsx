@@ -1,3 +1,4 @@
+import { SafeExternalLink } from '../../../shared/security/SafeExternalLink';
 import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nLabel } from '../../../shared/i18n/ui';
 import { i18nError, i18nText } from '../../../shared/i18n/ui';
@@ -209,7 +210,7 @@ export function GithubBranches({ branches, defaultBranch, repositoryUrl }: Githu
                   </td>
 
                   <td data-label="Action" data-label-text={i18nLabel('Action')}>
-                    <a
+                    <SafeExternalLink
                       className="wu-gbranches__view"
                       href={branchUrl(repositoryUrl, branch.name)}
                       target="_blank"
@@ -217,7 +218,7 @@ export function GithubBranches({ branches, defaultBranch, repositoryUrl }: Githu
                       aria-label={i18nText('View {v0} on GitHub', { v0: branch.name })}
                     >
                       {i18nText('View on GitHub')} <ArrowUpRight size={15} aria-hidden="true" />
-                    </a>
+                    </SafeExternalLink>
                   </td>
                 </tr>
               );

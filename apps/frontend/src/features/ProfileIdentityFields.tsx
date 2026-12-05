@@ -1,3 +1,4 @@
+import { safeImageUrl } from '../shared/security/safe-url';
 import { AlertCircle, Camera, Mail, ShieldCheck, Trash2, User } from 'lucide-react';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { i18nText } from '../shared/i18n/ui';
@@ -53,8 +54,12 @@ export function ProfileIdentityFields({
       {/* Profile Hero Card */}
       <div className="wu-profile-hero">
         <div className="wu-avatar-large-wrapper">
-          {profile.avatarUrl ? (
-            <img className="wu-avatar-large" src={profile.avatarUrl} alt={profile.username} />
+          {safeImageUrl(profile.avatarUrl) ? (
+            <img
+              className="wu-avatar-large"
+              src={safeImageUrl(profile.avatarUrl)}
+              alt={profile.username}
+            />
           ) : (
             <div className="wu-avatar-large-initials">
               {profile.username.slice(0, 2).toUpperCase()}
@@ -88,7 +93,7 @@ export function ProfileIdentityFields({
             >
               <Camera size={14} /> {i18nText('Change avatar')}{' '}
             </Button>
-            {profile.avatarUrl && (
+            {safeImageUrl(profile.avatarUrl) && (
               <Button
                 variant="secondary"
                 type="button"

@@ -1,3 +1,4 @@
+import { SafeExternalLink } from '../../../shared/security/SafeExternalLink';
 import { i18nText } from '../../../shared/i18n/ui';
 import { getLocale } from '../../../shared/i18n/locale';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
@@ -26,10 +27,10 @@ export function GithubRepositoryIdentity({
           <span className="wu-github-repository__connected">{i18nText('Connected')}</span>
         </div>
         <h2>
-          <a href={repositoryUrl} target="_blank" rel="noopener noreferrer">
+          <SafeExternalLink href={repositoryUrl} target="_blank" rel="noopener noreferrer">
             {fullName}
             <ArrowUpRight size={19} aria-hidden="true" />
-          </a>
+          </SafeExternalLink>
         </h2>
 
         <div className="wu-github-repository__badges">

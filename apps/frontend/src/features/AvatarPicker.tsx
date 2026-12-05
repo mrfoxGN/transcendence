@@ -1,3 +1,4 @@
+import { safeExternalUrl, safeImageUrl } from '../shared/security/safe-url';
 import { inputTypes, prepareAvatar } from './auth/prepare-avatar';
 import { useLanguage } from '../shared/i18n/LanguageProvider';
 import { Dialog } from '../shared/ui/Dialog';
@@ -75,9 +76,9 @@ export function AvatarPicker({
     if (!custom) onSave({ avatarUrl: selection });
     else if (confirmedImage) onSave({ avatarImage: confirmedImage });
     else {
-      const address = confirmedUrl;
+      const address = safeExternalUrl(confirmedUrl, { httpsOnly: true });
 
-      if (!/^https:\/\//i.test(address)) {
+      if (!address) {
         setInputError('authImageHttps');
 
         return;
@@ -123,7 +124,7 @@ export function AvatarPicker({
                 <PortraitImage src={selection} alt={t('authSelectedAvatar')} />
               ) : custom && (confirmedImage || confirmedUrl) ? (
                 <img
-                  src={confirmedImage || confirmedUrl}
+                  src={safeImageUrl(confirmedImage || confirmedUrl)}
                   alt={t('authSelectedAvatar')}
                   onError={() => setPreviewError(true)}
                 />
@@ -180,7 +181,7 @@ export function AvatarPicker({
           >
             {custom && (confirmedImage || confirmedUrl) ? (
               <img
-                src={confirmedImage || confirmedUrl}
+                src={safeImageUrl(confirmedImage || confirmedUrl)}
                 alt=""
                 width={88}
                 height={88}
@@ -228,7 +229,7 @@ export function AvatarPicker({
               {(image || previewUrl) && !previewError ? (
                 <img
                   key={image || previewUrl}
-                  src={image || previewUrl}
+                  src={safeImageUrl(image || previewUrl)}
                   alt={t('authSelectedAvatar')}
                   onLoad={() => setPreviewReady(true)}
                   onError={() => {
@@ -271,7 +272,8 @@ export function AvatarPicker({
                   const address = event.currentTarget.value.trim();
 
                   setPreviewUrl(
-                    /^https:\/\//i.test(address) && event.currentTarget.validity.valid
+                    safeExternalUrl(address, { httpsOnly: true }) &&
+                      event.currentTarget.validity.valid
                       ? address
                       : '',
                   );
@@ -286,7 +288,7 @@ export function AvatarPicker({
                 {message(inputError)}
               </p>
             )}
-            {url && !/^https:\/\//i.test(url.trim()) && (
+            {url && !safeExternalUrl(url, { httpsOnly: true }) && (
               <p className="auth-error" role="alert">
                 {t('authImageHttps')}
               </p>

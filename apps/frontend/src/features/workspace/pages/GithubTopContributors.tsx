@@ -1,3 +1,5 @@
+import { safeImageUrl } from '../../../shared/security/safe-url';
+import { SafeExternalLink } from '../../../shared/security/SafeExternalLink';
 import { i18nError, i18nText } from '../../../shared/i18n/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowRight } from 'lucide-react';
@@ -72,24 +74,30 @@ export function GithubTopContributors({
 
             return (
               <li key={contributor.login} className="wu-github-top-contributors__item">
-                <a
+                <SafeExternalLink
                   href={contributor.profileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={i18nText('View {v0} on GitHub', { v0: contributor.login })}
                 >
-                  <img src={contributor.avatarUrl} alt="" width={40} height={40} loading="lazy" />
-                </a>
+                  <img
+                    src={safeImageUrl(contributor.avatarUrl)}
+                    alt=""
+                    width={40}
+                    height={40}
+                    loading="lazy"
+                  />
+                </SafeExternalLink>
 
                 <div className="wu-github-top-contributors__details">
-                  <a
+                  <SafeExternalLink
                     href={contributor.profileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="wu-github-top-contributors__name"
                   >
                     {contributor.login}
-                  </a>
+                  </SafeExternalLink>
 
                   <span className="wu-github-top-contributors__commits">
                     {contributor.contributions} {i18nText('contributions')}{' '}

@@ -1,3 +1,5 @@
+import { safeImageUrl } from '../../../shared/security/safe-url';
+import { SafeExternalLink } from '../../../shared/security/SafeExternalLink';
 import { i18nText } from '../../../shared/i18n/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowUpRight, GitCommitHorizontal, Users } from 'lucide-react';
@@ -65,22 +67,32 @@ export function GithubContributors({ contributors }: GithubContributorsProps) {
             return (
               <article className="wu-gcontributors__row" key={contributor.login}>
                 <div className="wu-gcontributors__identity">
-                  <a
+                  <SafeExternalLink
                     className="wu-gcontributors__avatar-link"
                     href={contributor.profileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={i18nText('View {v0} on GitHub', { v0: contributor.login })}
                   >
-                    <img src={contributor.avatarUrl} alt="" width={58} height={58} loading="lazy" />
-                  </a>
+                    <img
+                      src={safeImageUrl(contributor.avatarUrl)}
+                      alt=""
+                      width={58}
+                      height={58}
+                      loading="lazy"
+                    />
+                  </SafeExternalLink>
 
                   <div className="wu-gcontributors__person">
                     <div className="wu-gcontributors__name">
-                      <a href={contributor.profileUrl} target="_blank" rel="noopener noreferrer">
+                      <SafeExternalLink
+                        href={contributor.profileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
                         {contributor.login}
                         <ArrowUpRight size={14} aria-hidden="true" />
-                      </a>
+                      </SafeExternalLink>
 
                       {contributor.isOwner && (
                         <span className="wu-gcontributors__owner">{i18nText('Owner')}</span>

@@ -1,3 +1,5 @@
+import { safeImageUrl } from '../../../shared/security/safe-url';
+import { SafeExternalLink } from '../../../shared/security/SafeExternalLink';
 import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
 import { ArrowUpRight, Crown, Shield, Users, Wrench } from 'lucide-react';
@@ -159,7 +161,7 @@ export function GithubCollaborators({ collaborators }: GithubCollaboratorsProps)
             return (
               <article className="wu-gcollab__card" key={collaborator.login}>
                 <div className="wu-gcollab__identity">
-                  <a
+                  <SafeExternalLink
                     className="wu-gcollab__avatar"
                     href={collaborator.profileUrl}
                     target="_blank"
@@ -167,21 +169,25 @@ export function GithubCollaborators({ collaborators }: GithubCollaboratorsProps)
                     aria-label={i18nText('View {v0} on GitHub', { v0: collaborator.login })}
                   >
                     <img
-                      src={collaborator.avatarUrl}
+                      src={safeImageUrl(collaborator.avatarUrl)}
                       alt=""
                       width={59}
                       height={59}
                       loading="lazy"
                     />
-                  </a>
+                  </SafeExternalLink>
 
                   <div className="wu-gcollab__person">
                     <div className="wu-gcollab__name">
-                      <a href={collaborator.profileUrl} target="_blank" rel="noopener noreferrer">
+                      <SafeExternalLink
+                        href={collaborator.profileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
                         {collaborator.login}
 
                         <ArrowUpRight size={16} aria-hidden="true" />
-                      </a>
+                      </SafeExternalLink>
 
                       {collaborator.isOwner && (
                         <span className="wu-gcollab__owner">

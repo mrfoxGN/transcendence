@@ -1,3 +1,4 @@
+import { SafeExternalLink } from '../../../shared/security/SafeExternalLink';
 import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { getLocale } from '../../../shared/i18n/locale';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
@@ -88,14 +89,14 @@ export function GithubRecentCommits({ commits, onViewAll }: GithubRecentCommitsP
                   <div className="wu-github-recent__row">
                     <div className="wu-github-recent__details">
                       {commit.githubUrl ? (
-                        <a
+                        <SafeExternalLink
                           href={commit.githubUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           title={title}
                         >
                           {title}
-                        </a>
+                        </SafeExternalLink>
                       ) : (
                         <strong>{title}</strong>
                       )}

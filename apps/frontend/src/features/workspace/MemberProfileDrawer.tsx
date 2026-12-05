@@ -1,3 +1,4 @@
+import { safeImageUrl } from '../../shared/security/safe-url';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Check, Clock3, MessageSquare, UserRoundPlus } from 'lucide-react';
 import { Button, Dialog } from '../../shared/ui';
@@ -204,9 +205,9 @@ export function MemberProfileDrawer({
   return (
     <Dialog title={i18nText('Member profile')} onClose={onClose} className="wu-member-profile">
       <div className="wu-member-profile-identity">
-        {member.avatarUrl && !imageFailed ? (
+        {safeImageUrl(member.avatarUrl) && !imageFailed ? (
           <img
-            src={member.avatarUrl}
+            src={safeImageUrl(member.avatarUrl)}
             alt=""
             className="wu-member-profile-avatar"
             onError={() => setImageFailed(true)}

@@ -1,3 +1,4 @@
+import { safeImageUrl } from '../../../shared/security/safe-url';
 import { MemberProfileButton, MemberProfileDrawer } from '../MemberProfileDrawer';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, Icon, Input } from '../../../shared/ui';
@@ -212,8 +213,12 @@ export function TeamPage({
                     <td data-label="Member" data-label-text={i18nLabel('Member')}>
                       <span className="wu-person">
                         <MemberProfileButton member={person} onSelect={setProfileMemberId}>
-                          {person.avatarUrl ? (
-                            <img className="wu-avatar" src={person.avatarUrl} alt="" />
+                          {safeImageUrl(person.avatarUrl) ? (
+                            <img
+                              className="wu-avatar"
+                              src={safeImageUrl(person.avatarUrl)}
+                              alt=""
+                            />
                           ) : (
                             <Avatar
                               initials={person.username.slice(0, 2).toUpperCase()}

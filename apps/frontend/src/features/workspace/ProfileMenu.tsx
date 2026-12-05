@@ -1,3 +1,4 @@
+import { safeImageUrl } from '../../shared/security/safe-url';
 import { ChevronRight, Contrast, LogOut, UserRound } from 'lucide-react';
 import { useHoverDisclosure } from '../../shared/controls/useHoverDisclosure';
 import { useHoverPopover } from '../../shared/controls/useHoverPopover';
@@ -52,8 +53,8 @@ export function ProfileMenu({
         })}
         popoverTarget="wu-profile-menu"
       >
-        {profileAvatar ? (
-          <img className="wu-avatar" src={profileAvatar} alt="" />
+        {safeImageUrl(profileAvatar) ? (
+          <img className="wu-avatar" src={safeImageUrl(profileAvatar)} alt="" />
         ) : (
           <Avatar initials={profileInitials} tone="blue" preview={false} />
         )}
@@ -66,8 +67,8 @@ export function ProfileMenu({
         aria-label={t('account')}
       >
         <div className="wu-profile-identity">
-          {profileAvatar ? (
-            <img className="wu-avatar" src={profileAvatar} alt="" />
+          {safeImageUrl(profileAvatar) ? (
+            <img className="wu-avatar" src={safeImageUrl(profileAvatar)} alt="" />
           ) : (
             <Avatar initials={profileInitials} tone="blue" preview={false} />
           )}

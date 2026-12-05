@@ -1,3 +1,5 @@
+import { safeImageUrl } from '../../../shared/security/safe-url';
+import { SafeExternalLink } from '../../../shared/security/SafeExternalLink';
 import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { getLocale } from '../../../shared/i18n/locale';
@@ -229,7 +231,9 @@ export function GithubCommits({ commits, defaultBranch }: GithubCommitsProps) {
                                 {commit.authorGithubUserId &&
                                 /^[0-9]+$/.test(commit.authorGithubUserId) ? (
                                   <img
-                                    src={`https://avatars.githubusercontent.com/u/${commit.authorGithubUserId}?v=4`}
+                                    src={safeImageUrl(
+                                      `https://avatars.githubusercontent.com/u/${commit.authorGithubUserId}?v=4`,
+                                    )}
                                     alt=""
                                     width={29}
                                     height={29}
@@ -262,7 +266,7 @@ export function GithubCommits({ commits, defaultBranch }: GithubCommitsProps) {
                           </time>
 
                           {commit.githubUrl && (
-                            <a
+                            <SafeExternalLink
                               className="wu-gcommits__external"
                               href={commit.githubUrl}
                               target="_blank"
@@ -273,7 +277,7 @@ export function GithubCommits({ commits, defaultBranch }: GithubCommitsProps) {
                               })}
                             >
                               <ArrowUpRight size={17} aria-hidden="true" />
-                            </a>
+                            </SafeExternalLink>
                           )}
                         </div>
                       </article>

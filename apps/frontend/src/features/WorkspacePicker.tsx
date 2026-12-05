@@ -1,3 +1,4 @@
+import { safeImageUrl } from '../shared/security/safe-url';
 import { useFeedbackToast } from '../shared/notifications/ToastProvider';
 import { i18nText } from '../shared/i18n/ui';
 import { getLocale } from '../shared/i18n/locale';
@@ -751,8 +752,8 @@ export function WorkspacePicker({ workspaceId }: { workspaceId?: string }) {
             onClick={() => setEditingProfile(true)}
           >
             <span className="workspace-hub-account-avatar">
-              {data.profile.avatarUrl ? (
-                <img src={data.profile.avatarUrl} alt="" />
+              {safeImageUrl(data.profile.avatarUrl) ? (
+                <img src={safeImageUrl(data.profile.avatarUrl)} alt="" />
               ) : (
                 data.profile.username.charAt(0).toUpperCase()
               )}

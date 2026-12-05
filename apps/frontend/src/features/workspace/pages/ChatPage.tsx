@@ -1,3 +1,5 @@
+import { safeExternalUrl, safeImageUrl } from '../../../shared/security/safe-url';
+import { SafeExternalLink } from '../../../shared/security/SafeExternalLink';
 import { MemberProfileButton, MemberProfileDrawer } from '../MemberProfileDrawer';
 import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { useChatPortraits } from '../useChatPortraits';
@@ -81,10 +83,10 @@ function Portrait({ name, small, url }: { name: string; small?: boolean; url?: s
   return (
     <span className={`wu-chat-portrait${small ? ' is-small' : ''}`} aria-hidden="true">
       <Avatar initials={initials} tone="violet" small={small} preview={false} />
-      {url && (
+      {safeImageUrl(url) && (
         <img
           key={url}
-          src={url}
+          src={safeImageUrl(url)}
           alt=""
           onError={(event) => {
             event.currentTarget.style.display = 'none';
@@ -274,13 +276,7 @@ export function ChatPage({
     ...new Set(
       thread.messages.flatMap((message) => message.text.match(/https?:\/\/[^\s<>"']+/g) ?? []),
     ),
-  ].filter((link) => {
-    try {
-      return ['https:', 'http:'].includes(new URL(link).protocol);
-    } catch {
-      return false;
-    }
-  });
+  ].filter((link) => Boolean(safeExternalUrl(link)));
   const unreadCount = threads.filter((item) => item.unread > 0).length;
   const search = query.trim().toLowerCase();
   const visibleThreads = threads.filter(
@@ -542,7 +538,7 @@ export function ChatPage({
 
                 return (
                   <li key={link}>
-                    <a href={link} target="_blank" rel="noreferrer" className="wu-chat-link-row">
+                    <SafeExternalLink href={link} target="_blank" className="wu-chat-link-row">
                       <span className="wu-chat-link-icon">
                         <LinkIcon size={17} aria-hidden="true" />
                       </span>
@@ -552,7 +548,7 @@ export function ChatPage({
                       </span>
                       <ExternalLink size={14} aria-hidden="true" />
                       <span className="wu-sr-only"> {i18nText('(opens in a new tab)')}</span>
-                    </a>
+                    </SafeExternalLink>
                   </li>
                 );
               })}
