@@ -652,6 +652,10 @@ export class TasksService {
       await manager.getRepository(TaskDependency).delete({
         dependsOnTaskId: taskId,
       });
+
+      await notifyTask(manager, task, userId, `delete:${taskId}`, 'status', {
+        deleted: true,
+      });
     });
 
     await this.recordTaskActivity(
