@@ -112,9 +112,7 @@ export function TaskProjectField({
               </Select>
             </label>
           )}
-          {!project && !canLink && (
-            <p className="wu-muted">{i18nText('No linked project.')}</p>
-          )}
+          {!project && !canLink && <p className="wu-muted">{i18nText('No linked project.')}</p>}
           {project && (
             <>
               {canLink && !!project.milestones.length && (
