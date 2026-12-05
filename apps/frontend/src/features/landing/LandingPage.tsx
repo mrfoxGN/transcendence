@@ -305,25 +305,6 @@ export function LandingPage() {
                       </li>
                     </ul>
                   </div>
-                  <div>
-                    <h2>{i18nText('Account')}</h2>
-                    <ul>
-                      {signedIn ? (
-                        <li>
-                          <a href="/workspaces">{i18nText('Open workspace')}</a>
-                        </li>
-                      ) : (
-                        <>
-                          <li>
-                            <a href="/login">{i18nText('Log in')}</a>
-                          </li>
-                          <li>
-                            <a href="/register">{i18nText('Sign up')}</a>
-                          </li>
-                        </>
-                      )}
-                    </ul>
-                  </div>
                 </nav>
               </div>
               <div className="footer-bottom">
