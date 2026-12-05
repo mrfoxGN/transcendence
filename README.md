@@ -430,11 +430,11 @@ The proposal follows Chapter IV of the ft_transcendence subject. A Major is wort
 | 8 | Custom-made design system | Minor | 1 | Keep controls and visual styles consistent across screens. | Shared design tokens, typography, icons, and reusable controls support the workspace UI. | ntahadou |
 | 9 | Advanced search functionality | Minor | 1 | Help users find files and notes in busy workspaces. | Files support text search, type and uploader filters, sorting, and pagination. Notes support search, sorting, and pagination. | ntahadou, mbenjbar |
 | 10 | File upload and management system | Minor | 1 | Keep project attachments accessible to workspace members. | Workspace-scoped uploads, previews, and deletion use server-side size and access checks. | khhihi |
-| 11 | Accessibility compliance — WCAG 2.1 AA | Major | 2 | Make workspace workflows usable with keyboards and assistive technology. | Shared semantics, focus management, reflow, and contrast improvements are covered by repeatable accessibility checks. | ntahadou |
+| 11 | Accessibility compliance — WCAG 2.1 AA | Major | 2 | Make workspace workflows usable with keyboards and assistive technology. | Shared semantics, focus management, reflow, and contrast improvements are covered by repeatable accessibility checks. The team tested DevUP against WCAG 2.1 AA criteria. | ntahadou |
 | 12 | Multiple languages | Minor | 1 | Support teams that work in different languages. | A language switcher uses shared English, French, and Spanish dictionaries and localized dates and numbers. | ntahadou |
-| 13 | Additional browser support | Minor | 1 | Let teammates use their preferred browsers. | | ntahadou |
+| 13 | Additional browser support | Minor | 1 | Let teammates use their preferred browsers. | The team tested DevUP in Google Chrome, Firefox, and Brave. | ntahadou |
 | 14 | OAuth 2.0 remote authentication | Minor | 1 | Let workspace owners authorize GitHub access securely. | GitHub OAuth uses PKCE and state validation to grant repository access for existing DevUP accounts. | anguenda, ntahadou (GitHub integration) |
-| 15 | Advanced permissions system | Major | 2 | Protect workspace resources and management actions. | Backend checks enforce workspace ownership and membership and scope access to workspace files and operations. | anguenda |
+| 15 | Advanced permissions system | Major | 2 | Protect workspace resources and management actions. | Workspace owners manage membership, can move or reassign any task, and can delete tasks. Project owners and workspace owners can manage projects and milestones, link or unlink tasks, and delete projects. Task assignees can move and edit their assigned tasks. Workspace membership controls access to files and other workspace resources. | anguenda, mbenjbar |
 | 16 | Organization system | Major | 2 | Group teammates and project work under a shared workspace. | Workspaces support creation and management, invitations, and member removal. | anguenda, ntahadou |
 | 17 | Two-factor authentication (2FA) | Minor | 1 | Add a second verification step at sign-in. | Optional email-code challenges support enrollment, confirmation, resend, and disabling. | khhihi, ntahadou |
 | 18 | User activity analytics | Minor | 1 | Help teams review workload and delivery trends. | Task history powers workload, completed work, cumulative flow, and time-in-stage charts. | ntahadou |
@@ -456,7 +456,7 @@ The proposal follows Chapter IV of the ft_transcendence subject. A Major is wort
 
 **DevOps.** Prometheus scrapes Node Exporter and cAdvisor and evaluates alert rules. Grafana exposes a provisioned dashboard behind authentication. Gatus and the scheduled MySQL and file snapshots form a separate health and recovery module.
 
-The file workflow supports uploads, previews and deletion. Its server-side checks cover upload size and workspace access. Format validation is the remaining file-module criterion. The advanced analytics module requires export, and the accessibility module requires full WCAG 2.1 AA conformance. The current analytics and accessibility work appears in the feature and testing documentation. GitHub OAuth grants repository access for an existing DevUP account.
+The file workflow supports uploads, previews and deletion. Its server-side checks cover upload size and workspace access. Format validation is the remaining file-module criterion. The user activity analytics Minor uses task history to show workload, completed work, cumulative flow, and time spent in each task stage. The accessibility module requires full WCAG 2.1 AA conformance. The accessibility work appears in the feature and testing documentation. GitHub OAuth grants repository access for an existing DevUP account.
 
 #### GitHub Custom Major Module
 
