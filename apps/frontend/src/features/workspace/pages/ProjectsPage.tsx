@@ -1,3 +1,4 @@
+import Grid from '@mui/material/Grid';
 import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, FormField, IconButton, Input } from '../../../shared/ui';
@@ -483,9 +484,21 @@ export function ProjectsPage({
           )}
         </>
       ) : projects.length ? (
-        <ul className="wu-project-grid">
+        <Grid
+          component="ul"
+          container
+          columns={{
+            xs: 1,
+            sm: Math.min(projects.length, 2),
+            md: Math.min(projects.length, 3),
+            lg: Math.min(projects.length, 4),
+          }}
+          spacing="12px"
+          className="wu-project-grid"
+          data-mui-layout="projects"
+        >
           {projects.map((item) => (
-            <li key={item.id}>
+            <Grid component="li" size={1} key={item.id}>
               <button
                 type="button"
                 className="wu-panel wu-project-card wu-project-folder"
@@ -527,9 +540,9 @@ export function ProjectsPage({
                 </span>
               </button>
               {pinButton(item)}
-            </li>
+            </Grid>
           ))}
-        </ul>
+        </Grid>
       ) : (
         <Panel className="wu-project-panel">
           <IllustratedEmptyState
