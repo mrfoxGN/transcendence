@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { DataSource, IsNull, type EntityManager } from 'typeorm';
 
 import { TaskStatus } from '../../../database/enums/database.enums';
+import { deliverWorkspaceNotifications } from '../../notifications/notification-events';
 import { Task } from '../../tasks/entities/task.entity';
 
 import type {
@@ -331,9 +332,10 @@ export class ProjectsService {
       }
 
       const id = projectId ?? randomUUID();
+      const name = dto.name.trim();
 
       const values = [
-        dto.name.trim(),
+        name,
         dto.targetDate ?? null,
         dto.status,
         owner?.id ?? null,
@@ -367,6 +369,16 @@ export class ProjectsService {
           `,
           [...values, id, workspaceId],
         );
+
+        await deliverWorkspaceNotifications(manager, {
+          eventId: `project-created:${id}`,
+          type: 'PROJECT_CREATED',
+          workspaceId,
+          actorId: userId,
+          resourceType: 'project',
+          resourceId: id,
+          message: `Project created: ${name}`,
+        });
       }
 
       return { id };

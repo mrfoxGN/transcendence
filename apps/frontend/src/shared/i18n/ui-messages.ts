@@ -1115,6 +1115,8 @@ export const uiMessages = {
   Assignment: ['Attribution', 'Asignación'],
   Comment: ['Commentaire', 'Comentario'],
   'Status update': ['Mise à jour du statut', 'Actualización de estado'],
+  'Task deleted': ['Tâche supprimée', 'Tarea eliminada'],
+  'Project created': ['Projet créé', 'Proyecto creado'],
   'Workspace invitation': ['Invitation à un espace', 'Invitación al espacio'],
   'Invitation update': ['Mise à jour de l’invitation', 'Actualización de invitación'],
   'Friend request': ['Demande d’ami', 'Solicitud de amistad'],
