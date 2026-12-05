@@ -841,6 +841,7 @@ const apiFixture = async (route) => {
   }
   if (path.endsWith('/messages')) {
     if (
+      !process.env.FRONTEND_XSS_ONLY &&
       !process.env.CHAT_ONLY &&
       !process.env.MOBILE_LAYOUT_ONLY &&
       !process.env.MEMBER_PROFILE_ONLY
@@ -1058,6 +1059,12 @@ const root =
   (process.env.DEVUP_APP_URL || 'http://localhost:5182') + '/workspaces/' + wid + '?page=';
 await fs.mkdir('/tmp/devup-migration-artifacts', { recursive: true });
 try {
+  if (process.env.FRONTEND_XSS_ONLY === '1') {
+    const { verifyFrontendXss } = await import('./frontend-xss-checks.mjs');
+    await verifyFrontendXss({ page, root, notes, files, members, errors, profile, chatMessages });
+    await browser.close();
+    process.exit(0);
+  }
   if (process.env.MUI_LAYOUT_ONLY === '1') {
     const { verifyMuiLayouts } = await import('./mui-layout-checks.mjs');
     await verifyMuiLayouts({ page, root, projects });
