@@ -1,3 +1,4 @@
+import Stack from '@mui/material/Stack';
 import { formatTaskDue } from '../workspace-calendar';
 import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
@@ -215,8 +216,14 @@ export function HomePage({
         onOpen={(id) => navigate('projects', 'project-' + id)}
         onBrowse={() => navigate('projects')}
       />
-      <div className="wu-home-grid">
-        <div className="wu-home-column">
+      <Stack
+        className="wu-home-grid"
+        data-mui-layout="home"
+        spacing="16px"
+        useFlexGap
+        sx={{ '@media (min-width:981px)': { flexDirection: 'row', gap: '14px' } }}
+      >
+        <Stack className="wu-home-column" spacing="16px" useFlexGap sx={{ flex: '1 1 0%' }}>
           <Panel className="wu-home-tasks">
             <div className="wu-panel-heading">
               <h2 ref={tasksHeading} tabIndex={-1}>
@@ -319,8 +326,16 @@ export function HomePage({
               )}
             </div>
           </Panel>
-        </div>
-        <div className="wu-home-column">
+        </Stack>
+        <Stack
+          className="wu-home-column"
+          spacing="16px"
+          useFlexGap
+          sx={{
+            '@media (min-width:981px)': { flex: '0 0 300px' },
+            '@media (min-width:1251px)': { flexBasis: '350px' },
+          }}
+        >
           <Panel className="wu-home-activity">
             <div className="wu-panel-heading">
               <h2>{i18nText('Recent activity')}</h2>
@@ -390,8 +405,8 @@ export function HomePage({
               />
             )}
           </Panel>
-        </div>
-      </div>
+        </Stack>
+      </Stack>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { StyledEngineProvider } from '@mui/material/styles';
 import { installSessionLifecycle } from './features/auth/session-lifecycle';
 import { readDeviceTheme } from './features/auth/theme-cache';
 import { ToastProvider } from './shared/notifications/ToastProvider';
@@ -48,31 +49,33 @@ installSessionLifecycle(root);
 
 createRoot(root).render(
   <StrictMode>
-    <LanguageProvider>
-      <ToastProvider>
-        <SkipLink />
-        {authMode ||
-        recoveryMode ||
-        path === '/onboarding' ||
-        path === '/onboarding/email' ||
-        (workspacePath && !workspacePath[1]) ? (
-          <EntryAppearance>
-            {authMode ? (
-              <AuthPreview mode={authMode} />
-            ) : recoveryMode ? (
-              <AccountRecovery mode={recoveryMode} />
-            ) : path === '/onboarding' || path === '/onboarding/email' ? (
-              <FirstRun step={path.endsWith('/email') ? 'email' : 'avatar'} />
-            ) : (
-              <WorkspacePicker />
-            )}
-          </EntryAppearance>
-        ) : workspacePath?.[1] ? (
-          <WorkspaceApp workspaceId={workspacePath[1]} />
-        ) : (
-          <LandingPage />
-        )}
-      </ToastProvider>
-    </LanguageProvider>
+    <StyledEngineProvider injectFirst>
+      <LanguageProvider>
+        <ToastProvider>
+          <SkipLink />
+          {authMode ||
+          recoveryMode ||
+          path === '/onboarding' ||
+          path === '/onboarding/email' ||
+          (workspacePath && !workspacePath[1]) ? (
+            <EntryAppearance>
+              {authMode ? (
+                <AuthPreview mode={authMode} />
+              ) : recoveryMode ? (
+                <AccountRecovery mode={recoveryMode} />
+              ) : path === '/onboarding' || path === '/onboarding/email' ? (
+                <FirstRun step={path.endsWith('/email') ? 'email' : 'avatar'} />
+              ) : (
+                <WorkspacePicker />
+              )}
+            </EntryAppearance>
+          ) : workspacePath?.[1] ? (
+            <WorkspaceApp workspaceId={workspacePath[1]} />
+          ) : (
+            <LandingPage />
+          )}
+        </ToastProvider>
+      </LanguageProvider>
+    </StyledEngineProvider>
   </StrictMode>,
 );

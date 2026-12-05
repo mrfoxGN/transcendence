@@ -1058,6 +1058,12 @@ const root =
   (process.env.DEVUP_APP_URL || 'http://localhost:5182') + '/workspaces/' + wid + '?page=';
 await fs.mkdir('/tmp/devup-migration-artifacts', { recursive: true });
 try {
+  if (process.env.MUI_LAYOUT_ONLY === '1') {
+    const { verifyMuiLayouts } = await import('./mui-layout-checks.mjs');
+    await verifyMuiLayouts({ page, root });
+    await browser.close();
+    process.exit(0);
+  }
   if (process.env.FRONTEND_STRESS_ONLY === '1') {
     const { runFrontendStress } = await import('./stress/frontend-stress.mjs');
     await runFrontendStress({
