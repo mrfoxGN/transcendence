@@ -14,6 +14,17 @@ export {
 } from '../../shared/ui';
 import type { Task } from './types';
 
+export function TaskPriority({ priority }: { priority: Task['priority'] }) {
+  useLanguage();
+
+  return (
+    <span className={`wu-priority wu-priority--${priority.toLowerCase()}`}>
+      <i aria-hidden="true" />
+      {i18nLabel(priority)}
+    </span>
+  );
+}
+
 export function TaskTable({ items, onSelect }: { items: Task[]; onSelect: (task: Task) => void }) {
   useLanguage();
 
@@ -62,14 +73,18 @@ export function TaskTable({ items, onSelect }: { items: Task[]; onSelect: (task:
               </Pill>
             </td>
             <td role="cell" data-label="Priority" data-label-text={i18nLabel('Priority')}>
-              <span className={`wu-priority wu-priority--${task.priority.toLowerCase()}`}>
-                <i />
-                {i18nLabel(task.priority)}
-              </span>
+              <TaskPriority priority={task.priority} />
             </td>
             <td role="cell" data-label="Assignee" data-label-text={i18nLabel('Assignee')}>
               <span className="wu-person">
-                {task.assigneeId && <Avatar initials={task.initials} preview={false} small />}
+                {task.assigneeId && (
+                  <Avatar
+                    src={task.assigneeAvatarUrl}
+                    initials={task.initials}
+                    preview={false}
+                    small
+                  />
+                )}
                 {task.person}
               </span>
             </td>

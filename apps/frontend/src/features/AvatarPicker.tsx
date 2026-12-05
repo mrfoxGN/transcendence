@@ -1,3 +1,4 @@
+import { inputTypes, prepareAvatar } from './auth/prepare-avatar';
 import { useLanguage } from '../shared/i18n/LanguageProvider';
 import { Dialog } from '../shared/ui/Dialog';
 import { Check, Plus, Upload } from 'lucide-react';
@@ -26,8 +27,6 @@ function PortraitImage({ src, alt = '' }: { src: string; alt?: string }) {
   );
 }
 
-const inputTypes = ['image/jpeg', 'image/png', 'image/webp'];
-
 export type AvatarSelection =
   | {
       avatarUrl: string;
@@ -35,44 +34,6 @@ export type AvatarSelection =
   | {
       avatarImage: string;
     };
-
-async function prepareAvatar(file: File) {
-  if (!inputTypes.includes(file.type) || file.size > 8 * 1024 * 1024) {
-    throw new Error('authImageType');
-  }
-
-  const image = await createImageBitmap(file);
-
-  try {
-    const canvas = document.createElement('canvas');
-
-    canvas.width = canvas.height = 128;
-
-    const context = canvas.getContext('2d');
-
-    if (!context) throw new Error('authImagePrepareFailed');
-
-    const side = Math.min(image.width, image.height);
-
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, 128, 128);
-    context.drawImage(
-      image,
-      (image.width - side) / 2,
-      (image.height - side) / 2,
-      side,
-      side,
-      0,
-      0,
-      128,
-      128,
-    );
-
-    return canvas.toDataURL('image/jpeg', 0.8);
-  } finally {
-    image.close();
-  }
-}
 
 export function AvatarPicker({
   onSave,
@@ -141,7 +102,9 @@ export function AvatarPicker({
     } catch (error) {
       setInputError(
         error instanceof Error &&
-          ['authImageType', 'authImagePrepareFailed'].includes(error.message)
+          ['authImageType', 'authImagePrepareFailed', 'authImageTooDetailed'].includes(
+            error.message,
+          )
           ? error.message
           : 'authImageOpenFailed',
       );

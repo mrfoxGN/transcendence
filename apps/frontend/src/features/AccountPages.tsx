@@ -122,6 +122,8 @@ export interface EmailVerificationFormProps {
   onVerified: () => void;
   email?: string;
   autoSend?: boolean;
+  emailChange?: boolean;
+  onBack?: () => void;
 }
 
 export function EmailVerificationForm({
@@ -129,6 +131,8 @@ export function EmailVerificationForm({
   onVerified,
   email,
   autoSend = false,
+  emailChange = false,
+  onBack,
 }: EmailVerificationFormProps) {
   const { message, t } = useLanguage();
   const [code, setCode] = useState('');
@@ -212,11 +216,11 @@ export function EmailVerificationForm({
   }
 
   return (
-    <form className="auth-form" onSubmit={handleConfirm}>
+    <form className="auth-form verification-form" onSubmit={handleConfirm}>
       {email && (
         <div className="auth-target-info">
           <Mail size={16} className="auth-target-icon" aria-hidden="true" />
-          <span>{t('authConfirmEmail', { email })}</span>
+          <span>{emailChange ? email : t('authConfirmEmail', { email })}</span>
         </div>
       )}
 
@@ -277,9 +281,18 @@ export function EmailVerificationForm({
             <span>{t('authVerifying')}</span>
           </span>
         ) : (
-          <span>{t('authVerifyEmail')}</span>
+          <span>{emailChange ? i18nText('Confirm email address') : t('authVerifyEmail')}</span>
         )}
       </button>
+      {onBack && (
+        <button
+          className="button button--secondary verification-back"
+          type="button"
+          onClick={onBack}
+        >
+          {i18nText('Back to profile')}
+        </button>
+      )}
     </form>
   );
 }
@@ -548,7 +561,7 @@ export function AccountRecovery({ mode }: { mode: 'request' | 'reset' | 'verify'
             </form>
           ) : (
             /* Step 2: Confirm Reset with 6-digit Code & New Password */
-            <form className="auth-form" onSubmit={handleConfirmReset} noValidate>
+            <form className="auth-form verification-form" onSubmit={handleConfirmReset} noValidate>
               <div className="auth-target-info">
                 <Mail size={16} className="auth-target-icon" aria-hidden="true" />
                 <span>{t('authCodeSent', { email })}</span>

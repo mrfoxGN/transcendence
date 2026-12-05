@@ -14,11 +14,22 @@ try {
     { name: 'server-unavailable', status: 500 },
     { name: 'two-factor', status: 403, twoFactor: true },
     { name: 'permitted-return', status: 200 },
+    ...[1440, 390].flatMap((width) =>
+      [false, true].map((twoFactor) => ({
+        name: 'explicit-logout-' + width + '-' + twoFactor,
+        status: 200,
+        explicitLogout: true,
+        width,
+        twoFactor,
+      })),
+    ),
     { name: 'new-registration', status: 403, register: true },
     { name: 'direct-forbidden', status: 403, direct: true },
     { name: 'direct-missing', status: 404, direct: true },
   ]) {
-    const context = await browser.newContext();
+    const context = await browser.newContext({
+      viewport: { width: scenario.width || 1440, height: 900 },
+    });
     const page = await context.newPage();
     const navigations = [],
       workspaceTokens = [],
@@ -73,6 +84,17 @@ try {
       if (path.includes('unread-count')) return json({ count: 0 });
       return json([]);
     });
+    if (scenario.explicitLogout) {
+      // Leave an older login return URL in history, then explicitly log out from the selector.
+      await page.goto(base + '/login?' + new URLSearchParams({ next: destination }));
+      await page.evaluate(() => sessionStorage.setItem('devup.access-token', 'new-account'));
+      await page.goto(base + '/workspaces');
+      await page.getByRole('button', { name: 'Log out', exact: true }).click();
+      await page.waitForURL((url) => url.pathname === '/login');
+      await page.goBack();
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('devup.explicit-logout')), '1');
+      assert.equal(await page.locator('.workspace-app').count(), 0);
+    }
     if (scenario.direct) {
       await page.goto(base + '/');
       await page.evaluate(() => sessionStorage.setItem('devup.access-token', 'new-account'));
@@ -98,6 +120,14 @@ try {
       await page.waitForURL(
         (url) => url.pathname === '/onboarding' && url.searchParams.get('next') === '/workspaces',
       );
+    } else if (scenario.explicitLogout) {
+      await page.waitForURL((url) => url.pathname === '/workspaces');
+      await page.getByRole('heading', { name: 'Choose a workspace', exact: true }).waitFor();
+      assert.equal(
+        await page.evaluate(() => sessionStorage.getItem('devup.explicit-logout')),
+        null,
+      );
+      assert.equal(workspaceTokens.length, 0, 'Logout ignores historical workspace return URLs');
     } else if (scenario.status === 200) {
       await page.waitForURL(base + destination);
       await page.locator('.workspace-app').waitFor();
@@ -120,7 +150,7 @@ try {
           'Login must not navigate to an unauthorized return URL',
         );
     }
-    assert(workspaceTokens.length > 0);
+    if (!scenario.explicitLogout) assert(workspaceTokens.length > 0);
     assert(
       workspaceTokens.every((token) => token === 'Bearer new-account'),
       'Access is checked with the new account token',
@@ -129,7 +159,7 @@ try {
     await context.close();
   }
   console.log(
-    'Workspace access routing passed: fresh account without workspaces, 403/404/500 returns, 2FA, registration, permitted return preservation, direct inaccessible URLs, new-token authorization, and no stale shell/retry screen.',
+    'Workspace access routing passed: fresh account without workspaces, 403/404/500 returns, 2FA, registration, permitted return preservation, explicit logout plus Back on desktop/mobile with and without 2FA, direct inaccessible URLs, new-token authorization, and no stale shell/retry screen.',
   );
 } finally {
   await browser.close();

@@ -29,6 +29,7 @@ export type Task = {
   isBlocked?: boolean;
   dueDate?: string | null;
   assigneeId?: string;
+  assigneeAvatarUrl?: string | null;
   acceptanceCriteria?: string | null;
   blockedReason?: string | null;
   completedAt?: string | null;

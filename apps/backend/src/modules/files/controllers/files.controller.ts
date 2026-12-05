@@ -75,6 +75,7 @@ export class FilesController {
   ): Promise<WorkspaceFileResponseDto[]> {
     return this.filesService.findAll(workspaceId, request.user.id, query);
   }
+  
   @Delete(':fileId')
   @HttpCode(204)
   async remove(

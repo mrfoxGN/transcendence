@@ -1,0 +1,41 @@
+.devup-design .wu-avatar-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.devup-design .workspace-app .wu-priority {
+  --priority-color: var(--wu-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--priority-color) 9%, var(--wu-surface));
+  color: var(--priority-color);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.devup-design .workspace-app .wu-priority--low {
+  --priority-color: var(--wu-priority-low);
+}
+.devup-design .workspace-app .wu-priority--medium {
+  --priority-color: var(--wu-priority-medium);
+}
+.devup-design .workspace-app .wu-priority--high {
+  --priority-color: var(--wu-priority-high);
+}
+.devup-design .workspace-app .wu-priority--urgent {
+  --priority-color: var(--wu-priority-urgent);
+}
+
+/* The same semantic dot colors apply in both themes and every task view. */
+.devup-design .workspace-app[data-theme] .wu-priority i {
+  background: currentColor;
+}

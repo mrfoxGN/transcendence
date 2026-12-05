@@ -174,18 +174,35 @@ try {
         await page.locator('.resend-button').click();
       }
       await page.getByRole('timer').waitFor();
+      await page
+        .getByRole('heading', { name: text('Verify your new email'), exact: true })
+        .waitFor();
+      assert.equal(await page.locator('.auth-target-info').innerText(), 'new@example.test');
+      const aligned = await page.locator('.verification-form').evaluate((form) => {
+        const bounds = form.getBoundingClientRect();
+        const submit = form.querySelector('.auth-submit').getBoundingClientRect();
+        const back = form.querySelector('.verification-back').getBoundingClientRect();
+        return (
+          bounds.width <= 420 &&
+          back.top - submit.bottom >= 15 &&
+          Math.abs(back.left + back.width / 2 - (bounds.left + bounds.width / 2)) < 1
+        );
+      });
+      assert.ok(aligned, 'Back action is centered within the compact form with a 16px gap');
+      if (language === 'en')
+        await page.screenshot({ path: '/tmp/email-verification-layout-' + surface + '.png' });
       assert(sendTargets.every((email) => email === 'new@example.test'));
       for (let i = 0; i < 6; i++) await page.locator('.otp-box').nth(i).fill('0');
       await page
         .locator('form.auth-form')
-        .getByRole('button', { name: text('Verify email'), exact: true })
+        .getByRole('button', { name: text('Confirm email address'), exact: true })
         .click();
       await page.locator('.auth-alert--error').first().waitFor();
       assert.equal(profile.emailVerified, false);
       for (let i = 0; i < 6; i++) await page.locator('.otp-box').nth(i).fill('123456'[i]);
       await page
         .locator('form.auth-form')
-        .getByRole('button', { name: text('Verify email'), exact: true })
+        .getByRole('button', { name: text('Confirm email address'), exact: true })
         .click();
       await page.locator('.wu-profile-hero-email .wu-pill--mint').waitFor();
       assert.equal(profile.emailVerified, true);

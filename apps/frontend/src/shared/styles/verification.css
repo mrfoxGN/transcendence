@@ -1,0 +1,130 @@
+/* Shared geometry for email, sign-in, recovery and 2FA setup verification. */
+.devup-design .verification-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  width: 100%;
+  max-width: 420px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.devup-design .verification-form :is(.auth-field, .auth-target-info, .auth-alert) {
+  min-width: 0;
+  margin: 0;
+}
+
+.devup-design .verification-form .auth-field {
+  gap: 8px;
+}
+
+.devup-design .verification-form .auth-field label {
+  text-align: left;
+  line-height: 1.5;
+}
+
+.devup-design .verification-form .auth-target-info > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.devup-design .verification-form .otp-container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(4px, 1.5vw, 8px);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+}
+
+.devup-design .verification-form .otp-digit-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(4px, 1.5vw, 8px);
+  min-width: 0;
+}
+
+.devup-design .verification-form .otp-container .otp-box {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 56px;
+  min-height: 0;
+  padding: 0;
+  font-size: 20px;
+  text-align: center;
+}
+
+.devup-design .verification-form .otp-separator {
+  text-align: center;
+}
+
+.devup-design .verification-form :is(.auth-actions-row, .verification-resend, .resend-container) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.devup-design .verification-form .resend-container {
+  flex-direction: column;
+}
+
+.devup-design .verification-form :is(.resend-button, .resend-countdown) {
+  min-width: 0;
+  max-width: 100%;
+  justify-content: center;
+  white-space: normal;
+  text-align: center;
+}
+
+.devup-design .verification-form :is(.resend-button, .resend-countdown) > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.devup-design .verification-form .verification-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.devup-design .verification-form :is(.auth-submit, .verification-submit) {
+  width: 100%;
+  margin: 0;
+}
+
+.devup-design .verification-form .auth-switch-button {
+  align-self: center;
+  margin: 0;
+}
+
+.devup-design .verification-emblem {
+  display: grid;
+  place-items: center;
+}
+
+.devup-design .auth-panel:has(.verification-form) > .auth-alert {
+  width: 100%;
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+@media (max-width: 420px) {
+  .devup-design .verification-form .otp-container .otp-box {
+    height: 52px;
+  }
+}
+
+.devup-design .verification-form .verification-back {
+  align-self: center;
+  margin: 0;
+}

@@ -34,7 +34,7 @@ try {
       'malformed',
     ]) {
       const context = await browser.newContext({
-        viewport: { width: language === 'en' ? 1440 : 390, height: 900 },
+        viewport: { width: language === 'en' ? 1440 : language === 'fr' ? 390 : 320, height: 900 },
       });
       const page = await context.newPage();
       const errors = [];
@@ -42,6 +42,7 @@ try {
       let requests = 0;
       await page.addInitScript((language) => {
         localStorage.setItem('devup.language', language);
+        localStorage.setItem('devup.device-theme', language === 'fr' ? 'dark' : 'light');
         sessionStorage.setItem('devup.access-token', 'contract-fixture');
       }, language);
       await page.route('**/api/**', async (route) => {
@@ -84,6 +85,27 @@ try {
         return json([]);
       });
       await page.goto(base + '/verify-email');
+      if (scenario !== 'already') {
+        await page.locator('.verification-form .otp-box').first().waitFor();
+        const geometry = await page.locator('.verification-form').evaluate((form) => {
+          const bounds = form.getBoundingClientRect();
+          const boxes = [...form.querySelectorAll('.otp-box')].map((box) =>
+            box.getBoundingClientRect(),
+          );
+          return (
+            bounds.width <= 420 &&
+            bounds.left >= 0 &&
+            bounds.right <= innerWidth &&
+            boxes.every((box) => box.left >= bounds.left && box.right <= bounds.right) &&
+            Math.max(...boxes.map((box) => box.width)) -
+              Math.min(...boxes.map((box) => box.width)) <
+              1
+          );
+        });
+        assert.ok(geometry, 'Compact verification form and equal code boxes fit the viewport');
+        if (scenario === 'sent')
+          await page.screenshot({ path: '/tmp/verification-layout-' + language + '.png' });
+      }
       const copy = copies[language];
       if (scenario === 'already') {
         await page.locator('.auth-success-card').waitFor();

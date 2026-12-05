@@ -1,7 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useLanguage } from '../shared/i18n/LanguageProvider';
 import { Dialog } from '../shared/ui/Dialog';
-import { Button } from '../shared/ui';
 import { EmailVerificationForm } from './AccountPages';
 import { AvatarPicker, type AvatarSelection } from './AvatarPicker';
 import { workspacePickerRequest } from './workspace/workspace-picker-api';
@@ -32,6 +31,7 @@ export function WorkspaceProfileDialog({
   const { ui, errorText } = useLanguage();
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [verifyOpen, setVerifyOpen] = useState(false);
+  const [emailChanged, setEmailChanged] = useState(false);
   const [notice, setNotice] = useState('');
 
   useFeedbackToast(notice, 'success');
@@ -84,7 +84,9 @@ export function WorkspaceProfileDialog({
 
   return (
     <Dialog
-      title={ui(verifyOpen ? 'Verify email' : 'Edit profile')}
+      title={ui(
+        verifyOpen ? (emailChanged ? 'Verify your new email' : 'Verify email') : 'Edit profile',
+      )}
       variant="modal"
       onClose={onClose}
       closeDisabled={busy}
@@ -98,13 +100,14 @@ export function WorkspaceProfileDialog({
             token={token}
             email={profile.email}
             autoSend
+            emailChange={emailChanged}
+            onBack={() => setVerifyOpen(false)}
             onVerified={() => {
               onSaved({ ...profile, emailVerified: true });
               setVerifyOpen(false);
               setNotice(ui('Email verified'));
             }}
           />
-          <Button onClick={() => setVerifyOpen(false)}>{ui('Back to profile')}</Button>
         </div>
       ) : avatarOpen ? (
         <AvatarPicker
@@ -132,10 +135,14 @@ export function WorkspaceProfileDialog({
           }}
           onChangeEmail={async (email) => {
             const saved = await save({ email });
-            if (saved) setVerifyOpen(true);
+            if (saved) {
+              setEmailChanged(true);
+              setVerifyOpen(true);
+            }
             return saved;
           }}
           onVerifyEmail={() => {
+            setEmailChanged(false);
             setError('');
             setVerifyOpen(true);
           }}
