@@ -1,3 +1,4 @@
+import Stack from '@mui/material/Stack';
 import { i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { getLocale } from '../../../shared/i18n/locale';
 import { useLanguage } from '../../../shared/i18n/LanguageProvider';
@@ -284,7 +285,18 @@ export function AnalyticsPage({
                 {i18nText('Reporting time zone ·')} {report.data?.timeZone ?? reportingTimeZone}
               </p>
             </div>
-            <div className="wu-analytics-controls">
+            <Stack
+              className="wu-analytics-controls"
+              data-mui-layout="analytics"
+              direction="row"
+              spacing="16px"
+              useFlexGap
+              sx={{
+                flexWrap: 'wrap',
+                alignItems: 'flex-end',
+                '@media (max-width:600px)': { gap: '12px' },
+              }}
+            >
               <div aria-label={i18nText('Report display')}>
                 <FilterChips items={['Charts', 'Data table']} active={view} onChange={setView} />
               </div>
@@ -302,7 +314,7 @@ export function AnalyticsPage({
                   <option value="Last 7 days">{i18nText('Last 7 days')}</option>
                 </Select>
               </label>
-            </div>
+            </Stack>
           </div>
           {report.error ? (
             <Panel className="wu-content-panel">
