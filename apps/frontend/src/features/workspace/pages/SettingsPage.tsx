@@ -1,3 +1,4 @@
+import Stack from '@mui/material/Stack';
 import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, Input, Textarea } from '../../../shared/ui';
@@ -273,7 +274,18 @@ export function SettingsPage({
           </span>
         ),
       )}
-      <div className="wu-settings-layout">
+      <Stack
+        className="wu-settings-layout"
+        data-mui-layout="settings"
+        direction="row"
+        sx={{
+          alignItems: 'stretch',
+          '& > .wu-settings-section-nav': { flex: '0 0 190px' },
+          '& > .wu-settings-panel': { flex: '1 1 0%', minWidth: 0 },
+          '@media (max-width:1100px)': { '& > .wu-settings-section-nav': { flexBasis: '165px' } },
+          '@media (max-width:900px)': { flexDirection: 'column' },
+        }}
+      >
         {sectionNavigation}
         <button
           ref={navigationTrigger}
@@ -529,7 +541,7 @@ export function SettingsPage({
             </div>
           )}
         </section>
-      </div>
+      </Stack>
       {navigationOpen && (
         <Drawer
           title={i18nText('Settings sections')}
