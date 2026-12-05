@@ -1060,7 +1060,7 @@ await fs.mkdir('/tmp/devup-migration-artifacts', { recursive: true });
 try {
   if (process.env.MUI_LAYOUT_ONLY === '1') {
     const { verifyMuiLayouts } = await import('./mui-layout-checks.mjs');
-    await verifyMuiLayouts({ page, root });
+    await verifyMuiLayouts({ page, root, projects });
     await browser.close();
     process.exit(0);
   }

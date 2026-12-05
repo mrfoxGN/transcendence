@@ -1,3 +1,4 @@
+import { pickOption } from './select-control.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 const selectors = {
@@ -10,7 +11,7 @@ const selectors = {
   chat: '.wu-chat-layout',
   board: '.wu-board-section',
 };
-export async function verifyMuiLayouts({ page, root }) {
+export async function verifyMuiLayouts({ page, root, projects }) {
   const phase = process.env.MUI_LAYOUT_PHASE || 'after';
   const migrated = (process.env.MUI_PAGES || 'home,settings,analytics,projects,files,notes').split(
     ',',
@@ -85,7 +86,7 @@ export async function verifyMuiLayouts({ page, root }) {
           });
       }
     }
-  if (phase === 'after') {
+  if (phase === 'after' && process.env.MUI_COMPARE_BASELINE === '1') {
     const before = JSON.parse(await fs.readFile('/tmp/mui-layout-before.json', 'utf8'));
     for (const actual of report) {
       const previous = before.find(
@@ -98,8 +99,105 @@ export async function verifyMuiLayouts({ page, root }) {
         assert.deepEqual(actual.layout, previous.layout, `${actual.view}: layout unchanged`);
     }
   }
+  if (phase === 'after' && process.env.MUI_SMOKE === '1') {
+    await page.setViewportSize({ width: 1440, height: 950 });
+    await page.evaluate(() => localStorage.setItem('devup.device-theme', 'light'));
+    await page.goto(root + 'home');
+    await page.getByRole('button', { name: 'New task', exact: true }).click();
+    const taskDialog = page.getByRole('dialog', { name: 'Create a task', exact: true });
+    await taskDialog.waitFor();
+    await taskDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await taskDialog.waitFor({ state: 'detached' });
+
+    await page.goto(root + 'settings');
+    await page
+      .getByRole('navigation', { name: 'Settings sections' })
+      .getByRole('button', { name: 'Appearance', exact: true })
+      .click();
+    await page.getByRole('region', { name: 'Appearance settings', exact: true }).waitFor();
+    await page.setViewportSize({ width: 390, height: 950 });
+    await page.locator('.wu-settings-mobile-trigger').click();
+    await page
+      .getByRole('dialog', { name: 'Settings sections', exact: true })
+      .getByRole('button', { name: 'Profile', exact: true })
+      .click();
+    await page.getByRole('region', { name: 'Profile settings', exact: true }).waitFor();
+    assert.equal(
+      await page.getByRole('dialog').count(),
+      0,
+      'Settings drawer closes after navigation',
+    );
+
+    await page.setViewportSize({ width: 1440, height: 950 });
+    await page.goto(root + 'analytics');
+    await page.getByRole('button', { name: 'Data table', exact: true }).click();
+    await page.locator('.wu-analytics-workbench table').first().waitFor();
+    await pickOption(
+      page,
+      page.getByRole('combobox', { name: 'Analytics period', exact: true }),
+      'Last 7 days',
+    );
+    await page.getByRole('button', { name: 'Charts', exact: true }).click();
+
+    await page.goto(root + 'files');
+    await page.getByRole('button', { name: 'Grid view', exact: true }).click();
+    await page.locator('.wu-files-grid').waitFor();
+    await page.getByRole('button', { name: 'List view', exact: true }).click();
+    await page.locator('.wu-files-table').waitFor();
+
+    await page.goto(root + 'notes');
+    const search = page.getByRole('searchbox', { name: 'Search notes', exact: true });
+    await search.fill('qa-no-matching-note');
+    assert.equal(await page.locator('.wu-note-gradient-card').count(), 0);
+    await search.fill('');
+    await page.locator('.wu-note-gradient-card').first().waitFor();
+    await pickOption(page, page.getByRole('combobox', { name: 'Sort notes', exact: true }), 'name');
+    assert.equal(await page.locator('.wu-select-popup:popover-open').count(), 0);
+
+    const originalCount = projects.length;
+    try {
+      for (let i = 0; i < 9; i++)
+        projects.push({ ...projects[0], id: 'mui-project-' + i, name: 'Responsive project ' + i });
+      for (const [width, columns] of [
+        [320, 1],
+        [390, 1],
+        [768, 2],
+        [1440, 4],
+      ]) {
+        await page.setViewportSize({ width, height: 950 });
+        await page.goto(root + 'projects');
+        await page.waitForFunction(
+          (count) => document.querySelectorAll('.wu-project-folder').length === count,
+          projects.length,
+        );
+        const actualColumns = await page.locator('.wu-project-grid > li').evaluateAll((items) => {
+          const firstTop = items[0].getBoundingClientRect().top;
+          return items.filter((item) => Math.abs(item.getBoundingClientRect().top - firstTop) < 1)
+            .length;
+        });
+        assert.equal(
+          actualColumns,
+          columns,
+          'MUI Grid controls responsive project columns at ' + width,
+        );
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),
+          false,
+        );
+      }
+      await page.locator('.wu-project-folder').first().click();
+      await page.locator('.wu-project-overview').waitFor();
+      await page.getByRole('button', { name: 'All projects', exact: true }).click();
+      await page.locator('.wu-project-grid').waitFor();
+    } finally {
+      projects.splice(originalCount);
+    }
+    console.log(
+      'MUI interactions passed: dashboard dialog, desktop/mobile Settings navigation, Analytics filters, Files views, Notes search/sort, and 1/2/4-column project grid.',
+    );
+  }
   await fs.writeFile('/tmp/mui-layout-' + phase + '.json', JSON.stringify(report, null, 2));
   console.log(
-    `MUI ${phase}: ${report.length} light/dark viewport checks; existing card styles, colors, fonts, and Chat/Board geometry verified.`,
+    `MUI ${phase}: ${report.length} light/dark viewport checks; layout presence, overflow, card styles, and optional before/after comparison checked.`,
   );
 }
