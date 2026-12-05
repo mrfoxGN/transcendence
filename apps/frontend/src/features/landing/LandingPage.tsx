@@ -308,11 +308,13 @@ export function LandingPage() {
                 </nav>
               </div>
               <div className="footer-bottom">
-                <span>{i18nText('© DevUP')}</span>
                 <LegalLinks />
-                <a href="#top">
-                  {i18nText('Back to top')} <ArrowUp size={15} aria-hidden="true" />
-                </a>
+                <div className="footer-meta">
+                  <span>{i18nText('© DevUP')}</span>
+                  <a href="#top">
+                    {i18nText('Back to top')} <ArrowUp size={15} aria-hidden="true" />
+                  </a>
+                </div>
               </div>
             </div>
           </footer>

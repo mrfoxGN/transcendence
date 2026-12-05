@@ -1184,19 +1184,24 @@
 
 .site-footer {
   margin-inline: clamp(8px, 1.5vw, 24px);
-  padding: clamp(28px, 5vw, 60px) 0 22px;
-  border-top: 3px solid transparent;
+  padding: clamp(32px, 5vw, 60px) 24px 24px;
+  border: 0;
+  border-top: 2px solid transparent;
   border-radius: clamp(16px, 3vw, 30px);
   color: var(--ink);
-  background: linear-gradient(#fbfcff, #f5f7fe) padding-box,
-  linear-gradient(90deg, var(--hero-blue), var(--hero-violet), var(--hero-pink)) border-box;
+  background: linear-gradient(var(--surface), #f5f7fe) padding-box,
+    linear-gradient(90deg, var(--hero-blue), var(--hero-violet), var(--hero-pink)) border-box;
+}
+
+.site-footer > .section-wrap {
+  width: min(100%, var(--section-width));
 }
 
 .footer-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(200px, .5fr);
-  gap: 30px;
-  padding-bottom: clamp(24px, 4vw, 44px);
+  grid-template-columns: minmax(0, 1fr) minmax(160px, .35fr);
+  gap: 32px;
+  padding-bottom: 32px;
 }
 
 .site-footer .brand {
@@ -1205,41 +1210,63 @@
 }
 
 .footer-brand p {
-  margin-top: 12px;
+  margin-top: 16px;
   color: var(--muted);
-}
-
-.footer-links {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .footer-links h2 {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .footer-links ul {
   display: grid;
-  gap: 8px;
+  gap: 0;
 }
 
-.footer-bottom {
+.footer-links a {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  width: fit-content;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.landing .footer-bottom {
+  display: grid;
+  gap: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
   font-size: 13px;
 }
 
-.footer-bottom a {
+.footer-bottom .footer-legal {
+  gap: 8px 24px;
+}
+
+.footer-bottom .footer-legal button {
+  min-height: 44px;
+  padding-block: 8px;
+}
+
+.footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.footer-meta a {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  min-height: 44px;
+  gap: 6px;
+  color: var(--ink);
 }
 
 .site-footer a:hover {
@@ -1250,9 +1277,10 @@
 @media (max-width: 600px) {
   .footer-main {
     grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding-bottom: 24px;
   }
 }
-
 .story-step:first-child::before, .story-step:first-child::after {
   top: calc(-1 * clamp(58px, 7vw, 98px));
   height: clamp(36px, 4vw, 58px);
