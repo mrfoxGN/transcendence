@@ -127,6 +127,8 @@ const authEs: Record<keyof typeof authEn, string> = {
   authPortrait5: 'Retrato 5',
   authImageType: 'Elige una imagen JPEG, PNG o WebP de hasta 8 MB.',
   authImagePrepareFailed: 'No se pudo preparar la imagen.',
+  authImageTooDetailed:
+    'Esta imagen no cabe en el límite del avatar con buena calidad. Prueba otra imagen.',
   authSaveContinue: 'Guardar y continuar',
   authSkip: 'Omitir por ahora',
   authImageHttps: 'Introduce una URL de imagen HTTPS.',

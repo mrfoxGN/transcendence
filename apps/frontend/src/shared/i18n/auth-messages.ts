@@ -118,6 +118,8 @@ export const authEn = {
   authPortrait5: 'Portrait 5',
   authImageType: 'Choose a JPEG, PNG, or WebP image up to 8 MB.',
   authImagePrepareFailed: 'Could not prepare the image.',
+  authImageTooDetailed:
+    'This image cannot fit the avatar size limit at good quality. Try a different image.',
   authSaveContinue: 'Save and continue',
   authSkip: 'Skip for now',
   authImageHttps: 'Enter an HTTPS image URL.',
@@ -278,6 +280,8 @@ export const authFr: Record<keyof typeof authEn, string> = {
   authPortrait5: 'Portrait 5',
   authImageType: 'Choisissez une image JPEG, PNG ou WebP de 8 Mo maximum.',
   authImagePrepareFailed: 'Impossible de préparer l’image.',
+  authImageTooDetailed:
+    'Cette image dépasse la taille autorisée pour un avatar de bonne qualité. Essayez une autre image.',
   authSaveContinue: 'Enregistrer et continuer',
   authSkip: 'Passer pour le moment',
   authImageHttps: 'Saisissez une URL d’image en HTTPS.',
