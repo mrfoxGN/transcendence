@@ -5,10 +5,6 @@
 }
 
 .devup-design .wu-notes-card-tools {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
   margin-bottom: 20px;
 }
 

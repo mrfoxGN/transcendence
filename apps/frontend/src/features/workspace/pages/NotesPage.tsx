@@ -1,3 +1,4 @@
+import Stack from '@mui/material/Stack';
 import { useFeedbackToast } from '../../../shared/notifications/ToastProvider';
 import { i18nError, i18nLabel, i18nText } from '../../../shared/i18n/ui';
 import { Button, FormField, IconButton, Input } from '../../../shared/ui';
@@ -364,7 +365,14 @@ export function NotesPage({
         ),
       )}
       <div className="wu-notes-board">
-        <div className="wu-notes-card-tools">
+        <Stack
+          className="wu-notes-card-tools"
+          data-mui-layout="notes"
+          direction="row"
+          spacing="12px"
+          useFlexGap
+          sx={{ flexWrap: 'wrap', alignItems: 'center' }}
+        >
           <label className="wu-list-search">
             <Search size={16} aria-hidden="true" />
             <Input
@@ -396,7 +404,7 @@ export function NotesPage({
               {filtered.length} {filtered.length === 1 ? i18nLabel('note') : i18nLabel('notes')}
             </span>
           )}
-        </div>
+        </Stack>
         {list.error && (
           <p role="alert">
             {i18nText('Could not load notes.')}{' '}
