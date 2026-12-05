@@ -110,7 +110,7 @@
   }
   .landing .landing-hero-copy {
     width: calc(100% - 32px);
-    padding-top: 22px;
+    padding-top: 32px;
   }
   .landing .landing-hero h1 {
     font-size: clamp(34px,9vw,52px);
@@ -121,7 +121,7 @@
     max-width: 36ch;
     font-size: 14px;
     line-height: 1.5;
-    margin-block: 12px 14px;
+    margin-block: 24px 28px;
   }
   .landing .hero-actions .button {
     min-height: 46px;
@@ -133,8 +133,8 @@
     display: block;
     width: calc(100% - 24px);
     max-width: 380px;
-    aspect-ratio: 440 / 308;
-    margin: 14px auto 16px;
+    aspect-ratio: 440 / 348;
+    margin: 40px auto 32px;
     padding: 0;
   }
   .landing .hf .hf-node {
@@ -154,12 +154,12 @@
   .landing .hf-node[data-node=task] {
     display: block;
     left: calc(140 * var(--u));
-    top: calc(104 * var(--u));
+    top: calc(124 * var(--u));
   }
   .landing .hf-node[data-node=team] {
     display: block;
     left: calc(42 * var(--u));
-    top: calc(200 * var(--u));
+    top: calc(240 * var(--u));
   }
   .landing .hf .hf-avatar {
     width: 100%;

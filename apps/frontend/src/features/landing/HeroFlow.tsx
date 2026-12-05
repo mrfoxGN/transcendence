@@ -311,12 +311,12 @@ export default function HeroFlow({
         ))}
       </svg>
 
-      <svg className="hf-mobile-lines" viewBox="0 0 440 308" aria-hidden="true">
+      <svg className="hf-mobile-lines" viewBox="0 0 440 348" aria-hidden="true">
         <g className="hf-c hf-green">
-          <path d="M54 92 C54 124 110 146 140 146" />
+          <path d="M54 92 C54 134 110 166 140 166" />
         </g>
         <g className="hf-c hf-blue">
-          <path d="M140 146 C94 146 72 176 84 200" />
+          <path d="M140 166 C94 166 72 208 84 240" />
         </g>
       </svg>
 
