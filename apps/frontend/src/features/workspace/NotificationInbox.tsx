@@ -63,6 +63,13 @@ const notificationVisuals: Record<string, { icon: typeof Bell; tone: string; lab
       return i18nText('Assignment');
     },
   },
+  PROJECT_CREATED: {
+    icon: ClipboardCheck,
+    tone: 'blue',
+    get label() {
+      return i18nText('Project created');
+    },
+  },
   WATCHED_TASK_COMMENT: {
     icon: MessageSquare,
     tone: 'pink',
@@ -75,6 +82,13 @@ const notificationVisuals: Record<string, { icon: typeof Bell; tone: string; lab
     tone: 'violet',
     get label() {
       return i18nText('Status update');
+    },
+  },
+  TASK_DELETED: {
+    icon: ClipboardCheck,
+    tone: 'violet',
+    get label() {
+      return i18nText('Task deleted');
     },
   },
   WORKSPACE_INVITATION: {
@@ -371,7 +385,7 @@ export function NotificationInbox({
   }
 
   function relatedLink(update: Update) {
-    if (!update.relatedResourceId) return;
+    if (!update.relatedResourceId || update.type === 'TASK_DELETED') return;
 
     const workspace = update.workspaceId ?? workspaceId;
 
@@ -386,6 +400,9 @@ export function NotificationInbox({
 
     if (update.relatedResourceType === 'task')
       return base + '?page=board&task=' + encodeURIComponent(update.relatedResourceId);
+
+    if (update.relatedResourceType === 'project')
+      return base + '?page=projects#project-' + encodeURIComponent(update.relatedResourceId);
 
     if (update.relatedResourceType === 'direct_conversation')
       return base + '?page=chat#dm-' + encodeURIComponent(update.relatedResourceId);

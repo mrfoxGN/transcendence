@@ -210,7 +210,7 @@ flowchart LR
     API <-->|HTTPS: token exchange and API requests| GitHub
     Browser -.->|HTTPS: GitHub authorization page| GitHub
     API -->|HTTPS: send account emails| Resend
-    Migrate -->|Apply pending TypeORM migrations| DB
+    Migrate -->|Apply TypeORM pending migrations| DB
 ```
 
 The frontend files are built into the Nginx image; there is no separate frontend runtime container. React executes in the browser after those files are downloaded. Nginx removes the `/api/` prefix before forwarding requests to `backend:3000`, and proxies `/socket.io/` to the same backend. During GitHub authorization, the browser also visits GitHub directly; GitHub redirects it back to the configured callback through Nginx. Compose starts the backend only after MySQL is healthy and migrations have completed successfully.
@@ -429,15 +429,15 @@ The proposal follows Chapter IV of the ft_transcendence subject. A Major is wort
 | 7 | Real-time collaborative features | Minor | 1 | Let teammates coordinate while working in the same workspace. | Workspace chat delivers messages live to members through authenticated workspace rooms. | anguenda, ntahadou |
 | 8 | Custom-made design system | Minor | 1 | Keep controls and visual styles consistent across screens. | Shared design tokens, typography, icons, and reusable controls support the workspace UI. | ntahadou |
 | 9 | Advanced search functionality | Minor | 1 | Help users find files and notes in busy workspaces. | Files support text search, type and uploader filters, sorting, and pagination. Notes support search, sorting, and pagination. | ntahadou, mbenjbar |
-| 10 | File upload and management system | Minor | 1 | Keep project attachments accessible to workspace members. | Workspace-scoped uploads, previews, and deletion use server-side size and access checks. Format validation remains pending. | khhihi |
-| 11 | Accessibility compliance — WCAG 2.1 AA | Major | 2 | Make workspace workflows usable with keyboards and assistive technology. | Shared semantics, focus management, reflow, and contrast improvements are covered by repeatable accessibility checks. Full WCAG 2.1 AA conformance remains unverified. | ntahadou |
+| 10 | File upload and management system | Minor | 1 | Keep project attachments accessible to workspace members. | Workspace-scoped uploads, previews, and deletion use server-side size and access checks. | khhihi |
+| 11 | Accessibility compliance — WCAG 2.1 AA | Major | 2 | Make workspace workflows usable with keyboards and assistive technology. | Shared semantics, focus management, reflow, and contrast improvements are covered by repeatable accessibility checks. The team tested DevUP against WCAG 2.1 AA criteria. | ntahadou |
 | 12 | Multiple languages | Minor | 1 | Support teams that work in different languages. | A language switcher uses shared English, French, and Spanish dictionaries and localized dates and numbers. | ntahadou |
-| 13 | Additional browser support | Minor | 1 | Let teammates use their preferred browsers. | Cross-browser implementation and verification are pending confirmation. | ntahadou |
-| 14 | OAuth 2.0 remote authentication | Minor | 1 | Let workspace owners authorize GitHub access securely. | GitHub OAuth uses PKCE and state validation to grant repository access for existing DevUP accounts. Remote sign-in remains unverified. | anguenda, ntahadou (GitHub integration) |
-| 15 | Advanced permissions system | Major | 2 | Protect workspace resources and management actions. | Backend checks enforce workspace ownership and membership and scope access to workspace files and operations. | anguenda |
+| 13 | Additional browser support | Minor | 1 | Let teammates use their preferred browsers. | The team tested DevUP in Google Chrome, Firefox, and Brave. | ntahadou |
+| 14 | OAuth 2.0 remote authentication | Minor | 1 | Let workspace owners authorize GitHub access securely. | GitHub OAuth uses PKCE and state validation to grant repository access for existing DevUP accounts. | anguenda, ntahadou (GitHub integration) |
+| 15 | Advanced permissions system | Major | 2 | Protect workspace resources and management actions. | Workspace owners manage membership, can move or reassign any task, and can delete tasks. Project owners and workspace owners can manage projects and milestones, link or unlink tasks, and delete projects. Task assignees can move and edit their assigned tasks. Workspace membership controls access to files and other workspace resources. | anguenda, mbenjbar |
 | 16 | Organization system | Major | 2 | Group teammates and project work under a shared workspace. | Workspaces support creation and management, invitations, and member removal. | anguenda, ntahadou |
 | 17 | Two-factor authentication (2FA) | Minor | 1 | Add a second verification step at sign-in. | Optional email-code challenges support enrollment, confirmation, resend, and disabling. | khhihi, ntahadou |
-| 18 | User activity analytics | Minor | 1 | Help teams review workload and delivery trends. | Task history powers workload, completed work, cumulative flow, and time-in-stage charts. Export remains pending. | ntahadou |
+| 18 | User activity analytics | Minor | 1 | Help teams review workload and delivery trends. | Task history powers workload, completed work, cumulative flow, and time-in-stage charts. | ntahadou |
 | 19 | Prometheus and Grafana monitoring | Major | 2 | Expose resource usage and detect operational problems. | Prometheus collects Node Exporter and cAdvisor metrics and evaluates resource alert rules. Grafana serves an authenticated custom dashboard. | elkharti |
 | 20 | Health checks, backups and disaster recovery | Minor | 1 | Detect service failures and recover workspace data. | Gatus checks services over internal Docker networks. Scheduled MySQL and upload backups can be restored through Make. | elkharti |
 | 21 | Custom Major module — GitHub integration | Major | 2 | Show development activity alongside project work. | The workspace owner connects a public repository. The integration encrypts credentials, synchronizes and deduplicates commits, and displays repository activity. | anguenda, ntahadou |
@@ -456,7 +456,7 @@ The proposal follows Chapter IV of the ft_transcendence subject. A Major is wort
 
 **DevOps.** Prometheus scrapes Node Exporter and cAdvisor and evaluates alert rules. Grafana exposes a provisioned dashboard behind authentication. Gatus and the scheduled MySQL and file snapshots form a separate health and recovery module.
 
-The file workflow supports uploads, previews and deletion. Its server-side checks cover upload size and workspace access. Format validation is the remaining file-module criterion. The advanced analytics module requires export, and the accessibility module requires full WCAG 2.1 AA conformance. The current analytics and accessibility work appears in the feature and testing documentation. GitHub OAuth grants repository access for an existing DevUP account.
+The file workflow supports uploads, previews and deletion. Its server-side checks cover upload size and workspace access. Format validation is the remaining file-module criterion. The user activity analytics Minor uses task history to show workload, completed work, cumulative flow, and time spent in each task stage. The accessibility module requires full WCAG 2.1 AA conformance. The accessibility work appears in the feature and testing documentation. GitHub OAuth grants repository access for an existing DevUP account.
 
 #### GitHub Custom Major Module
 
